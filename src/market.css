@@ -71,3 +71,11 @@ div.quotes,.market-fields label {font-size:13px;color:#5b4a31;font-weight:bold}
 @container (max-width:520px){.exchange .views{display:flex;gap:4px}.exchange .views button{font-size:14px;padding:8px 5px}}
 @container (max-width:400px){.exchange .views button{flex-basis:28%}.deeds{grid-template-columns:1fr 1fr;gap:6px}.deeds article{padding:7px}.deed-line,.deed-title{flex-wrap:wrap;font-size:14px}.exchange .deed-title h3{font-size:15px}.deed-title svg{width:16px}.deed-title b{width:100%}.deeds button{font-size:14px}.companies .metrics{font-size:13px}}
 @container (max-width:310px){.deeds{grid-template-columns:1fr}}
+.gazette article{padding:10px 0;border-top:1px solid #94744277}
+.gazette header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gazette header b{margin-right:auto;font-size:18px}
+.gazette em{font-size:14px;color:#883418}
+.gazette button{background:#223c48;color:#fff1cb;border:0;padding:8px;border-radius:3px}
+.sources{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:14px;color:#594a33;margin-top:6px}
+.sources strong{display:block;color:var(--ink);font-size:15px;margin-top:3px}
+.bulletin{padding:10px;background:#fff3ca88;border-left:3px solid #936225}

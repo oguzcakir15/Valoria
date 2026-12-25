@@ -1,3 +1,4 @@
+import {News,headline,type Edition} from './News'
 import {Businesses} from './Businesses'
 import {companies,sum,type BusinessBook} from './businessModel'
 import {useEffect,useState} from 'react'
@@ -11,6 +12,7 @@ type Side='buy'|'sell'
 type Order={good:number;side:Side;qty:number;price_limit:number}
 type Trade=Order & {day:number;filled:number|null;price:number|null;fee:number|null}
 export type Sheet={
+  news:Edition[]
   business:BusinessBook
   history:{day:number;prices:number[]}[];abandoned:boolean
   revision:number; day:number; phase:string; prices:number[]; stock:number[]
@@ -107,6 +109,7 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
   const morning=s.business.log.find(row=>row.day===s.day)
   const actions=[orders.length?orders.length+(orders.length===1?' order':' orders'):'',
     chosen?companies[chosen-1]+' ('+money(price)+')':''].filter(Boolean).join(' + ')
+  const latest=s.news?.find(n=>n.day===(done&&!s.abandoned?s.day:s.day-1))
   const ready=s.players.filter(p=>p.ready).length
   const candidate={good,side,qty:Number(quantity),price_limit:Number(limit)}
   const others=draft.filter(o=>o.good!==good)
@@ -150,11 +153,13 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
         <div>Cash <strong>{money(s.cash)}</strong></div></div>
       <Connection s={s} room={room.id} refresh={refresh}/>
       <nav aria-label="Market views" className="views">
-        {['Exchange','Businesses','History','Report','Standings'].map(tab=>
+        {['Exchange','News','Businesses','History','Report','Standings'].map(tab=>
           <button key={tab} aria-pressed={panel===tab} onClick={()=>{setConfirm(false);setPanel(tab)}}>
             {tab==='Exchange'&&done?'Results':tab}</button>)}
       </nav>
-      {panel==='Businesses'?<Businesses book={s.business} day={s.day} days={room.game_days}
+      {panel==='Exchange'&&latest?.event&&<p className="bulletin">{headline(latest)}</p>}
+      {panel==='News'?<News s={s} open={id=>{pick(id);setPanel('Exchange')}}/>:
+        panel==='Businesses'?<Businesses book={s.business} day={s.day} days={room.game_days}
         funds={s.cash-total(orders)} selected={chosen} choose={id=>save(draft,id)}
         locked={s.ready||busy} done={done} review={()=>setPanel('Exchange')}/>:
         panel==='History'?<History s={s} initial={good-1}/>:panel==='Report'?<Report s={s}/>:

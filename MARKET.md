@@ -1,6 +1,6 @@
 # Valoria · Merchant Exchange
 
-Run `supabase/migrations/202612250001_market.sql` after Milestone 1, once in the Valoria project's SQL editor. It is transactional and can be reapplied. Do not rerun the original setup. Existing matches begin on trading day 1 with their members and messages intact. Then apply `202612250002_ledger.sql` followed by `202612250003_businesses.sql`, each once. Existing merchants start with no businesses. Refresh cached tabs. The ledger migration preserves the latest known close and records every future close, including days without trades.
+Run `supabase/migrations/202612250001_market.sql` after Milestone 1, once in the Valoria project's SQL editor. It is transactional and can be reapplied. Do not rerun the original setup. Existing matches begin on trading day 1 with their members and messages intact. Then apply `202612250002_ledger.sql` then `202612250003_businesses.sql` and `202612250004_news.sql`, each once. Existing merchants start with no businesses. Refresh cached tabs. The ledger migration preserves the latest known close and records every future close, including days without trades.
 
 ## Invitations
 
@@ -33,11 +33,17 @@ History plots each good from opening through the latest close. The private repor
 
 An open, visible game sends a heartbeat every 15 seconds. After 45 seconds without one the game shows that merchant as away. Backgrounding a phone or hiding a tab can count as being away. After every absent merchant has been away for ten minutes, the remaining players may vote. Everyone still present must agree, including the sole remaining player in a two-player game. A returning player or a day's settlement clears votes. Abandonment ends the match without settling the current day or declaring a winner. No bot takes over.
 
+## News and events
+
+Read the Gazette before placing orders. Both sources see the same underlying conditions and make independent errors. Every player sees the same edition, including after a refresh. Merchant press weights are 8% verified opening quote, 27% credible, 45% rumour and 20% absent. Regional suppliers are 28% credible, 52% rumour and 20% absent. Arrows indicate a noisy signal beyond ±3.5%. Only opposite arrows trigger the conflict label. An archived edition includes the actual close and any surprise event.
+
+Each good carries 65% of yesterday’s private trend plus a fresh uniform ±8 percentage points, capped at ±15%. Settlement adds independent ±8 points per good. On 11% of days one random good also gets a positive or negative 8–14 point shock. The quote and independent business and liquidation benchmark share these conditions. Orders, price guards and rounding can offset a shock. The server draws surprises only at settlement. A day already locked by any merchant at rollout retains the previous rules until the next morning.
+
 ## Design and scope
 
-Based on the v33 simulation. This prototype uses independent uniform daily shifts of −15% to +15% and fixed background depth instead of the simulator's persistent trends, weather and supply paths. Price steps, volume/imbalance scoring, daily price guards, proportional fills and independent liquidation follow the simulator design. Ties use a fresh server seed. The 1,000-unit and £100,000 limit bounds protect arithmetic. The prototype needs fresh balance testing at all durations. No automated exit predictor.
+Based on the v33 simulation. This prototype uses simplified persistent trends and fixed background depth. Full weather and supply paths remain deferred. Price steps, volume/imbalance scoring, daily price guards, proportional fills and independent liquidation follow the simulator design. Ties use a fresh server seed. The 1,000-unit and £100,000 limit bounds protect arithmetic. The prototype needs fresh balance testing at all durations. No automated exit predictor.
 
-Later work includes historical liquidity, news and investigations, misinformation, special auctions, royal contracts and Treasure Hunt. Retain the experimental 80% auction floor, independently priced Crown budgets and persistent default debt for review when those systems are built.
+Later work includes historical liquidity, investigations, misinformation, special auctions, royal contracts and Treasure Hunt. Retain the experimental 80% auction floor, independently priced Crown budgets and persistent default debt for review when those systems are built.
 
 ## Verification
 
