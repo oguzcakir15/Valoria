@@ -1,0 +1,147 @@
+import {useState} from 'react'
+import type {Sheet} from './Market'
+import {supabase} from './client'
+import {ArrowUpRight,ArrowDownRight,Minus} from 'lucide-react'
+
+export const goods=['Wheat','Wood','Iron','Silk','Spices','Gems']
+export const money=(n:number)=>'£'+n.toLocaleString('en-GB',{maximumFractionDigits:2})
+const opening={day:0,prices:[20,40,80,100,60,150]}
+function Change({value}:{value:number}){
+  const Icon=value>0?ArrowUpRight:value<0?ArrowDownRight:Minus
+  return <span className={'delta '+(value>0?'gain':value<0?'loss':'')}>
+    <Icon aria-hidden size={15}/>{value>0?'+':value<0?'−':''}{money(Math.abs(value))}</span>
+}
+
+export function History({s,initial}:{s:Sheet;initial:number}){
+  const [i,select]=useState(initial)
+  const points=[opening,...s.history]
+  const [cursor,setCursor]=useState(points.length-1)
+  const values=points.map(p=>p.prices[i])
+  const low=Math.max(0,Math.min(...values)-5),high=Math.max(...values)+5
+  const end=points.at(-1)!.day
+  const x=(day:number)=>44+day*430/Math.max(1,end)
+  const y=(price:number)=>145-125*(price-low)/(high-low)
+  const line=points.map((p,j)=>(j&&p.day===points[j-1].day+1?'L':'M')+x(p.day)+' '+y(values[j])).join(' ')
+  const prev=points[cursor-1]
+  return <>
+    <div className="goods-picker">{goods.map((name,j)=><button key={name} aria-pressed={i===j} onClick={()=>select(j)}>{name}</button>)}</div>
+    <div className="line-summary"><b>{goods[i]} · {cursor?'Day '+points[cursor].day:'Opening'}</b>
+      <strong>{money(values[cursor])}</strong>
+      {prev&&points[cursor].day===prev.day+1&&<Change value={values[cursor]-values[cursor-1]}/>}</div>
+    <div className="chart-box">
+      <svg viewBox="0 0 500 176" role="img" aria-label={goods[i]+' closing prices in pounds, '+points.map((p,j)=>'day '+p.day+' '+values[j]).join(', ')}>
+        {[low,(low+high)/2,high].map(v=><g key={v}>
+          <text x="38" y={y(v)+4} textAnchor="end">{v}</text>
+          <path d={'M44 '+y(v)+'H474'} stroke="#47606a" strokeDasharray="3 4"/>
+        </g>)}
+        <path d={line} stroke="#ffdb90" strokeWidth="2.6" fill="none"/>
+        {points.map((p,j)=><g key={p.day}>
+          <circle cx={x(p.day)} cy={y(values[j])} fill="#ffdb90" r={3}/>
+          {(j===0||j===points.length-1||(end-p.day>1&&p.day%Math.max(2,Math.ceil(end/7))===0))&&
+            <text x={x(p.day)} y="166" textAnchor="middle">{p.day?'D'+p.day:'Open'}</text>}
+          <circle r={10} fill="transparent" cx={x(p.day)} cy={y(values[j])} onClick={()=>setCursor(j)}/>
+        </g>)}
+        <circle r={6} stroke="#ffdb90" fill="#172f3a" strokeWidth="3" cx={x(points[cursor].day)} cy={y(values[cursor])}/>
+      </svg>
+      {end>0&&<input type="range" aria-label="Inspect closing day" min={0} max={points.length-1} value={cursor} onChange={e=>setCursor(Number(e.target.value))}/>}
+    </div>
+    {end===0?<p>Closing prices appear once everyone ends Day 1.</p>:<>
+      <p className="market-note">Drag to inspect a close. Prices in pounds. {points.length!==end+1?'Missing days predate record keeping.':''}</p>
+      <div className="metrics"><div>Low<b>{money(Math.min(...values))}</b></div><div>High<b>{money(Math.max(...values))}</b></div>
+        <div>Since opening<Change value={values.at(-1)!-values[0]}/></div></div>
+    </>}
+  </>
+}
+
+// Replay only this player's filled orders. Use weighted average cost including fees.
+export function accounts(s:Sheet,day:number){
+  const stock=goods.map(()=>0),basis=goods.map(()=>0)
+  let cash=2000,realised=0,fees=0
+  for(const o of [...s.orders].reverse()){
+    if(o.day>day||!o.filled||o.price===null)continue
+    const k=o.good-1,fee=o.fee??0,value=o.filled*o.price
+    if(o.day===day)fees+=fee
+    if(o.side==='buy'){
+      cash-=value+fee;basis[k]+=value+fee;stock[k]+=o.filled
+    }else{
+      const cost=basis[k]*o.filled/stock[k]
+      if(o.day===day)realised+=value-fee-cost
+      cash+=value-fee;basis[k]-=cost;stock[k]-=o.filled
+    }
+  }
+  const prices=day===0?opening.prices:s.history.find(h=>h.day===day)?.prices
+  const final=s.phase==='results'&&!s.abandoned&&s.day===day
+  const wealth=final?s.players.find(p=>p.mine)?.score:
+    prices?stock.reduce((sum,n,i)=>sum+n*prices[i],cash):null
+  return {wealth,cash,realised:Math.round(realised*100)/100,fees,prices}
+}
+
+export function Report({s}:{s:Sheet}){
+  const [day,setDay]=useState(s.history.at(-1)?.day??0)
+  if(!day)return <p>No days settled yet. This private report will show your fills, fees and profit after each close.</p>
+  const today=accounts(s,day),before=accounts(s,day-1)
+  const trades=s.orders.filter(o=>o.day===day&&o.filled!==null)
+  return <>
+    <div className="line-summary"><b>Your daily report</b>
+      <select aria-label="Report day" value={day} onChange={e=>setDay(Number(e.target.value))}>
+        {s.history.map(h=><option key={h.day} value={h.day}>Day {h.day}</option>)}
+      </select></div>
+    <div className="metrics">
+      <div>Wealth change{today.wealth!=null&&before.wealth!=null?<Change value={today.wealth-before.wealth}/>:<b>Unavailable</b>}</div>
+      <div>Realised P&amp;L<Change value={today.realised}/></div>
+      <div>Cash change<Change value={today.cash-before.cash}/></div>
+    </div>
+    <p className="market-note">Wealth includes stock at closing quotes, with liquidation on the final day. Realised profit uses average purchase cost and fees on trades you sold.</p>
+    <div className="line-summary"><b>Your orders</b><span>Fees {money(today.fees)}</span></div>
+    {trades.length===0&&<p>No orders placed.</p>}
+    {trades.map(o=><div key={o.good} className="report-line">
+      <b>{o.side==='buy'?'Buy':'Sell'} {goods[o.good-1]}</b>
+      <span>{o.filled}/{o.qty} filled{o.filled?' at '+money(o.price!):''}</span>
+      <Change value={(o.side==='buy'?-1:1)*o.filled!*o.price!-o.fee!}/>
+    </div>)}
+    <h3>Market close</h3>
+    {goods.map((name,i)=><div key={name} className="report-line"><b>{name}</b>
+      <span>{money(today.prices![i])}</span>{before.prices?<Change value={today.prices![i]-before.prices[i]}/>:<span>—</span>}</div>)}
+    {!before.prices&&<p>Previous close unavailable for this older match.</p>}
+  </>
+}
+
+export function Standings({s}:{s:Sheet}){
+  const sorted=[...s.players].sort((a,b)=>b.wealth-a.wealth)
+  return <>
+    <div className="report-line"><b>Merchant</b><span>Wealth</span><span>Since start</span></div>
+    {sorted.map(p=><div key={p.name} className="report-line">
+      <b>#{sorted.findIndex(x=>x.wealth===p.wealth)+1} · {p.name}{p.mine?' (you)':''}</b>
+      <span>{money(p.wealth)}</span><Change value={p.wealth-2000}/></div>)}
+    <p className="market-note">{s.abandoned?'Match abandoned. No winner.':s.phase==='results'?'Final values include liquidation.':'Live estimates use cash plus inventory at market quotes. Final scoring uses independent liquidation prices.'} Individual orders, stock and cash balances stay private.</p>
+  </>
+}
+
+export function Connection({s,room,refresh}:{s:Sheet;room:string;refresh:()=>void}){
+  const [busy,setBusy]=useState(false)
+  const [confirm,setConfirm]=useState(false)
+  const [error,setError]=useState('')
+  const missing=s.players.filter(p=>p.away>=45)
+  if(!missing.length||s.phase!=='in_game')return null
+  const remaining=Math.max(0,...missing.map(p=>600-p.away))
+  const present=s.players.filter(p=>p.away<45)
+  const mine=present.find(p=>p.mine)
+  async function vote(abandon:boolean){
+    setBusy(true);setError('')
+    try{
+      const {error}=await supabase!.rpc('valoria_presence',{p_room:room,p_vote:abandon,p_day:s.day})
+      if(error)setError(error.message)
+    }finally{setBusy(false);setConfirm(false);refresh()}
+  }
+  return <section className="vote-panel" aria-label="Connection status">
+    <strong>Away · {missing.map(p=>p.name).join(', ')}</strong>
+    {remaining>0?<p>Waiting for reconnection. Voting opens in about {Math.ceil(remaining/60)} min.</p>:<>
+      <p>{present.filter(p=>p.vote).length}/{present.length} in favour. Everyone still here must agree to end without a winner. A returning player cancels the vote.</p>
+      {mine&&(mine.vote?<button disabled={busy} onClick={()=>vote(false)}>Withdraw vote</button>:
+        confirm?<><button disabled={busy} onClick={()=>vote(true)}>Confirm abandonment vote</button>
+        <button disabled={busy} onClick={()=>setConfirm(false)}>Keep playing</button></>:
+        <button disabled={busy} onClick={()=>setConfirm(true)}>Vote to abandon</button>)}
+    </>}
+    {error&&<p role="alert">{error}</p>}
+  </section>
+}

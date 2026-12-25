@@ -4,16 +4,17 @@ import {supabase} from './client'
 import type {Room} from './types'
 import './market.css'
 
-const goods=['Wheat','Wood','Iron','Silk','Spices','Gems']
+import {History,Report,Connection,Standings,goods,money} from './Ledger'
 type Side='buy'|'sell'
 type Order={good:number;side:Side;qty:number;price_limit:number}
 type Trade=Order & {day:number;filled:number|null;price:number|null;fee:number|null}
-type Sheet={
+export type Sheet={
+  history:{day:number;prices:number[]}[];abandoned:boolean
   revision:number; day:number; phase:string; prices:number[]; stock:number[]
   cash:number; ready:boolean; orders:Trade[]
-  players:{name:string;ready:boolean;score:number|null}[]
+  players:{name:string;away:number;vote:boolean;wealth:number;mine:boolean;ready:boolean;score:number|null}[]
 }
-const money=(n:number)=>'£'+n.toLocaleString('en-GB')
+
 const reserve=(o:Order)=>{
   if(o.side==='sell')return 0
   const value=o.qty*o.price_limit
@@ -25,6 +26,26 @@ export default function Market({room,userId,home}:{room:Room;userId:string;home:
   const [sheet,setSheet]=useState<Sheet|null>(null)
   const [error,setError]=useState('')
   const [refresh,setRefresh]=useState(0)
+  const [offline,setOffline]=useState(false)
+  useEffect(()=>{
+    if(room.phase!=='in_game')return
+    let live=true,active=false
+    async function pulse(){
+      if(document.hidden||active)return
+      active=true
+      try{
+        const {error}=await supabase!.rpc('valoria_presence',{p_room:room.id})
+        if(live){
+          setOffline(!!error)
+          if(!error)setRefresh(n=>n+1)
+        }
+      }finally{active=false}
+    }
+    void pulse()
+    const interval=window.setInterval(pulse,15000)
+    document.addEventListener('visibilitychange',pulse)
+    return()=>{live=false;clearInterval(interval);document.removeEventListener('visibilitychange',pulse)}
+  },[room.id,room.phase])
   useEffect(()=>{
     let live=true
     async function load(){
@@ -34,14 +55,16 @@ export default function Market({room,userId,home}:{room:Room;userId:string;home:
         setError(error.code==='PGRST202'?'The market is awaiting its database update. Room chat is available.':error.message)
         return
       }
+      if(!data.history){setError('Updating market records…');return}
       setError('')
-      setSheet(prev=>prev&&prev.revision>=data.revision?prev:data)
+      setSheet(prev=>prev&&prev.revision>data.revision?prev:data)
     }
     void load()
     window.addEventListener('focus',load)
     return ()=>{live=false;window.removeEventListener('focus',load)}
   },[room,refresh])
   return <div className="market-scroll">
+    {offline&&<p role="alert">Connection interrupted. Trying to reconnect…</p>}
     {error&&<p role="alert">{error} <button onClick={()=>setRefresh(n=>n+1)}>Retry</button></p>}
     {!sheet&&!error&&<p>Opening the exchange…</p>}
     {sheet&&<Exchange key={sheet.day+'-'+sheet.phase} s={sheet} room={room} userId={userId}
@@ -66,7 +89,9 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
   const [error,setError]=useState('')
   const done=s.phase==='results'
   const locked=s.orders.filter(o=>o.filled===null)
-  const last=s.orders.filter(o=>o.filled!==null)
+  const [panel,setPanel]=useState('Exchange')
+  const [confirm,setConfirm]=useState(false)
+  const last=s.orders.filter(o=>o.filled!==null&&o.day===s.day-1)
   const orders=s.ready?locked:draft
   const available=s.cash-total(orders)
   const ready=s.players.filter(p=>p.ready).length
@@ -78,7 +103,7 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
     side==='sell'&&candidate.qty>s.stock[good-1]?'You do not own enough units.':
     total(others)+reserve(candidate)>s.cash?'Insufficient cash including fees.':''
   function save(list:Order[]){
-    setDraft(list)
+    setConfirm(false);setDraft(list)
     localStorage.setItem(storage,JSON.stringify({day:s.day,orders:list}))
   }
   function pick(g:number){
@@ -98,19 +123,29 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
     setBusy(true);setError('')
     try{
       const {error}=await supabase!.rpc('valoria_end_day',{
-        p_room:room.id,p_day:s.day,p_orders:s.ready?null:draft
+        p_room:room.id,p_day:s.day,p_orders:draft
       })
       if(error)setError(error.message)
-      else if(s.ready)save(locked.map(({good,side,qty,price_limit})=>({good,side,qty,price_limit})))
-    }finally{refresh();setBusy(false)}
+      else localStorage.removeItem(storage)
+    }finally{setConfirm(false);refresh();setBusy(false)}
   }
   return <>
-    <div className="section-strap"><span>{done?'Final standings':'Day '+s.day+' of '+room.game_days}</span>
+    <div className="section-strap"><span>{s.abandoned?'Match abandoned':done?'Final standings':'Day '+s.day+' of '+room.game_days}</span>
       <span>{done?'Market closed':ready+' / '+s.players.length+' ready'}</span></div>
     <section className="parchment exchange">
-      <div className="market-title"><h1><Scale size={22}/> {done?'The final reckoning':'Merchant Exchange'}</h1>
+      <div className="market-title"><h1><Scale size={22}/> {s.abandoned?'Match ended':done?'The final reckoning':'Merchant Exchange'}</h1>
         <div>Cash <strong>{money(s.cash)}</strong></div></div>
-      {done?<><p>Scores include cash and stock sold at independent closing values. Large lots earn less per unit.</p>
+      <Connection s={s} room={room.id} refresh={refresh}/>
+      <nav aria-label="Market views" className="views">
+        {['Exchange','History','Report','Standings'].map(tab=>
+          <button key={tab} aria-pressed={panel===tab} onClick={()=>{setConfirm(false);setPanel(tab)}}>
+            {tab==='Exchange'&&done?'Results':tab}</button>)}
+      </nav>
+      {panel==='History'?<History s={s} initial={good-1}/>:panel==='Report'?<Report s={s}/>:
+        panel==='Standings'?<Standings s={s}/>:<>
+      {s.abandoned?<><p>The remaining merchants voted to abandon the match. No winner was declared. Pending trades were not settled.</p>
+        <button className="primary-action" onClick={home}>Return to the inn</button></>:
+      done?<><p>Scores include cash and stock sold at independent closing values. Large lots earn less per unit.</p>
         {s.players.map(p=><div className="ledger-row" key={p.name}><strong>{p.score===s.players[0].score?'♛ ':''}{p.name}</strong><b>{money(p.score!)}</b></div>)}
         <button className="primary-action" onClick={home}>Return to the inn</button></>:
       <div className="exchange-grid">
@@ -139,15 +174,22 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
           <p>Available <strong>{money(available)}</strong> · Reserved {money(total(orders))}</p>
           {s.ready&&<p>Waiting for {s.players.filter(p=>!p.ready).map(p=>p.name).join(', ')}.</p>}
           {error&&<p role="alert">{error}</p>}
-          <button disabled={busy} className="primary-action full" onClick={submit}>
-            {busy?'Saving…':s.ready?'Unlock orders':orders.length?'End Day · '+orders.length+(orders.length===1?' order':' orders'):'End Day without trading'}</button>
+          {s.ready?<strong>Orders locked for today.</strong>:confirm?
+            <div className="confirm-orders">
+              <p>Lock {orders.length===0?'an empty order sheet':orders.length+' order'+(orders.length===1?'':'s')} for Day {s.day}? You cannot edit after confirming.</p>
+              <button className="primary-action full" disabled={busy} onClick={submit}>{busy?'Saving…':'Confirm End Day'}</button>
+              <button className="text-action" disabled={busy} onClick={()=>setConfirm(false)}>Cancel</button>
+            </div>:
+            <button disabled={busy} className="primary-action full" onClick={()=>setConfirm(true)}>
+              {orders.length?'End Day · '+orders.length+(orders.length===1?' order':' orders'):'End Day without trading'}</button>}
         </div>
       </div>}
       {!done&&s.revision===0&&userId===room.host_id&&
         <button className="text-action" disabled={busy} onClick={returnToLobby}>Return everyone to the lobby with a new code</button>}
-      {last.length>0&&<section className="receipts"><h3>Day {last[0].day} · Your trades</h3>
+      {!done&&last.length>0&&<section className="receipts"><h3>Day {last[0].day} · Your trades</h3>
         {last.map(o=><div key={o.good} className="ledger-row"><span>{o.side} {goods[o.good-1]} · {o.filled}/{o.qty} filled</span>
           <span>{money(o.price!)} each · Fee {money(o.fee!)}</span></div>)}</section>}
+    </>}
     </section>
   </>
 }

@@ -27,10 +27,30 @@ div.quotes,.market-fields label {font-size:13px;color:#5b4a31;font-weight:bold}
 @media(max-width:950px){.market-scroll{container-type:inline-size}.exchange{padding:10px}.quotes{padding:8px 4px}}
 @container (max-width:480px){.exchange-grid{grid-template-columns:1fr}.market-note{margin:5px 0}}
 @media(max-width:750px) and (orientation:portrait){.room-layout.is-game .game-main{flex:none;height:auto}.market-scroll{overflow:visible;flex:none}}
-.room-layout.is-game:not(:has(.chat-panel.compact)) .game-main {grid-column:1/-1}
+.room-layout.is-game:not(:has(.chat-panel:not(.expanded))) .game-main {grid-column:1/-1}
 @media(orientation:landscape) and (max-height:490px){
   .room-layout.is-game .game-main{min-height:0}
   .exchange .market-title{margin-bottom:5px;padding:3px 0}
   .exchange .quotes{padding:5px}
   .exchange p{font-size:13px;margin:5px 0}
 }
+.exchange .views,.goods-picker{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px}
+.exchange .views button,.goods-picker button,.vote-panel button,.line-summary select{background:#fff6dc66;border:1px solid #9e8357;color:var(--ink);padding:9px 6px;border-radius:3px;font-weight:600;font-size:15px;cursor:pointer}
+.exchange .views button,.goods-picker button{flex:1}
+.exchange .views button[aria-pressed=true],.goods-picker button[aria-pressed=true]{background:#223c48;color:#fff1c8;border-color:#172e39}
+.chart-box{background:#183341;border:1px solid #b49053;border-radius:4px;color:#ffebbd;padding:10px}
+.chart-box svg{display:block;width:100%;max-height:245px;fill:currentColor;font:14px Georgia,serif}
+.chart-box input{width:100%;accent-color:#f6cf80;cursor:pointer}
+.metrics,.report-line{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #826c4366}
+.metrics>div{display:grid;gap:4px;font-size:14px}
+.line-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 0}
+.report-line>*:not(:first-child){text-align:right;justify-self:end}
+.report-line b{overflow-wrap:anywhere}
+.delta{display:inline-flex;align-items:center;white-space:nowrap;font-weight:bold;gap:1px;font-variant-numeric:tabular-nums}
+.gain{color:#125039}.loss{color:#852b21}
+.metrics .delta,.metrics b{font-size:18px}
+.vote-panel,.confirm-orders{padding:10px;background:#fff3ca75;border:1px solid #a87a32;margin-bottom:12px}
+.vote-panel button{margin-right:6px}
+.exchange .confirm-orders .text-action{margin:4px auto 0}
+@media(max-width:950px){.exchange .views button,.goods-picker button{font-size:14px;padding:9px 4px}.metrics .delta{font-size:16px}.report-line{font-size:14px}}
+@container (max-width:390px){.exchange .views{display:grid;grid-template-columns:repeat(2,1fr)}.goods-picker{display:grid;grid-template-columns:repeat(3,1fr)}.chart-box{padding:4px}.chart-box svg{font-size:17px}.report-line{gap:3px}.metrics .delta{font-size:14px}}
