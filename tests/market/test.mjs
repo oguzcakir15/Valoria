@@ -14,7 +14,7 @@ create function realtime.topic() returns text language sql as $$ select 'test' $
 create publication supabase_realtime;`)
 for(let u of users) await q('insert into auth.users values ($1)',[u])
 const dir=new URL('../../supabase/migrations/',import.meta.url)
-const [a,b,c,businesses,news,gazette,intel]=fs.readdirSync(dir).filter(n=>n.endsWith('.sql')).sort().map(n=>fs.readFileSync(new URL(n,dir),'utf8'))
+const [a,b,c,businesses,news,gazette,intel,auctions]=fs.readdirSync(dir).filter(n=>n.endsWith('.sql')).sort().map(n=>fs.readFileSync(new URL(n,dir),'utf8'))
 await db.exec(a)
 await as(0)
 const create=()=>q("select public.valoria_create_room('Aaa',10) v")
@@ -285,5 +285,136 @@ for(let day=5;day<=10;day++){
 assert.equal((await labRead()).phase,'results')
 await assert.rejects(survey(10,4),/closed/)
 console.log('Investigations, paid rumours, fines, visibility, detection, cooldowns and final locks OK')
+
+// Upgrade an existing database, then exercise full games with the live auction rules.
+await db.exec('reset role')
+await db.exec(auctions)
+assert.deepEqual((await labRead()).auctions,[])
+await db.exec('set role authenticated')
+await assert.rejects(q('select * from valoria_private.auctions'))
+await assert.rejects(q('select * from valoria_private.offers'))
+for(const days of [10,15,30]){
+  const founder=6+days
+  for(let i=0;i<3;i++){
+    const id='00000000-0000-4000-8000-'+String(founder+i).padStart(12,'0')
+    users[founder+i]=id
+    await db.exec('reset role')
+    await q('insert into auth.users values($1)',[id])
+    await db.exec('set role authenticated')
+  }
+  const seat=i=>as(founder+i)
+  await seat(0)
+  const rid=await q("select valoria_create_room('Seller',$1) v",[days])
+  const invite=await code(rid)
+  for(let i=1;i<3;i++){await seat(i);await join(invite,'Buyer'+i)}
+  await seat(0);await q('select valoria_start_room($1)',[rid])
+  const view=()=>q('select valoria_market($1) v',[rid])
+  const offer=(d,amount=null)=>q('select valoria_auction($1,$2,$3,$4)',[rid,d,amount===null?'pass':'bid',amount])
+  const submit=(d,biz=null,rumour=null)=>q("select valoria_plan_day($1,$2,'[]',$3,$4)",[rid,d,biz,rumour])
+  const shiftClock=async seconds=>{
+    await db.exec('reset role')
+    await q("update valoria_private.auctions set deadline=clock_timestamp()+make_interval(secs=>$2) where room=$1 and not closed",[rid,seconds])
+    await db.exec('set role authenticated')
+  }
+  let closed=0
+  for(let day=1;day<=days;day++){
+    await seat(0)
+    if(day===1)await q('select valoria_investigate($1,1,2)',[rid])
+    await submit(day,day===1?1:null,day===1?2:null)
+    await seat(1);await submit(day)
+    await seat(2)
+    // Replay the last submission with fixed seeds to cover specific scenarios.
+    // No production lottery overrides, and no changes to the actual function.
+    let state
+    if(day<=3){
+      await db.exec('begin')
+      for(let i=0;i<=150;i++){
+        await db.exec('savepoint draw')
+        await q('select setseed($1)',[i/150])
+        await submit(day)
+        state=await view()
+        if(state.auction&&state.auction.reserve<600)break
+        await db.exec('rollback to draw; release draw')
+      }
+      await db.exec('commit')
+      assert.ok(state.auction)
+    }else{await submit(day);state=await view()}
+    if(state.auction){
+      const lot=state.auction,min=lot.reserve
+      assert.ok(day<days&&lot.quantity>=3&&lot.quantity<=8)
+      assert.ok(min>0&&min%5===0)
+      assert.equal(lot.day,day)
+      assert.equal(state.news,undefined)
+      assert.ok(lot.remaining>0&&lot.remaining<=30000)
+      assert.ok(lot.players.every(p=>p.budget===undefined))
+      await db.exec('reset role')
+      const benchmark=await q('select benchmark[$2] v from valoria_rooms where id=$1',[rid,lot.good])
+      assert.ok(min>=5*Math.round(benchmark*lot.quantity*.8/5))
+      await db.exec('set role authenticated')
+      if(day===1){
+        await as(0);await assert.rejects(offer(day,min),/member/)
+        await seat(0)
+        const personal=(await view()).auction
+        assert.ok([0,25].includes(2000-15-15-75-costsForFarm(days)-personal.budget))
+        await assert.rejects(offer(day,personal.budget+5),/cash/)
+        await assert.rejects(offer(day+1,min),/closed/)
+        await assert.rejects(submit(day+1),/auction/)
+        await assert.rejects(q("select valoria_investigate($1,2,3)",[rid]),/auction/)
+        await assert.rejects(q("select valoria_presence($1,true,2)",[rid]),/auction/)
+        await assert.rejects(offer(day,min-5),/minimum/)
+        await assert.rejects(offer(day,min+1),/minimum/)
+        await offer(day,min)
+        await assert.rejects(offer(day,min+5),/leading/)
+        await assert.rejects(offer(day),/leading/)
+        await seat(2);await offer(day)
+        await assert.rejects(offer(day,min+5),/passed/)
+        await seat(1)
+        assert.deepEqual((await view()).auction.offers,[{amount:min,name:'Seller'}])
+        await assert.rejects(offer(day,min),/minimum/)
+        await shiftClock(3)
+        await offer(day,min+5)
+        const active=(await view()).auction
+        assert.ok(active.remaining>5500&&active.remaining<=8000)
+        assert.equal(active.bids,2)
+        await seat(0);await offer(day)
+        await seat(1)
+        const win=await view()
+        assert.equal(win.stock[lot.good-1],lot.quantity)
+        assert.equal(win.cash,2000-min-5)
+        assert.equal(win.auctions[0].mine,true)
+        assert.equal(win.auctions[0].winner,'Buyer1')
+        await assert.rejects(offer(day,min+10),/closed/)
+        assert.equal((await view()).cash,win.cash)
+        await seat(0)
+        const owner=await view()
+        assert.equal(owner.cash,personal.budget+75+owner.business.log.at(-1).income[0])
+        assert.deepEqual(owner.business.holdings,[1])
+      }else if(day===2){
+        await seat(2);await offer(day,min)
+        await shiftClock(-1)
+        await seat(1);await offer(day,min+5) // too late, expires without accepting
+        await seat(2)
+        assert.equal((await view()).cash,2000-min)
+        assert.equal((await view()).auctions[0].winner,'Buyer2')
+      }else if(day===3){
+        await shiftClock(-1)
+        const resumed=await view()
+        assert.equal(resumed.auctions[0].winner,null)
+        assert.equal(resumed.auctions[0].price,0)
+      }else{
+        for(let i=0;i<3;i++){await seat(i);await offer(day)}
+        assert.equal((await view()).auctions[0].winner,null)
+      }
+      closed++
+    }
+    const next=await view()
+    assert.equal(next.history.length,day)
+    assert.equal(next.auctions.length,closed)
+    assert.equal(next.day,Math.min(day+1,days))
+    if(day===days)assert.equal(next.phase,'results')
+  }
+  console.log(days+' days: open offers, reserve floor, budgets, outbids, passes, expiry, late extension and settlement OK')
+}
+function costsForFarm(days){return {10:370,15:400,30:560}[days]}
 }catch(e){console.error(e.stack,e.where,e.hint,e.position);process.exitCode=1}
 await db.close()

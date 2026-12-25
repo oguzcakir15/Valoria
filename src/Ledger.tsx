@@ -1,3 +1,4 @@
+import {AuctionResult} from './Auction'
 import {campaignNote,surveyNote} from './Intelligence'
 import {companies,sum,closingValue} from './businessModel'
 import {useState} from 'react'
@@ -54,20 +55,30 @@ export function History({s,initial}:{s:Sheet;initial:number}){
   </>
 }
 
-// Replay only this player's filled orders. Use weighted average cost including fees.
+// Each auction purchase joins the cost basis AFTER that day's market fills.
 export function accounts(s:Sheet,day:number){
   const stock=goods.map(()=>0),basis=goods.map(()=>0)
   let cash=2000,realised=0,fees=0
-  for(const o of [...s.orders].reverse()){
-    if(o.day>day||!o.filled||o.price===null)continue
-    const k=o.good-1,fee=o.fee??0,value=o.filled*o.price
-    if(o.day===day)fees+=fee
-    if(o.side==='buy'){
-      cash-=value+fee;basis[k]+=value+fee;stock[k]+=o.filled
-    }else{
-      const cost=basis[k]*o.filled/stock[k]
-      if(o.day===day)realised+=value-fee-cost
-      cash+=value-fee;basis[k]-=cost;stock[k]-=o.filled
+  const fills=s.orders.filter(o=>o.day<=day&&o.filled&&o.price!==null).reverse()
+  let cursor=0
+  for(let d=1;d<=day;d++){
+    while(cursor<fills.length&&fills[cursor].day===d){
+      const o=fills[cursor++],units=o.filled!
+      const k=o.good-1,fee=o.fee??0,value=units*o.price!
+      if(d===day)fees+=fee
+      if(o.side==='buy'){
+        cash-=value+fee;basis[k]+=value+fee;stock[k]+=units
+      }else{
+        const cost=basis[k]*units/stock[k]
+        if(d===day)realised+=value-fee-cost
+        cash+=value-fee;basis[k]-=cost;stock[k]-=units
+      }
+    }
+    const purchase=s.auctions.find(x=>x.mine&&x.day===d)
+    if(purchase){
+      cash-=purchase.price
+      basis[purchase.good-1]+=purchase.price
+      stock[purchase.good-1]+=purchase.quantity
     }
   }
   for(const r of s.intel.surveys)if(r.day<=day)cash-=15
@@ -90,6 +101,7 @@ export function Report({s}:{s:Sheet}){
   const [day,setDay]=useState(s.history.at(-1)?.day??0)
   if(!day)return <p>No days settled yet. This private report will show your fills, fees and profit after each close.</p>
   const today=accounts(s,day),before=accounts(s,day-1)
+  const sale=s.auctions.find(x=>x.day===day)
   const issue=s.news.find(n=>n.day===day)
   const survey=s.intel.surveys.find(x=>x.day===day)
   const campaign=s.intel.campaigns.find(x=>x.day===day&&x.outcome)
@@ -105,7 +117,8 @@ export function Report({s}:{s:Sheet}){
       <div>Realised P&amp;L<Change value={today.realised}/></div>
       <div>Cash change<Change value={today.cash-before.cash}/></div>
     </div>
-    <p className="market-note">Wealth includes stock at closing quotes and 85% of business costs less arrears. Final stock values reflect liquidation. Realised profit uses average purchase cost and fees on trades you sold.</p>
+    <p className="market-note">Wealth includes stock at closing quotes and 85% of business costs less arrears. Final stock values reflect liquidation. Realised profit includes auction costs in the average cost of stock sold.</p>
+    {sale&&<AuctionResult lot={sale}/>}
     {survey&&<p><b>Private survey · −£15</b> {surveyNote(survey)}</p>}
     {campaign&&<p><b>Campaign fee · −£15</b> {campaignNote(campaign)}</p>}
     {receipt&&<section>

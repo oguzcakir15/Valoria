@@ -1,0 +1,40 @@
+.auction{padding:clamp(12px,2vw,24px);font-variant-numeric:tabular-nums;container-type:inline-size}
+.auction-head,.auction h1,.clock,.lot-hero,.auction-line,.auction-pair,.bid-input,.bid-input label,.auction-receipt{display:flex;align-items:center;gap:8px}
+.auction-head,.auction-line,.auction-pair{justify-content:space-between}
+.auction h1,.lot-hero h2{font-size:clamp(19px,4cqi,26px);margin:3px 0}
+.auction-head span,.lot-hero span,.auction-pair span,.auction-receipt>span{font-size:14px}
+.clock{font-size:20px;font-weight:bold;color:#244738}
+.clock.urgent{color:#932e1a}
+.auction-clock{height:4px;background:#a2804855;margin:9px 0 14px}
+.auction-clock>div{height:100%;background:#a46b2e;transition:width .25s}
+.lot-hero{background:linear-gradient(110deg,#112637,#254857);color:#fff0c4;padding:16px;gap:14px;border:1px solid #a77b37;flex-wrap:wrap}
+.lot-seal{display:grid;place-items:center;color:#e7c47f;border:3px double #e7c47f;border-radius:50%;width:55px;height:55px}
+.lot-value{margin-left:auto;text-align:right}
+.lot-hero strong,.auction-pair strong{display:block;font-size:21px}
+.auction-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6%;margin-top:14px}
+.auction h3{font-size:17px;margin:0 0 6px}
+.auction-line{border-bottom:1px solid #98734077;padding:6px 0;overflow-wrap:anywhere}
+.auction-line+h3{margin-top:14px}
+.auction-pair>div:last-child{text-align:right}
+.bid-input{margin-top:12px}
+.bid-input label,.bid-input input{flex:1;min-width:0;font-size:19px}
+.bid-input label{padding:8px;background:#fff9ea;border:1px solid #967441}
+.bid-input input{background:transparent;border:0;color:#142c36;text-align:center}
+.bid-input button,.auction .pass{background:#fff4d680;color:var(--ink);border:1px solid #967441;min-height:43px;min-width:43px}
+.auction .use-min{color:#193d48;background:none;border:0;text-decoration:underline;padding:9px 0}
+.auction .pass{display:block;width:100%;margin-top:10px;font-weight:bold}
+.auction-state,.auction-receipt{padding:12px;background:#fff3ca88;border-left:3px solid #346353}
+.auction-receipt{margin:10px 0;flex-wrap:wrap;overflow-wrap:anywhere}
+.auction-receipt>span{margin-left:auto}
+@container (max-width:510px){.auction-grid{grid-template-columns:minmax(0,1fr);gap:10px}.lot-hero{padding:10px;gap:7px}.lot-seal{width:42px;height:42px}.lot-seal svg{width:23px}.lot-value strong{font-size:17px}}
+@container (max-width:350px){.lot-seal{display:none}.auction h1 svg{display:none}.lot-hero span{font-size:13px}}
+.auction .primary-action.full{font-size:16px;min-height:44px;margin-top:4px}
+@media (max-height:480px){
+  .auction{padding:10px}
+  .auction-head span,.lot-seal{display:none}
+  .auction-clock{margin:4px 0 6px}
+  .lot-hero{padding:5px 9px}
+  .lot-hero h2{margin:0}
+  .auction-grid,.bid-input,.auction .pass{margin-top:6px}
+  .auction .use-min{padding:6px 0}
+}
