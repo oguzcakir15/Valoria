@@ -1,9 +1,7 @@
-/** Syntax-only TypeScript validation that runs without installed npm packages. */
+/** Syntax-only validation using the project TypeScript dependency. */
 const fs=require('fs');
-const cp=require('child_process');
 const path=require('path');
-const globalRoot=cp.execFileSync('npm',['root','-g'],{encoding:'utf8'}).trim();
-const ts=require(path.join(globalRoot,'typescript'));
+const ts=require("typescript");
 let failures=0;
 for(const file of ['src/App.tsx','src/main.tsx','src/client.ts','src/types.ts','vite.config.ts']){
  const full=path.join(__dirname,'..',file);
