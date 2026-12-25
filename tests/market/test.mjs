@@ -14,7 +14,7 @@ create function realtime.topic() returns text language sql as $$ select 'test' $
 create publication supabase_realtime;`)
 for(let u of users) await q('insert into auth.users values ($1)',[u])
 const dir=new URL('../../supabase/migrations/',import.meta.url)
-const [a,b,c,businesses,news]=fs.readdirSync(dir).sort().slice(0,5).map(n=>fs.readFileSync(new URL(n,dir),'utf8'))
+const [a,b,c,businesses,news,gazette]=fs.readdirSync(dir).filter(n=>n.endsWith('.sql')).sort().map(n=>fs.readFileSync(new URL(n,dir),'utf8'))
 await db.exec(a)
 await as(0)
 const create=()=>q("select public.valoria_create_room('Aaa',10) v")
@@ -37,10 +37,15 @@ await assert.rejects(market(),/Not a member/)
 await assert.rejects(end(1),/Not a member/)
 await assert.rejects(q('select * from valoria_private.orders'))
 await as(0);await q('select valoria_start_room($1)',[room])
+const originalEdition=(await market()).news[0]
+await db.exec('reset role')
+await db.exec(gazette)
+await db.exec('set role authenticated')
 const reset=()=>q('select valoria_end_test_match($1)',[room])
 await as(1);await assert.rejects(reset(),/host/)
 await as(0);await reset();assert.match(await code(room),/^[0-9]{4}$/)
 await q('select valoria_start_room($1)',[room])
+assert.deepEqual((await market()).news,[{...originalEdition,outlook:null}])
 assert.equal((await market()).cash,2000)
 const buy={good:1,qty:10,price_limit:30,side:'buy'}
 await assert.rejects(end(1,[{...buy,qty:100,price_limit:20}]),/Insufficient cash/)
@@ -120,8 +125,10 @@ for(const [days,costs] of [[10,[370,560,835,1115]],[15,[400,600,900,1200]],[30,[
    assert.equal(a.news.length,d)
    const edition=a.news[0]
    assert.equal(edition.day,d)
-   assert.deepEqual(Object.keys(edition).sort(),['day','event','reports'])
+   assert.deepEqual(Object.keys(edition).sort(),['day','event','outlook','reports'])
    assert.equal(edition.event,null)
+   assert.ok(['poor','mixed','good'].includes(edition.outlook))
+   assert.deepEqual((await read()).news,a.news)
    assert.equal(edition.reports.length,6)
    for(const [i,pair] of edition.reports.entries()){
      assert.equal(pair.length,2)
@@ -141,7 +148,10 @@ for(const [days,costs] of [[10,[370,560,835,1115]],[15,[400,600,900,1200]],[30,[
    else await q("select valoria_end_day($1,$2,'[]')",[id,d])
    await as(5);a=await read()
    assert.equal(a.news.length,Math.min(d+1,days))
-   assert.deepEqual(a.news.find(x=>x.day===d).reports,edition.reports)
+   const settled=a.news.find(x=>x.day===d)
+   assert.deepEqual({...settled,event:null},edition)
+   if(settled.event!==null)assert.ok(Math.abs(settled.event)>=1&&Math.abs(settled.event)<=6)
+   assert.ok(a.prices.every(x=>x>=5&&x%5===0))
    const b=a.business
    assert.equal(b.holdings.length,Math.min(d,3))
    assert.equal(b.pending,null)
@@ -165,5 +175,42 @@ for(const [days,costs] of [[10,[370,560,835,1115]],[15,[400,600,900,1200]],[30,[
  }
  console.log(days+' days: price, reservation, visibility, duplicates, levy and final valuation OK')
 }
+// Use reproducible random draws in the disposable database only. No production overrides.
+await db.exec('reset role')
+await as(5)
+const lab=await q("select valoria_create_room('Lab',10) v")
+const labCode=await code(lab)
+await as(2);await join(labCode,'Scout')
+await as(5);await q('select valoria_start_room($1)',[lab])
+const labRead=()=>q('select valoria_market($1) v',[lab])
+const first=(await labRead()).news
+await q('select valoria_end_test_match($1)',[lab])
+await q('select valoria_start_room($1)',[lab])
+assert.deepEqual((await labRead()).news,first)
+const findSeed=async condition=>q(`with draws as materialized (
+ select i/2000.0 seed,setseed(i/2000.0),random() roll,random() noise,random() sign
+ from generate_series(0,2000) i
+) select seed::float8 v from draws where ${condition} limit 1`)
+const quiet=await findSeed('roll>=.11 and noise between .48 and .52')
+const surprise=await findSeed('roll<.11 and noise>=5.0/6 and sign>=.5')
+assert.ok(quiet!=null&&surprise!=null)
+async function controlledDay(day,seed){
+ await q('update valoria_private.news set trend=array[.08,0,0,0,0,0] where room=$1 and day=$2',[lab,day])
+ await as(5);await q("select valoria_end_day($1,$2,'[]')",[lab,day])
+ await as(2);await q('select setseed($1)',[seed])
+ await q("select valoria_end_day($1,$2,'[]')",[lab,day])
+ return labRead()
+}
+const d1=await controlledDay(1,quiet)
+assert.equal(d1.prices[0],20)
+assert.equal(d1.news[1].event,null)
+const d2=await controlledDay(2,quiet)
+assert.equal(d2.prices[0],25)
+assert.equal(d2.news[0].event,null)
+const d3=await controlledDay(3,surprise)
+assert.equal(d3.news[1].event,6)
+assert.equal(d3.news[0].event,null)
+assert.deepEqual(d3.news[1].reports,d2.news[0].reports)
+console.log('Legacy editions, host restart, wheat rounding and surprise timing OK')
 }catch(e){console.error(e.stack,e.where,e.hint,e.position);process.exitCode=1}
 await db.close()

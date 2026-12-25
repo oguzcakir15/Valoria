@@ -2,21 +2,15 @@ import {companies,sum,closingValue} from './businessModel'
 import {useState} from 'react'
 import type {Sheet} from './Market'
 import {supabase} from './client'
-import {ArrowUpRight,ArrowDownRight,Minus} from 'lucide-react'
-
-export const goods=['Wheat','Wood','Iron','Silk','Spices','Gems']
-export const money=(n:number)=>'£'+n.toLocaleString('en-GB',{maximumFractionDigits:2})
-const opening={day:0,prices:[20,40,80,100,60,150]}
-function Change({value}:{value:number}){
-  const Icon=value>0?ArrowUpRight:value<0?ArrowDownRight:Minus
-  return <span className={'delta '+(value>0?'gain':value<0?'loss':'')}>
-    <Icon aria-hidden size={15}/>{value>0?'+':value<0?'−':''}{money(Math.abs(value))}</span>
-}
+import {Change,goods,headline,money,opening} from './marketInfo'
+export {money,goods} from './marketInfo'
 
 export function History({s,initial}:{s:Sheet;initial:number}){
   const [i,select]=useState(initial)
   const points=[opening,...s.history]
   const [cursor,setCursor]=useState(points.length-1)
+  const events=new Map(s.news.filter(n=>Math.abs(n.event??0)===i+1).map(n=>[n.day,n]))
+  const selected=events.get(points[cursor].day)
   const values=points.map(p=>p.prices[i])
   const low=Math.max(0,Math.min(...values)-5),high=Math.max(...values)+5
   const end=points.at(-1)!.day
@@ -37,6 +31,7 @@ export function History({s,initial}:{s:Sheet;initial:number}){
         </g>)}
         <path d={line} stroke="#ffdb90" strokeWidth="2.6" fill="none"/>
         {points.map((p,j)=><g key={p.day}>
+          {events.has(p.day)&&<circle cx={x(p.day)} cy={y(values[j])} r={9} fill="none" stroke="#ffad63" strokeWidth={2}/>}
           <circle cx={x(p.day)} cy={y(values[j])} fill="#ffdb90" r={3}/>
           {(j===0||j===points.length-1||(end-p.day>1&&p.day%Math.max(2,Math.ceil(end/7))===0))&&
             <text x={x(p.day)} y="166" textAnchor="middle">{p.day?'D'+p.day:'Open'}</text>}
@@ -46,6 +41,10 @@ export function History({s,initial}:{s:Sheet;initial:number}){
       </svg>
       {end>0&&<input type="range" aria-label="Inspect closing day" min={0} max={points.length-1} value={cursor} onChange={e=>setCursor(Number(e.target.value))}/>}
     </div>
+    {selected&&<p className="bulletin">{headline(selected)}</p>}
+    {events.size>0&&<div className="event-links"><span>Surprise events</span>
+      {points.map((point,j)=>events.has(point.day)&&<button key={point.day}
+        aria-pressed={cursor===j} onClick={()=>setCursor(j)}>Day {point.day}</button>)}</div>}
     {end===0?<p>Closing prices appear once everyone ends Day 1.</p>:<>
       <p className="market-note">Drag to inspect a close. Prices in pounds. {points.length!==end+1?'Missing days predate record keeping.':''}</p>
       <div className="metrics"><div>Low<b>{money(Math.min(...values))}</b></div><div>High<b>{money(Math.max(...values))}</b></div>
@@ -88,6 +87,7 @@ export function Report({s}:{s:Sheet}){
   const [day,setDay]=useState(s.history.at(-1)?.day??0)
   if(!day)return <p>No days settled yet. This private report will show your fills, fees and profit after each close.</p>
   const today=accounts(s,day),before=accounts(s,day-1)
+  const issue=s.news.find(n=>n.day===day)
   const receipt=s.business.log.find(row=>row.day===day)
   const trades=s.orders.filter(o=>o.day===day&&o.filled!==null)
   return <>
@@ -115,6 +115,7 @@ export function Report({s}:{s:Sheet}){
       <Change value={(o.side==='buy'?-1:1)*o.filled!*o.price!-o.fee!}/>
     </div>)}
     <h3>Market close</h3>
+    {issue?.event&&<p className="bulletin">{headline(issue)}</p>}
     {goods.map((name,i)=><div key={name} className="report-line"><b>{name}</b>
       <span>{money(today.prices![i])}</span>{before.prices?<Change value={today.prices![i]-before.prices[i]}/>:<span>—</span>}</div>)}
     {!before.prices&&<p>Previous close unavailable for this older match.</p>}

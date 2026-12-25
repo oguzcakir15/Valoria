@@ -1,39 +1,71 @@
 import {useState} from 'react'
-import {goods,money} from './Ledger'
+import {CloudSun, Newspaper, Wheat, Trees, Pickaxe, Scroll, Gem, Flower2} from 'lucide-react'
+import {Change,goods,headline,money,opening,type Report} from './marketInfo'
 import type {Sheet} from './Market'
 
-type Report={tier:'verified'|'credible'|'unverified'|'none';direction?:number;quote?:number}
-export type Edition={day:number;event:number|null;reports:[Report,Report][]}
-const tight=['Frost damages the barley and wheat fields','A gale blocks the logging road','Floodwater closes the northern pits','The silk caravan is delayed','Pirates intercept a spice ship','The court orders a new collection of jewels']
-const ample=['A bumper harvest fills the granaries','Timber rafts arrive ahead of schedule','A new iron seam opens','Weavers release their winter stock','A spice fleet reaches port','A royal estate sells its collection']
-export function headline(e:Edition){
-  if(!e.event)return ''
-  const i=Math.abs(e.event)-1
-  return 'Day '+e.day+' · '+goods[i]+' — '+(e.event>0?tight:ample)[i]+'. '+(e.event>0?'Upward':'Downward')+' pressure.'
+const symbols=[Wheat,Trees,Pickaxe,Scroll,Flower2,Gem]
+const forecasts={
+  poor:'Poor growing conditions could tighten wheat supplies.',
+  mixed:'Mixed conditions give no clear signal for the wheat harvest.',
+  good:'Favourable conditions could bring more wheat to market.'
 }
-function Source({report:r,label}:{report:Report;label:string}){
-  if(r.tier==='verified')return <div>Verified ledger<strong>Opening quote {money(r.quote!)}</strong></div>
-  return <div>{label}<strong>{r.tier==='none'?'No report':
-    (r.tier==='credible'?'Credible':'Rumour')+' · '+(r.direction===1?'↑ Rising':r.direction===-1?'↓ Falling':'Unclear')}</strong></div>
+
+function Source({report:r,label,previous}:{report:Report;label:string;previous?:number}){
+  if(r.tier==='verified'){
+    const move=previous!=null&&r.quote!=null?r.quote-previous:null
+    return <div>Verified ledger<strong>{move==null?'Opening confirmed':
+      move===0?'Flat yesterday':(move>0?'Up ':'Down ')+money(Math.abs(move))+' yesterday'}</strong></div>
+  }
+  if(r.tier==='none')return <div>{label}<span>No report</span></div>
+  return <div>{label}
+    <strong className={r.direction===1?'gain':r.direction===-1?'loss':''}>
+      {r.direction===1?'↑ Upward':r.direction===-1?'↓ Downward':'Unclear'}
+    </strong>
+    <span>{r.tier==='credible'?'Credible':'Rumour'}</span>
+  </div>
 }
+
 export function News({s,open}:{s:Sheet;open:(good:number)=>void}){
-  const [index,choose]=useState(0)
-  const issue=s.news?.[index]
-  if(!issue)return <p>No edition for this day. News starts on the next open trading day.</p>
-  const close=s.history.find(x=>x.day===issue.day)
-  return <section className="gazette">
-    <div className="line-summary"><b>The Valoria Gazette</b>
-      <select value={index} aria-label="News day" onChange={e=>choose(Number(e.target.value))}>
-        {s.news.map((n,i)=><option key={n.day} value={i}>Day {n.day}</option>)}
-      </select></div>
-    <p className="market-note">Everyone sees the same reports. Arrows show price expectations. Rumours are unverified and even credible sources can be wrong.</p>
+  const [day,choose]=useState(s.news[0]?.day)
+  const issue=s.news.find(n=>n.day===day)
+  if(!issue)return <p>{s.phase==='results'?'No editions were recorded for this match.':'The first edition arrives next trading day.'}</p>
+  const close=s.history.find(x=>x.day===day)
+  const live=!close&&s.phase==='in_game'&&day===s.day
+  const start=live?s.prices:day===1?opening.prices:s.history.find(h=>h.day===day-1)?.prices
+  const previous=day===2?opening.prices:s.history.find(h=>h.day===day-2)?.prices
+  const clashes=issue.reports.filter(([a,b])=>(a.direction??0)*(b.direction??0)<0).length
+  return <section className="gazette" aria-label="The Valoria Gazette">
+    <div className="line-summary masthead">
+      <h2><Newspaper size={22} aria-hidden/>The Valoria Gazette</h2>
+      <select value={day} aria-label="News day" onChange={e=>choose(Number(e.target.value))}>
+        {s.news.map(n=><option key={n.day} value={n.day}>Day {n.day}{n.event?' · Event':''}</option>)}
+      </select>
+    </div>
+    <div className="dispatch-line">
+      <b>{live?'Morning edition':close?'Market closed':'No settlement'}</b>
+      <span>{clashes===0?'No opposing forecasts':'Sources disagree on '+clashes+(clashes===1?' good':' goods')}</span>
+    </div>
+    {issue.outlook&&<div className="weather"><CloudSun size={23} aria-hidden/>
+      <span><b>Crop forecast · </b>{forecasts[issue.outlook]}</span></div>}
     {close&&<p className="bulletin">{headline(issue)||'No surprise event at this close.'}</p>}
-    {issue.reports.map(([a,b],i)=><article key={i}>
-      <header><b>{goods[i]}</b>
-        {a.direction&&b.direction&&a.direction!==b.direction?<em>Conflicting reports</em>:null}
-        {close?<span>Closed {money(close.prices[i])}</span>:s.phase==='in_game'&&<button onClick={()=>open(i+1)}>View quote →</button>}
-      </header>
-      <div className="sources"><Source report={a} label="Merchant press"/><Source report={b} label="Regional supplier"/></div>
-    </article>)}
+    <p className="market-note">Arrows show expected price pressure. Rumours are unverified. Credible sources can also be wrong.</p>
+    <div className="dispatches">{issue.reports.map(([a,b],i)=>{
+      const name=goods[i],Icon=symbols[i]
+      const from=start?.[i]??a.quote
+      const to=close?.prices[i]
+      const conflict=(a.direction??0)*(b.direction??0)<0
+      return <article key={name} aria-label={name}>
+        <header><Icon aria-hidden size={19}/><b>{name}</b>
+          {conflict&&<em>Conflicting reports</em>}
+        </header>
+        <div className="sources"><Source report={a} label="Merchant press" previous={previous?.[i]}/><Source report={b} label="Regional supplier"/></div>
+        <div className="gazette-price">
+          {from!=null&&<span>Open <b>{money(from)}</b></span>}
+          {to!=null&&<><span>Close <b>{money(to)}</b></span>
+            {from!=null&&(to===from?<b>Unchanged</b>:<Change value={to-from}/>)}</>}
+          {live&&<button aria-label={'View '+name+' quote'} onClick={()=>open(i+1)}>View quote →</button>}
+        </div>
+      </article>
+    })}</div>
   </section>
 }

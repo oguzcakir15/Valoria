@@ -1,4 +1,5 @@
-import {News,headline,type Edition} from './News'
+import {News} from './News'
+import {headline,type Edition} from './marketInfo'
 import {Businesses} from './Businesses'
 import {companies,sum,type BusinessBook} from './businessModel'
 import {useEffect,useState} from 'react'
@@ -60,7 +61,7 @@ export default function Market({room,userId,home}:{room:Room;userId:string;home:
         setError(error.code==='PGRST202'?'The market is awaiting its database update. Room chat is available.':error.message)
         return
       }
-      if(!data.history||!data.business){setError('Updating market records…');return}
+      if(!data.history||!data.business||!data.news){setError('Updating market records…');return}
       setError('')
       setSheet(prev=>prev&&prev.revision>data.revision?prev:data)
     }
@@ -109,7 +110,7 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
   const morning=s.business.log.find(row=>row.day===s.day)
   const actions=[orders.length?orders.length+(orders.length===1?' order':' orders'):'',
     chosen?companies[chosen-1]+' ('+money(price)+')':''].filter(Boolean).join(' + ')
-  const latest=s.news?.find(n=>n.day===(done&&!s.abandoned?s.day:s.day-1))
+  const latest=s.news.find(n=>n.day===(done&&!s.abandoned?s.day:s.day-1))
   const ready=s.players.filter(p=>p.ready).length
   const candidate={good,side,qty:Number(quantity),price_limit:Number(limit)}
   const others=draft.filter(o=>o.good!==good)
@@ -126,6 +127,15 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
     const order=orders.find(o=>o.good===g)
     setGood(g);setLimit(String(order?.price_limit??s.prices[g-1]))
     setQuantity(String(order?.qty??1));setSide(order?.side??'buy')
+  }
+  function openQuote(id:number){
+    pick(id)
+    setPanel('Exchange')
+    requestAnimationFrame(()=>{
+      const quote=document.getElementById('quote-'+id)
+      quote?.focus({preventScroll:true})
+      quote?.scrollIntoView({block:'center'})
+    })
   }
   async function returnToLobby(){
     setBusy(true)
@@ -158,7 +168,7 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
             {tab==='Exchange'&&done?'Results':tab}</button>)}
       </nav>
       {panel==='Exchange'&&latest?.event&&<p className="bulletin">{headline(latest)}</p>}
-      {panel==='News'?<News s={s} open={id=>{pick(id);setPanel('Exchange')}}/>:
+      {panel==='News'?<News s={s} open={openQuote}/>:
         panel==='Businesses'?<Businesses book={s.business} day={s.day} days={room.game_days}
         funds={s.cash-total(orders)} selected={chosen} choose={id=>save(draft,id)}
         locked={s.ready||busy} done={done} review={()=>setPanel('Exchange')}/>:
@@ -173,7 +183,7 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
       <div className="exchange-grid">
         <div>
           <div className="quotes"><span>Commodity</span><span>Quote</span><span>Owned</span></div>
-          {goods.map((name,i)=><button key={name} className="quotes" aria-pressed={good===i+1}
+          {goods.map((name,i)=><button key={name} id={'quote-'+(i+1)} className="quotes" aria-pressed={good===i+1}
             onClick={()=>pick(i+1)}><strong>{name}{orders.some(o=>o.good===i+1)?' •':''}</strong>
             <span>{money(s.prices[i])}</span><span>{s.stock[i]}</span></button>)}
           <p className="market-note">Quotes can change. All trades in a good clear at one price when everyone ends the day. Orders may fill partially.</p>
