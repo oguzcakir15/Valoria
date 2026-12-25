@@ -1,0 +1,36 @@
+.switch-code {background:none;border:0;padding:7px 0;color:#52432b;font-size:14px;text-decoration:underline}
+#invite {font-variant-numeric:tabular-nums;letter-spacing:.16em}
+.market-scroll {min-height:0;overflow:auto;padding:0 3px 20px;flex:1}
+.exchange {padding:clamp(12px,2vw,25px);font-variant-numeric:tabular-nums}
+.market-title,.ledger-row {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid #96744473;padding:8px 0}
+.market-title {margin-bottom:14px}
+.market-title h1 {margin:0;font-size:clamp(18px,2.2vw,29px);display:flex;gap:8px;align-items:center}
+.market-title strong {font-size:21px;color:#285844}
+.exchange-grid {display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,2vw,30px)}
+.exchange-grid>* {min-width:0}
+.quotes {display:grid;grid-template-columns:1.55fr 1fr .85fr;text-align:right;width:100%;padding:10px 7px;border:none;border-bottom:1px solid #95784c59;background:transparent;color:inherit}
+.quotes>:first-child {text-align:left}
+div.quotes,.market-fields label {font-size:13px;color:#5b4a31;font-weight:bold}
+.side-picker,.market-fields {display:flex;gap:6px;margin-bottom:10px}
+.side-picker button,.market-fields label {flex:1;min-width:0}
+.side-picker button,.add-order,.ledger-row button {color:inherit;display:flex;align-items:center;justify-content:center;gap:4px;background:#fff5da85;border:1px solid #95784c99;padding:9px 4px;border-radius:3px;text-transform:capitalize}
+.exchange button[aria-pressed=true] {background:#223c48;color:#fff1cb}
+.market-fields input {width:100%;padding:8px 6px;font-size:16px;border:1px solid #ac9264;background:#fff9e9;color:#182333;margin-top:4px}
+.market-note {font-size:14px;line-height:1.32;color:#594a33;margin:10px 0}
+.add-order {width:100%;font-weight:bold}
+.ledger-row {text-transform:capitalize;font-size:15px;overflow-wrap:anywhere}
+.ledger-row button {padding:7px}
+.exchange h3 {font-size:17px;margin:15px 0 4px}
+.exchange p {margin:10px 0}
+.exchange .primary-action {margin-top:6px}
+.receipts {margin-top:18px;border-top:2px solid #96744473}
+@media(max-width:950px){.market-scroll{container-type:inline-size}.exchange{padding:10px}.quotes{padding:8px 4px}}
+@container (max-width:480px){.exchange-grid{grid-template-columns:1fr}.market-note{margin:5px 0}}
+@media(max-width:750px) and (orientation:portrait){.room-layout.is-game .game-main{flex:none;height:auto}.market-scroll{overflow:visible;flex:none}}
+.room-layout.is-game:not(:has(.chat-panel.compact)) .game-main {grid-column:1/-1}
+@media(orientation:landscape) and (max-height:490px){
+  .room-layout.is-game .game-main{min-height:0}
+  .exchange .market-title{margin-bottom:5px;padding:3px 0}
+  .exchange .quotes{padding:5px}
+  .exchange p{font-size:13px;margin:5px 0}
+}

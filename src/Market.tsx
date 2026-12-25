@@ -1,0 +1,143 @@
+import {useEffect,useState} from 'react'
+import {ArrowDownLeft,ArrowUpRight,Scale,Trash2} from 'lucide-react'
+import {supabase} from './client'
+import type {Room} from './types'
+import './market.css'
+
+const goods=['Wheat','Wood','Iron','Silk','Spices','Gems']
+type Side='buy'|'sell'
+type Order={good:number;side:Side;qty:number;price_limit:number}
+type Trade=Order & {day:number;filled:number|null;price:number|null;fee:number|null}
+type Sheet={
+  revision:number; day:number; phase:string; prices:number[]; stock:number[]
+  cash:number; ready:boolean; orders:Trade[]
+  players:{name:string;ready:boolean;score:number|null}[]
+}
+const money=(n:number)=>'£'+n.toLocaleString('en-GB')
+const reserve=(o:Order)=>{
+  if(o.side==='sell')return 0
+  const value=o.qty*o.price_limit
+  return value+5*Math.floor((value+500)/1000)
+}
+const total=(list:Order[])=>list.reduce((n,o)=>n+reserve(o),0)
+
+export default function Market({room,userId,home}:{room:Room;userId:string;home:()=>void}){
+  const [sheet,setSheet]=useState<Sheet|null>(null)
+  const [error,setError]=useState('')
+  const [refresh,setRefresh]=useState(0)
+  useEffect(()=>{
+    let live=true
+    async function load(){
+      const {data,error}=await supabase!.rpc('valoria_market',{p_room:room.id})
+      if(!live)return
+      if(error){
+        setError(error.code==='PGRST202'?'The market is awaiting its database update. Room chat is available.':error.message)
+        return
+      }
+      setError('')
+      setSheet(prev=>prev&&prev.revision>=data.revision?prev:data)
+    }
+    void load()
+    window.addEventListener('focus',load)
+    return ()=>{live=false;window.removeEventListener('focus',load)}
+  },[room,refresh])
+  return <div className="market-scroll">
+    {error&&<p role="alert">{error} <button onClick={()=>setRefresh(n=>n+1)}>Retry</button></p>}
+    {!sheet&&!error&&<p>Opening the exchange…</p>}
+    {sheet&&<Exchange key={sheet.day+'-'+sheet.phase} s={sheet} room={room} userId={userId}
+      refresh={()=>setRefresh(n=>n+1)} home={home}/>}
+  </div>
+}
+
+function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;refresh:()=>void;home:()=>void}){
+  const storage='valoria:draft:'+room.id+':'+userId
+  const [draft,setDraft]=useState<Order[]>(()=>{
+    try{
+      const saved=JSON.parse(localStorage.getItem(storage)??'null')
+      if(saved?.day===s.day&&Array.isArray(saved.orders))return saved.orders
+    }catch{/* Discard unreadable drafts. */}
+    return []
+  })
+  const [good,setGood]=useState(1)
+  const [side,setSide]=useState<Side>('buy')
+  const [quantity,setQuantity]=useState('1')
+  const [limit,setLimit]=useState(String(s.prices[0]))
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState('')
+  const done=s.phase==='results'
+  const locked=s.orders.filter(o=>o.filled===null)
+  const last=s.orders.filter(o=>o.filled!==null)
+  const orders=s.ready?locked:draft
+  const available=s.cash-total(orders)
+  const ready=s.players.filter(p=>p.ready).length
+  const candidate={good,side,qty:Number(quantity),price_limit:Number(limit)}
+  const others=draft.filter(o=>o.good!==good)
+  const problem=others.length>=4?'Remove an order to trade another good.':
+    !Number.isInteger(candidate.qty)||candidate.qty<1||candidate.qty>1000?'Enter 1–1,000 whole units.':
+    candidate.price_limit<5||candidate.price_limit>100000||candidate.price_limit%5?'Use a £5 step, from £5 to £100,000.':
+    side==='sell'&&candidate.qty>s.stock[good-1]?'You do not own enough units.':
+    total(others)+reserve(candidate)>s.cash?'Insufficient cash including fees.':''
+  function save(list:Order[]){
+    setDraft(list)
+    localStorage.setItem(storage,JSON.stringify({day:s.day,orders:list}))
+  }
+  function pick(g:number){
+    const order=orders.find(o=>o.good===g)
+    setGood(g);setLimit(String(order?.price_limit??s.prices[g-1]))
+    setQuantity(String(order?.qty??1));setSide(order?.side??'buy')
+  }
+  async function submit(){
+    setBusy(true);setError('')
+    try{
+      const {error}=await supabase!.rpc('valoria_end_day',{
+        p_room:room.id,p_day:s.day,p_orders:s.ready?null:draft
+      })
+      if(error)setError(error.message)
+      else if(s.ready)save(locked.map(({good,side,qty,price_limit})=>({good,side,qty,price_limit})))
+    }finally{refresh();setBusy(false)}
+  }
+  return <>
+    <div className="section-strap"><span>{done?'Final standings':'Day '+s.day+' of '+room.game_days}</span>
+      <span>{done?'Market closed':ready+' / '+s.players.length+' ready'}</span></div>
+    <section className="parchment exchange">
+      <div className="market-title"><h1><Scale size={22}/> {done?'The final reckoning':'Merchant Exchange'}</h1>
+        <div>Cash <strong>{money(s.cash)}</strong></div></div>
+      {done?<><p>Scores include cash and stock sold at independent closing values. Large lots earn less per unit.</p>
+        {s.players.map(p=><div className="ledger-row" key={p.name}><strong>{p.score===s.players[0].score?'♛ ':''}{p.name}</strong><b>{money(p.score!)}</b></div>)}
+        <button className="primary-action" onClick={home}>Return to the inn</button></>:
+      <div className="exchange-grid">
+        <div>
+          <div className="quotes"><span>Commodity</span><span>Quote</span><span>Owned</span></div>
+          {goods.map((name,i)=><button key={name} className="quotes" aria-pressed={good===i+1}
+            onClick={()=>pick(i+1)}><strong>{name}{orders.some(o=>o.good===i+1)?' •':''}</strong>
+            <span>{money(s.prices[i])}</span><span>{s.stock[i]}</span></button>)}
+          <p className="market-note">Quotes can change. All trades in a good clear at one price when everyone ends the day. Orders may fill partially.</p>
+        </div>
+        <div>
+          {!s.ready&&<form onSubmit={e=>{e.preventDefault();if(!problem&&!busy)save([...others,candidate])}}>
+            <div className="side-picker">{(['buy','sell'] as const).map(x=><button key={x}
+              type="button" aria-pressed={side===x} onClick={()=>setSide(x)}>
+              {x==='buy'?<ArrowDownLeft size={16}/>:<ArrowUpRight size={16}/>}{x} {goods[good-1]}</button>)}</div>
+            <div className="market-fields">
+              <label>Units<input inputMode="numeric" value={quantity} onChange={e=>{if(/^\d{0,4}$/.test(e.target.value))setQuantity(e.target.value)}}/></label>
+              <label>{side==='buy'?'Max':'Min'} £ / unit<input inputMode="numeric" value={limit} onChange={e=>{if(/^\d{0,6}$/.test(e.target.value))setLimit(e.target.value)}}/></label>
+            </div>
+            <p className="market-note">{problem||(side==='buy'?'Reserve '+money(reserve(candidate))+' including fees.':'Sell from existing stock.')} Fee 0.5%, rounded to £5 per trade.</p>
+            <button className="add-order" disabled={busy||!!problem}>{others.length<draft.length?'Update':'Add'} {side} order</button>
+          </form>}
+          <h3>Private orders · {orders.length}/4</h3>
+          {orders.map(o=><div key={o.good} className="ledger-row"><span>{o.side} {o.qty} {goods[o.good-1]} @ {money(o.price_limit)}</span>
+            {!s.ready&&<button aria-label={'Remove '+goods[o.good-1]} disabled={busy} onClick={()=>save(draft.filter(d=>d.good!==o.good))}><Trash2 size={15}/></button>}</div>)}
+          <p>Available <strong>{money(available)}</strong> · Reserved {money(total(orders))}</p>
+          {s.ready&&<p>Waiting for {s.players.filter(p=>!p.ready).map(p=>p.name).join(', ')}.</p>}
+          {error&&<p role="alert">{error}</p>}
+          <button disabled={busy} className="primary-action full" onClick={submit}>
+            {busy?'Saving…':s.ready?'Unlock orders':orders.length?'End Day · '+orders.length+(orders.length===1?' order':' orders'):'End Day without trading'}</button>
+        </div>
+      </div>}
+      {last.length>0&&<section className="receipts"><h3>Day {last[0].day} · Your trades</h3>
+        {last.map(o=><div key={o.good} className="ledger-row"><span>{o.side} {goods[o.good-1]} · {o.filled}/{o.qty} filled</span>
+          <span>{money(o.price!)} each · Fee {money(o.fee!)}</span></div>)}</section>}
+    </section>
+  </>
+}

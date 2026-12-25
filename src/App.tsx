@@ -3,7 +3,9 @@ import {BookOpen, Check, ChevronDown, Copy, Crown, Expand, LogOut, MessageCircle
 import type {RealtimeChannel} from '@supabase/supabase-js';
 import {isConfigured,supabase} from './client';
 import type {ChatMessage,ChatView,Member,Room} from './types';
-import {normalizeCode,safeError,validNickname} from './types';
+import {validCode,safeError,validNickname} from './types';
+
+import Market from './Market';
 
 const storageKey='valoria:last-room:v1';
 const limit=500;
@@ -24,6 +26,7 @@ export default function App(){
   const [room,setRoom]=useState<Room|null>(null);
   const [members,setMembers]=useState<Member[]>([]);
   const [messages,setMessages]=useState<ChatMessage[]>([]);
+  const [legacy,setLegacy]=useState(false);
   const [roomCode,setRoomCode]=useState('');
   const [nickname,setNickname]=useState(()=>localStorage.getItem('valoria:nickname')??'');
   const [days,setDays]=useState<10|15|30>(10);
@@ -131,15 +134,17 @@ export default function App(){
     if(!supabase)throw new Error('Connect Supabase first');
     const {data,error:rpcError}=await supabase.rpc('valoria_create_room',{p_nickname:nickname.trim(),p_days:days});
     if(rpcError)throw rpcError;
+    if(!data)throw new Error('Cannot enter. Check the code, available seats and nickname.');
     localStorage.setItem('valoria:nickname',nickname.trim());
     await attachRoom(data as string);
   });
   const join=()=>void act(async()=>{
     if(!validNickname(nickname))throw new Error('Choose a nickname: 2–24 letters, numbers or simple punctuation');
-    if(roomCode.length!==10)throw new Error('Enter the full 10-character room code');
+    if(!validCode(roomCode,legacy))throw new Error(legacy?'Enter all 10 characters':'Enter exactly four digits');
     if(!supabase)throw new Error('Connect Supabase first');
     const {data,error:rpcError}=await supabase.rpc('valoria_join_room',{p_code:roomCode,p_nickname:nickname.trim()});
     if(rpcError)throw rpcError;
+    if(!data)throw new Error('Cannot enter. Check the code, available seats and nickname.');
     localStorage.setItem('valoria:nickname',nickname.trim());
     await attachRoom(data as string);
   });
@@ -183,7 +188,7 @@ export default function App(){
       {headerActions}
     </header>
     {error&&<div className="error-banner" role="alert"><Shield size={16}/><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss error"><X size={16}/></button></div>}
-    {showGuide&&<aside className="guide-panel"><button className="close-x" onClick={()=>setShowGuide(false)} aria-label="Close help"><X size={18}/></button><h2>The Merchant’s Guide</h2><p>Create a room or join using a private invitation code. Your nickname is public to other room members; your guest identity is private.</p><p>Room chat continues from the lobby to the game. Up to four players can participate, and the host starts the match after at least two merchants arrive.</p><p><strong>Milestone 1:</strong> trading and day resolution are not enabled yet. We are testing rooms, secure membership, chat and reconnection first.</p></aside>}
+    {showGuide&&<aside className="guide-panel"><button className="close-x" onClick={()=>setShowGuide(false)} aria-label="Close help"><X size={18}/></button><h2>The Merchant’s Guide</h2><p>Create a room or join using a private invitation code. Your nickname is public to other room members; your guest identity is private.</p><p>Room chat continues from the lobby to the game. Up to four players can participate, and the host starts the match after at least two merchants arrive.</p><p>Trade up to four different goods each day. Buyers set a maximum and sellers set a minimum. End Day locks your orders until all merchants are ready. Trades can fill partially. Your final score includes cash and the liquidation value of remaining stock.</p></aside>}
     {!isConfigured&&<div className="setup-banner" role="status"><Shield size={18}/> Supabase is not configured. Add the public URL and publishable key to <code>.env</code> to activate rooms and chat. No live multiplayer connection is available in this preview.</div>}
     {booting?<main className="center-stage"><div className="crest-large">✦</div><h1>Opening the kingdom gates…</h1><p>Preparing your guest identity.</p></main>:
       !room?<main className="entry-layout">
@@ -195,8 +200,15 @@ export default function App(){
           <label className="field-label" htmlFor="nickname">Your merchant name</label>
           <input id="nickname" maxLength={24} autoComplete="nickname" placeholder="e.g. The Golden Fox" value={nickname} onChange={e=>setNickname(e.target.value)}/>
           {createMode?<><label className="field-label" htmlFor="days">Length of journey</label><select id="days" value={days} onChange={e=>setDays(Number(e.target.value) as 10|15|30)}><option value={10}>10 days — Short campaign</option><option value={15}>15 days — Standard campaign</option><option value={30}>30 days — Grand campaign</option></select><p className="field-help">2–4 players · Private room · Continuous chat</p></>:
-          <><label className="field-label" htmlFor="invite">Room invitation code</label><input id="invite" value={roomCode} onChange={e=>setRoomCode(normalizeCode(e.target.value))} maxLength={10} placeholder="A1B2C3D4E5" autoCapitalize="characters" spellCheck={false}/><p className="field-help">Ask the host for their 10-character invitation.</p></>}
-          <button disabled={busy||!userId||!isConfigured} className="primary-action full" onClick={createMode?create:join}>{busy?'Opening the gates…':createMode?'Create a Private Room':'Enter the Room'}<span>↗</span></button>
+          <><label className="field-label" htmlFor="invite">{legacy?'Older invitation':'Four-digit room code'}</label>
+          <input id="invite" type="text" inputMode={legacy?'text':'numeric'} autoComplete="off"
+            value={roomCode} onChange={e=>{
+              const value=e.target.value.trim().toUpperCase();
+              if(/^[A-F0-9]{10}$/.test(value)){setLegacy(true);setRoomCode(value)}
+              else if((legacy?/^[A-F0-9]{0,10}$/:/^[0-9]{0,4}$/).test(value))setRoomCode(value)
+            }} placeholder={legacy?'A1B2C3D4E5':'0427'} autoCapitalize="characters" spellCheck={false}/>
+          <button className="switch-code" onClick={()=>{setLegacy(!legacy);setRoomCode('');setError('')}}>{legacy?'Use a four-digit code':'Have a 10-character code?'}</button></>}
+          <button disabled={busy||!userId||!isConfigured||(!createMode&&!validCode(roomCode,legacy))} className="primary-action full" onClick={createMode?create:join}>{busy?'Opening the gates…':createMode?'Create a Private Room':'Enter the Room'}<span>↗</span></button>
           <div className="security-note"><Shield size={16}/>No email or password required for this prototype.</div>
         </section>
       </main>:
@@ -212,12 +224,15 @@ export default function App(){
               <section className="parchment invite-card"><div className="card-title"><Shield size={19}/><h2>Room Charter</h2></div><span className="field-label">INVITATION CODE</span><div className="code-row"><strong>{room.code}</strong><button className="small-icon" onClick={()=>void navigator.clipboard?.writeText(room.code)} title="Copy invite code" aria-label="Copy invite code"><Copy size={19}/></button></div><div className="charter-line"><span>Campaign</span><strong>{room.game_days} days</strong></div><div className="charter-line"><span>Participation</span><strong>{playerCount} of 4 merchants</strong></div><div className="charter-line"><span>Room privacy</span><strong>Invitation only</strong></div><div className="charter-actions">{isHost?<button disabled={busy||!canStart} className="primary-action" onClick={start}>{busy?'Opening…':'Begin the Journey'}<span>↗</span></button>:<div className="muted waiting-text">Waiting for the guild master to begin…</div>}<button disabled={busy} className="text-action" onClick={leave}><LogOut size={15}/> Leave the Inn</button></div></section>
             </div>
           </>:
-          <><div className="section-strap"><span>THE KINGDOM OF VALORIA</span><span>FOUNDATION TEST</span></div><div className="game-scene"><div className="game-map" aria-hidden="true"><div className="map-marker marker-one">♜ <span>Merchant’s Inn</span></div><div className="map-marker marker-two">⚖ <span>Marketplace</span></div><div className="map-marker marker-three">♛ <span>Royal Council</span></div></div><div className="game-placeholder parchment"><span className="kicker">GUILD ASSEMBLED</span><h1>The realm is open</h1><p>Your lobby and room chat are now connected. Marketplace, orders and day progression arrive in later milestones.</p><div className="mock-summary"><span><Users size={16}/> {playerCount} merchants</span><span>{room.game_days}-day match</span></div><strong className="status-chip">Milestone 1 · Multiplayer foundation</strong></div></div></>}
+          <Market key={room.id} room={room} userId={userId!} home={()=>{
+            currentRoomRef.current=null;localStorage.removeItem(storageKey);setRoom(null);
+            setMessages([]);setMembers([]);setConnection('Disconnected');setUnread(0)
+          }}/>}
         </section>
         {chatView!=='closed'&&<ChatPanel key={room.id} view={chatView} room={room} myId={userId!} names={visibleNames} messages={messages} onSend={send} onExpand={()=>setChatView(chatView==='expanded'?'compact':'expanded')} onClose={()=>setChatView('closed')} muted={muted} onMute={()=>setMuted(v=>!v)}/>}
         {chatView==='closed'&&<button className="floating-chat" onClick={()=>{setChatView('compact');setUnread(0)}} aria-label={`Open room chat${unread?' '+unread+' unread messages':''}`}><MessageCircle size={22}/>{unread>0&&<span className="unread-bubble">{Math.min(unread,99)}</span>}</button>}
       </main>}
-    <footer className="footer"><span>✦ THE GUILD OF VALORIA ✦</span><span className="footer-controls">{room?<><span>{room.phase==='lobby'?'THE INN':'THE REALM'} · {room.code}</span><button className="footer-chat" onClick={()=>{setChatView('compact');setUnread(0)}}><MessageCircle size={15}/> Chat{unread?` (${unread})`:''}</button></>:<span>AN ADVENTURE SHARED IS A FORTUNE MADE</span>}</span></footer>
+    <footer className="footer"><span>✦ THE GUILD OF VALORIA ✦</span><span className="footer-controls">{room?<><span>{room.phase==='lobby'?'THE INN · '+room.code:'THE REALM'}</span><button className="footer-chat" onClick={()=>{setChatView('compact');setUnread(0)}}><MessageCircle size={15}/> Chat{unread?` (${unread})`:''}</button></>:<span>AN ADVENTURE SHARED IS A FORTUNE MADE</span>}</span></footer>
   </div>;
 }
 
