@@ -252,4 +252,31 @@ $$;
 revoke all on all functions in schema valoria_private from public,anon,authenticated;
 revoke all on function public.valoria_market(uuid), public.valoria_end_day(uuid,int,jsonb) from public,anon;
 grant execute on function public.valoria_market(uuid), public.valoria_end_day(uuid,int,jsonb) to authenticated;
+alter table valoria_private.traders enable row level security;
+alter table valoria_private.orders enable row level security;
+alter table valoria_private.attempts enable row level security;
+-- Preserve the host's pre-trading reset without allowing a match to reopen mid-trade.
+create or replace function public.valoria_end_test_match(p_room uuid)
+returns void language plpgsql security definer set search_path='' as $$
+declare r public.valoria_rooms%rowtype; v_start int;
+begin
+  select * into strict r from public.valoria_rooms where id=p_room for update;
+  if r.host_id is distinct from auth.uid() or not public.valoria_is_member(p_room) then
+    raise exception 'Only the host can return to the lobby';
+  end if;
+  if r.phase<>'in_game' or r.market_revision<>0 then raise exception 'Trading has already started'; end if;
+  v_start := ('x' || left(gen_random_uuid()::text,7))::bit(28)::integer % 10000;
+  for i in 0..9999 loop
+    begin
+      update public.valoria_rooms set phase='lobby',code=lpad(((v_start+i)%10000)::text,4,'0')
+        where id=p_room;
+      return;
+    exception when unique_violation then null;
+    end;
+  end loop;
+  raise exception 'All invitation codes are in use';
+end;
+$$;
+revoke all on function public.valoria_end_test_match(uuid) from public,anon;
+grant execute on function public.valoria_end_test_match(uuid) to authenticated;
 commit;

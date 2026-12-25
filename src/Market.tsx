@@ -86,6 +86,14 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
     setGood(g);setLimit(String(order?.price_limit??s.prices[g-1]))
     setQuantity(String(order?.qty??1));setSide(order?.side??'buy')
   }
+  async function returnToLobby(){
+    setBusy(true)
+    try{
+      const {error}=await supabase!.rpc('valoria_end_test_match',{p_room:room.id})
+      if(error)setError(error.message)
+      else save([])
+    }finally{setBusy(false)}
+  }
   async function submit(){
     setBusy(true);setError('')
     try{
@@ -135,6 +143,8 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
             {busy?'Saving…':s.ready?'Unlock orders':orders.length?'End Day · '+orders.length+(orders.length===1?' order':' orders'):'End Day without trading'}</button>
         </div>
       </div>}
+      {!done&&s.revision===0&&userId===room.host_id&&
+        <button className="text-action" disabled={busy} onClick={returnToLobby}>Return everyone to the lobby with a new code</button>}
       {last.length>0&&<section className="receipts"><h3>Day {last[0].day} · Your trades</h3>
         {last.map(o=><div key={o.good} className="ledger-row"><span>{o.side} {goods[o.good-1]} · {o.filled}/{o.qty} filled</span>
           <span>{money(o.price!)} each · Fee {money(o.fee!)}</span></div>)}</section>}
