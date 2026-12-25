@@ -1,3 +1,5 @@
+import {Businesses} from './Businesses'
+import {companies,sum,type BusinessBook} from './businessModel'
 import {useEffect,useState} from 'react'
 import {ArrowDownLeft,ArrowUpRight,Scale,Trash2} from 'lucide-react'
 import {supabase} from './client'
@@ -9,6 +11,7 @@ type Side='buy'|'sell'
 type Order={good:number;side:Side;qty:number;price_limit:number}
 type Trade=Order & {day:number;filled:number|null;price:number|null;fee:number|null}
 export type Sheet={
+  business:BusinessBook
   history:{day:number;prices:number[]}[];abandoned:boolean
   revision:number; day:number; phase:string; prices:number[]; stock:number[]
   cash:number; ready:boolean; orders:Trade[]
@@ -55,7 +58,7 @@ export default function Market({room,userId,home}:{room:Room;userId:string;home:
         setError(error.code==='PGRST202'?'The market is awaiting its database update. Room chat is available.':error.message)
         return
       }
-      if(!data.history){setError('Updating market records…');return}
+      if(!data.history||!data.business){setError('Updating market records…');return}
       setError('')
       setSheet(prev=>prev&&prev.revision>data.revision?prev:data)
     }
@@ -74,12 +77,16 @@ export default function Market({room,userId,home}:{room:Room;userId:string;home:
 
 function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;refresh:()=>void;home:()=>void}){
   const storage='valoria:draft:'+room.id+':'+userId
-  const [draft,setDraft]=useState<Order[]>(()=>{
+  const [{orders:draft,business:planned},setDraft]=useState<{orders:Order[];business:number|null}>(()=>{
+
     try{
       const saved=JSON.parse(localStorage.getItem(storage)??'null')
-      if(saved?.day===s.day&&Array.isArray(saved.orders))return saved.orders
+      if(saved?.day===s.day&&Array.isArray(saved.orders)){
+        const id=saved.business
+        return {orders:saved.orders,business:Number.isInteger(id)&&id>=1&&id<=4?id:null}
+      }
     }catch{/* Discard unreadable drafts. */}
-    return []
+    return {orders:[],business:null}
   })
   const [good,setGood]=useState(1)
   const [side,setSide]=useState<Side>('buy')
@@ -93,7 +100,13 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
   const [confirm,setConfirm]=useState(false)
   const last=s.orders.filter(o=>o.filled!==null&&o.day===s.day-1)
   const orders=s.ready?locked:draft
-  const available=s.cash-total(orders)
+  const chosen=done?null:s.ready?s.business.pending:planned
+  const price=chosen?s.business.costs[chosen-1]:0
+  const reserved=total(orders)+price
+  const available=s.cash-reserved
+  const morning=s.business.log.find(row=>row.day===s.day)
+  const actions=[orders.length?orders.length+(orders.length===1?' order':' orders'):'',
+    chosen?companies[chosen-1]+' ('+money(price)+')':''].filter(Boolean).join(' + ')
   const ready=s.players.filter(p=>p.ready).length
   const candidate={good,side,qty:Number(quantity),price_limit:Number(limit)}
   const others=draft.filter(o=>o.good!==good)
@@ -101,10 +114,10 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
     !Number.isInteger(candidate.qty)||candidate.qty<1||candidate.qty>1000?'Enter 1–1,000 whole units.':
     candidate.price_limit<5||candidate.price_limit>100000||candidate.price_limit%5?'Use a £5 step, from £5 to £100,000.':
     side==='sell'&&candidate.qty>s.stock[good-1]?'You do not own enough units.':
-    total(others)+reserve(candidate)>s.cash?'Insufficient cash including fees.':''
-  function save(list:Order[]){
-    setConfirm(false);setDraft(list)
-    localStorage.setItem(storage,JSON.stringify({day:s.day,orders:list}))
+    total(others)+reserve(candidate)+price>s.cash?'Insufficient cash after fees and reservations.':''
+  function save(list:Order[],business=planned){
+    setConfirm(false);setDraft({orders:list,business})
+    localStorage.setItem(storage,JSON.stringify({day:s.day,orders:list,business}))
   }
   function pick(g:number){
     const order=orders.find(o=>o.good===g)
@@ -116,14 +129,14 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
     try{
       const {error}=await supabase!.rpc('valoria_end_test_match',{p_room:room.id})
       if(error)setError(error.message)
-      else save([])
+      else save([],null)
     }finally{setBusy(false)}
   }
   async function submit(){
     setBusy(true);setError('')
     try{
-      const {error}=await supabase!.rpc('valoria_end_day',{
-        p_room:room.id,p_day:s.day,p_orders:draft
+      const {error}=await supabase!.rpc('valoria_submit_day',{
+        p_room:room.id,p_day:s.day,p_orders:draft,p_business:chosen
       })
       if(error)setError(error.message)
       else localStorage.removeItem(storage)
@@ -137,15 +150,19 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
         <div>Cash <strong>{money(s.cash)}</strong></div></div>
       <Connection s={s} room={room.id} refresh={refresh}/>
       <nav aria-label="Market views" className="views">
-        {['Exchange','History','Report','Standings'].map(tab=>
+        {['Exchange','Businesses','History','Report','Standings'].map(tab=>
           <button key={tab} aria-pressed={panel===tab} onClick={()=>{setConfirm(false);setPanel(tab)}}>
             {tab==='Exchange'&&done?'Results':tab}</button>)}
       </nav>
-      {panel==='History'?<History s={s} initial={good-1}/>:panel==='Report'?<Report s={s}/>:
+      {panel==='Businesses'?<Businesses book={s.business} day={s.day} days={room.game_days}
+        funds={s.cash-total(orders)} selected={chosen} choose={id=>save(draft,id)}
+        locked={s.ready||busy} done={done} review={()=>setPanel('Exchange')}/>:
+        panel==='History'?<History s={s} initial={good-1}/>:panel==='Report'?<Report s={s}/>:
         panel==='Standings'?<Standings s={s}/>:<>
-      {s.abandoned?<><p>The remaining merchants voted to abandon the match. No winner was declared. Pending trades were not settled.</p>
+      {s.abandoned?<><p>The remaining merchants voted to abandon the match. No winner was declared. Pending trades and purchases were cancelled.</p>
         <button className="primary-action" onClick={home}>Return to the inn</button></>:
-      done?<><p>Scores include cash and stock sold at independent closing values. Large lots earn less per unit.</p>
+      done?<><p>Scores include cash, stock sold at independent closing values and 85% of business costs, less unpaid maintenance. Large lots earn less per unit.</p>
+        <p>Your businesses contributed {money(s.business.value)} before {money(s.business.debt)} in unpaid maintenance.</p>
         {s.players.map(p=><div className="ledger-row" key={p.name}><strong>{p.score===s.players[0].score?'♛ ':''}{p.name}</strong><b>{money(p.score!)}</b></div>)}
         <button className="primary-action" onClick={home}>Return to the inn</button></>:
       <div className="exchange-grid">
@@ -171,17 +188,20 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
           <h3>Private orders · {orders.length}/4</h3>
           {orders.map(o=><div key={o.good} className="ledger-row"><span>{o.side} {o.qty} {goods[o.good-1]} @ {money(o.price_limit)}</span>
             {!s.ready&&<button aria-label={'Remove '+goods[o.good-1]} disabled={busy} onClick={()=>save(draft.filter(d=>d.good!==o.good))}><Trash2 size={15}/></button>}</div>)}
-          <p>Available <strong>{money(available)}</strong> · Reserved {money(total(orders))}</p>
+          {morning&&<p className="market-note">Morning income {money(sum(morning.income))} · Maintenance paid {money(morning.paid)}</p>}
+          {chosen&&<div className="ledger-row"><b>{companies[chosen-1]} · {money(price)}</b>
+            <button onClick={()=>{setConfirm(false);setPanel('Businesses')}}>{s.ready?'View':'Edit'}</button></div>}
+          <p>Available <strong>{money(available)}</strong> · Reserved {money(reserved)}</p>
           {s.ready&&<p>Waiting for {s.players.filter(p=>!p.ready).map(p=>p.name).join(', ')}.</p>}
           {error&&<p role="alert">{error}</p>}
           {s.ready?<strong>Orders locked for today.</strong>:confirm?
             <div className="confirm-orders">
-              <p>Lock {orders.length===0?'an empty order sheet':orders.length+' order'+(orders.length===1?'':'s')} for Day {s.day}? You cannot edit after confirming.</p>
+              <p>Lock {actions||'an empty order sheet'} for Day {s.day}? You cannot edit after confirming.{chosen&&s.day===room.game_days?' This purchase earns no income before the match ends.':''}</p>
               <button className="primary-action full" disabled={busy} onClick={submit}>{busy?'Saving…':'Confirm End Day'}</button>
               <button className="text-action" disabled={busy} onClick={()=>setConfirm(false)}>Cancel</button>
             </div>:
             <button disabled={busy} className="primary-action full" onClick={()=>setConfirm(true)}>
-              {orders.length?'End Day · '+orders.length+(orders.length===1?' order':' orders'):'End Day without trading'}</button>}
+              {actions?'End Day · '+actions:'End Day without trading'}</button>}
         </div>
       </div>}
       {!done&&s.revision===0&&userId===room.host_id&&

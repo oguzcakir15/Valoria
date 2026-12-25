@@ -54,3 +54,20 @@ div.quotes,.market-fields label {font-size:13px;color:#5b4a31;font-weight:bold}
 .exchange .confirm-orders .text-action{margin:4px auto 0}
 @media(max-width:950px){.exchange .views button,.goods-picker button{font-size:14px;padding:9px 4px}.metrics .delta{font-size:16px}.report-line{font-size:14px}}
 @container (max-width:390px){.exchange .views{display:grid;grid-template-columns:repeat(2,1fr)}.goods-picker{display:grid;grid-template-columns:repeat(3,1fr)}.chart-box{padding:4px}.chart-box svg{font-size:17px}.report-line{gap:3px}.metrics .delta{font-size:14px}}
+.companies .metrics {grid-template-columns:repeat(3,1fr);gap:6px;padding-top:0}
+.deeds {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.deeds article {padding:12px;border:1px solid #98734088;background:#fffae54d;display:flex;flex-direction:column;gap:6px;box-shadow:inset 0 0 12px #ad81461c}
+.deeds .chosen {outline:2px solid #215748;background:#fff6dc}
+.deed-title,.deed-line {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.deed-title {padding-bottom:7px;border-bottom:1px solid #99734677;flex-wrap:wrap}
+.deed-title svg {color:#7d5923}
+.exchange .deed-title h3 {margin:0;flex:1;white-space:nowrap}
+.deed-line {font-size:14px}
+.deeds button {background:#f7e6ba;border:1px solid #967441;color:#263747;padding:9px 4px;margin-top:auto;font-weight:bold}
+.deeds button:disabled {opacity:1;color:#715639;background:#e0ceab}
+.deeds .chosen button:disabled {color:#fff1cb;background:#223c48}
+.reservation {margin:10px 0;padding:10px;display:grid;gap:6px;background:#fff3d577;border-left:3px solid #215748}
+.exchange .views button {min-width:fit-content}
+@container (max-width:520px){.exchange .views{display:flex;gap:4px}.exchange .views button{font-size:14px;padding:8px 5px}}
+@container (max-width:400px){.exchange .views button{flex-basis:28%}.deeds{grid-template-columns:1fr 1fr;gap:6px}.deeds article{padding:7px}.deed-line,.deed-title{flex-wrap:wrap;font-size:14px}.exchange .deed-title h3{font-size:15px}.deed-title svg{width:16px}.deed-title b{width:100%}.deeds button{font-size:14px}.companies .metrics{font-size:13px}}
+@container (max-width:310px){.deeds{grid-template-columns:1fr}}

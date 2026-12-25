@@ -14,14 +14,14 @@ create function realtime.topic() returns text language sql as $$ select 'test' $
 create publication supabase_realtime;`)
 for(let u of users) await q('insert into auth.users values ($1)',[u])
 const dir=new URL('../../supabase/migrations/',import.meta.url)
-const [a,b,c]=fs.readdirSync(dir).sort().slice(0,3).map(n=>fs.readFileSync(new URL(n,dir),'utf8'))
+const [a,b,c,businesses]=fs.readdirSync(dir).sort().slice(0,4).map(n=>fs.readFileSync(new URL(n,dir),'utf8'))
 await db.exec(a)
 await as(0)
 const create=()=>q("select public.valoria_create_room('Aaa',10) v")
 const code=id=>q('select code v from public.valoria_rooms where id=$1',[id])
 const join=(c,n)=>q('select valoria_join_room($1,$2) v',[c,n])
 let old=await create(), legacy=await code(old)
-await db.exec(b);await db.exec(b);await db.exec(c)
+await db.exec(b);await db.exec(b);await db.exec(c);await db.exec(businesses)
 await db.exec('set role authenticated')
 await as(1);assert.equal(await join(legacy,'Second'),old)
 await as(0);const room=await create(),pin=await code(room);assert.match(pin,/^[0-9]{4}$/)
@@ -91,5 +91,62 @@ assert.equal(result.abandoned,true);assert.equal(result.phase,'results')
 assert.ok(result.players.every(p=>p.score===null))
 assert.equal(result.history.length,0)
 console.log('History, standings, grace, rejoin, vote withdrawal and unanimous abandonment OK')
-}catch(e){console.error(e.message,e.where,e.hint,e.position);process.exitCode=1}
+await db.exec('reset role')
+assert.equal(await q("select valoria_private.levy(array[1],30) v"),10)
+assert.equal(await q("select valoria_private.levy(array[1,2],30) v"),35)
+assert.equal(await q("select valoria_private.levy(array[1,2,3],30) v"),80)
+await db.exec('set role authenticated')
+await assert.rejects(q('select * from valoria_private.business_log'))
+for(const [days,costs] of [[10,[370,560,835,1115]],[15,[400,600,900,1200]],[30,[560,840,1260,1680]]]){
+ await as(5)
+ const id=await q("select valoria_create_room('Founder',$1) v",[days])
+ const invite=await code(id)
+ const read=()=>q('select valoria_market($1) v',[id])
+ const submit=(day,kind=null,list=[])=>q('select valoria_submit_day($1,$2,$3,$4)',[id,day,JSON.stringify(list),kind])
+ await as(2);await join(invite,'Visitor')
+ await as(5);await q('select valoria_start_room($1)',[id])
+ assert.deepEqual((await read()).business.costs,costs)
+ await as(3);await assert.rejects(submit(1,1),/member/)
+ await as(5);await assert.rejects(submit(1,0),/Invalid business/)
+ await assert.rejects(submit(1,4,[{...buy,qty:40}]),/Insufficient/)
+ let cash=2000
+ for(let d=1;d<=days;d++){
+   const kind=d<=3?1:null
+   await as(5)
+   if(d===4)await assert.rejects(submit(d,2),/three/)
+   await submit(d,kind)
+   let a=await read()
+   assert.equal(a.cash,cash);assert.equal(a.business.pending,kind)
+   assert.equal(a.business.holdings.length,Math.min(d-1,3))
+   await assert.rejects(submit(d,1),/locked/)
+   await as(2)
+   assert.equal((await read()).business.pending,null)
+   assert.deepEqual((await read()).business.log,[])
+   if(d===days)await submit(d,4)
+   else await q("select valoria_end_day($1,$2,'[]')",[id,d])
+   await as(5);a=await read()
+   const b=a.business
+   assert.equal(b.holdings.length,Math.min(d,3))
+   assert.equal(b.pending,null)
+   if(kind)cash-=costs[0]
+   if(d<days){
+     const entry=b.log.find(x=>x.day===d+1)
+     assert.equal(entry.due,days===30&&(d+1)%5===0?45:0)
+     assert.equal(entry.income[0]%5,0)
+     cash+=entry.income[0]-entry.paid
+   }
+   assert.equal(a.cash,cash)
+   assert.equal(a.players.find(x=>x.mine).wealth,cash+b.value-b.debt)
+   if(d===days){
+     assert.equal(b.log.length,days)
+     assert.equal(a.players.find(x=>x.mine).score,cash+b.value-b.debt)
+     await as(2);const visitor=await read()
+     assert.equal(visitor.cash,2000-costs[3])
+     assert.equal(visitor.players.find(x=>x.mine).score,visitor.cash+5*Math.round(.85*costs[3]/5))
+     assert.deepEqual(visitor.business.log.at(-1).income,[0,0,0,0])
+   }
+ }
+ console.log(days+' days: price, reservation, visibility, duplicates, levy and final valuation OK')
+}
+}catch(e){console.error(e.stack,e.where,e.hint,e.position);process.exitCode=1}
 await db.close()

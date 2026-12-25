@@ -1,3 +1,4 @@
+import {companies,sum,closingValue} from './businessModel'
 import {useState} from 'react'
 import type {Sheet} from './Market'
 import {supabase} from './client'
@@ -69,10 +70,17 @@ export function accounts(s:Sheet,day:number){
       cash+=value-fee;basis[k]-=cost;stock[k]-=o.filled
     }
   }
+  let invested=0,debt=0
+  for(const row of s.business.log){
+    if(row.day>day)break
+    invested+=row.cost
+    cash+=sum(row.income)-row.paid-row.cost
+    debt=row.debt
+  }
   const prices=day===0?opening.prices:s.history.find(h=>h.day===day)?.prices
   const final=s.phase==='results'&&!s.abandoned&&s.day===day
   const wealth=final?s.players.find(p=>p.mine)?.score:
-    prices?stock.reduce((sum,n,i)=>sum+n*prices[i],cash):null
+    prices?stock.reduce((sum,n,i)=>sum+n*prices[i],cash+closingValue(invested)-debt):null
   return {wealth,cash,realised:Math.round(realised*100)/100,fees,prices}
 }
 
@@ -80,6 +88,7 @@ export function Report({s}:{s:Sheet}){
   const [day,setDay]=useState(s.history.at(-1)?.day??0)
   if(!day)return <p>No days settled yet. This private report will show your fills, fees and profit after each close.</p>
   const today=accounts(s,day),before=accounts(s,day-1)
+  const receipt=s.business.log.find(row=>row.day===day)
   const trades=s.orders.filter(o=>o.day===day&&o.filled!==null)
   return <>
     <div className="line-summary"><b>Your daily report</b>
@@ -91,7 +100,13 @@ export function Report({s}:{s:Sheet}){
       <div>Realised P&amp;L<Change value={today.realised}/></div>
       <div>Cash change<Change value={today.cash-before.cash}/></div>
     </div>
-    <p className="market-note">Wealth includes stock at closing quotes, with liquidation on the final day. Realised profit uses average purchase cost and fees on trades you sold.</p>
+    <p className="market-note">Wealth includes stock at closing quotes and 85% of business costs less arrears. Final stock values reflect liquidation. Realised profit uses average purchase cost and fees on trades you sold.</p>
+    {receipt&&<section>
+      <div className="line-summary"><b>Businesses</b><Change value={sum(receipt.income)-receipt.paid-receipt.cost}/></div>
+      {receipt.bought&&<div className="ledger-row"><span>Bought {companies[receipt.bought-1]}</span><Change value={-receipt.cost}/></div>}
+      {receipt.income.map((amount,i)=>amount>0&&<div key={i} className="ledger-row"><span>{companies[i]} income</span><Change value={amount}/></div>)}
+      <p className="market-note">Morning income {money(sum(receipt.income))} · Maintenance due {money(receipt.due)} · Paid {money(receipt.paid)} · Outstanding {money(receipt.debt)}</p>
+    </section>}
     <div className="line-summary"><b>Your orders</b><span>Fees {money(today.fees)}</span></div>
     {trades.length===0&&<p>No orders placed.</p>}
     {trades.map(o=><div key={o.good} className="report-line">
@@ -113,7 +128,7 @@ export function Standings({s}:{s:Sheet}){
     {sorted.map(p=><div key={p.name} className="report-line">
       <b>#{sorted.findIndex(x=>x.wealth===p.wealth)+1} · {p.name}{p.mine?' (you)':''}</b>
       <span>{money(p.wealth)}</span><Change value={p.wealth-2000}/></div>)}
-    <p className="market-note">{s.abandoned?'Match abandoned. No winner.':s.phase==='results'?'Final values include liquidation.':'Live estimates use cash plus inventory at market quotes. Final scoring uses independent liquidation prices.'} Individual orders, stock and cash balances stay private.</p>
+    <p className="market-note">{s.abandoned?'Match abandoned. No winner.':s.phase==='results'?'Final values include liquidation.':'Live estimates include cash, inventory at market quotes and 85% of business costs less arrears. Final scoring uses independent liquidation prices.'} Individual orders, businesses, stock and cash balances stay private.</p>
   </>
 }
 
