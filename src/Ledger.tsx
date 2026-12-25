@@ -1,3 +1,4 @@
+import {result} from './Contracts'
 import {AuctionResult} from './Auction'
 import {campaignNote,surveyNote} from './Intelligence'
 import {companies,sum,closingValue} from './businessModel'
@@ -58,7 +59,7 @@ export function History({s,initial}:{s:Sheet;initial:number}){
 // Each auction purchase joins the cost basis AFTER that day's market fills.
 export function accounts(s:Sheet,day:number){
   const stock=goods.map(()=>0),basis=goods.map(()=>0)
-  let cash=2000,realised=0,fees=0
+  let cash=2000,realised=0,fees=0,crownDebt=0,held=0
   const fills=s.orders.filter(o=>o.day<=day&&o.filled&&o.price!==null).reverse()
   let cursor=0
   for(let d=1;d<=day;d++){
@@ -74,6 +75,21 @@ export function accounts(s:Sheet,day:number){
         cash+=value-fee;basis[k]-=cost;stock[k]-=units
       }
     }
+    for(const t of s.contracts){
+      if(!t.mine)continue
+      if(t.day===d){cash-=t.bond!;held+=t.bond!}
+      if(t.due!==d)continue
+      held-=t.bond!
+      if(t.status==='delivered'){
+        const k=t.good-1,cost=basis[k]*t.qty/stock[k]
+        stock[k]-=t.qty;basis[k]-=cost
+        cash+=t.payment!+t.bond!
+        if(d===day)realised+=t.payment!-cost
+      }else if(t.status==='defaulted'){
+        cash-=t.paid!;crownDebt+=t.fine-t.paid!
+        if(d===day)realised-=t.bond!+t.fine
+      }
+    }
     const purchase=s.auctions.find(x=>x.mine&&x.day===d)
     if(purchase){
       cash-=purchase.price
@@ -87,13 +103,14 @@ export function accounts(s:Sheet,day:number){
   for(const row of s.business.log){
     if(row.day>day)break
     invested+=row.cost
-    cash+=sum(row.income)-row.paid-row.cost
+    cash+=sum(row.income)-row.paid-row.cost-row.crown_paid
+    crownDebt-=row.crown_paid
     debt=row.debt
   }
   const prices=day===0?opening.prices:s.history.find(h=>h.day===day)?.prices
   const final=s.phase==='results'&&!s.abandoned&&s.day===day
   const wealth=final?s.players.find(p=>p.mine)?.score:
-    prices?stock.reduce((sum,n,i)=>sum+n*prices[i],cash+closingValue(invested)-debt):null
+    prices?stock.reduce((sum,n,i)=>sum+n*prices[i],cash+closingValue(invested)-debt-crownDebt+held):null
   return {wealth,cash,realised:Math.round(realised*100)/100,fees,prices}
 }
 
@@ -117,7 +134,17 @@ export function Report({s}:{s:Sheet}){
       <div>Realised P&amp;L<Change value={today.realised}/></div>
       <div>Cash change<Change value={today.cash-before.cash}/></div>
     </div>
-    <p className="market-note">Wealth includes stock at closing quotes and 85% of business costs less arrears. Final stock values reflect liquidation. Realised profit includes auction costs in the average cost of stock sold.</p>
+    <p className="market-note">Wealth includes stock at closing quotes and 85% of business costs plus refundable deposits and less unpaid debts. Final stock values reflect liquidation. Realised profit includes auction costs in the average cost of stock sold.</p>
+    {s.contracts.filter(t=>t.day===day||t.due===day&&t.winner).map(t=>
+      <div className="royal-record" key={t.day}>
+        <b>Royal contract · {t.qty} × {goods[t.good-1]}</b>
+        <span>{result(t,day)}</span>
+        {t.mine&&t.day===day&&<span>Deposit held · {money(t.bond!)}</span>}
+        {t.day===day&&t.quote&&!t.mine&&<span>Your quote · {money(t.quote)}</span>}
+        {t.mine&&t.due===day&&<span>{t.status==='delivered'?'Deposit returned · '+money(t.bond!):
+          'Deposit lost · '+money(t.bond!)+' · Fine paid '+money(t.paid!)+' · Carried forward '+money(t.fine-t.paid!)}</span>}
+      </div>)}
+    {!!receipt?.crown_paid&&<p>Unpaid Crown fine collected · −{money(receipt.crown_paid)}</p>}
     {sale&&<AuctionResult lot={sale}/>}
     {survey&&<p><b>Private survey · −£15</b> {surveyNote(survey)}</p>}
     {campaign&&<p><b>Campaign fee · −£15</b> {campaignNote(campaign)}</p>}
@@ -149,7 +176,7 @@ export function Standings({s}:{s:Sheet}){
     {sorted.map(p=><div key={p.name} className="report-line">
       <b>#{sorted.findIndex(x=>x.wealth===p.wealth)+1} · {p.name}{p.mine?' (you)':''}</b>
       <span>{money(p.wealth)}</span><Change value={p.wealth-2000}/></div>)}
-    <p className="market-note">{s.abandoned?'Match abandoned. No winner.':s.phase==='results'?'Final values include liquidation.':'Live estimates include cash, inventory at market quotes and 85% of business costs less arrears. Final scoring uses independent liquidation prices.'} Individual orders, businesses, stock and cash balances stay private.</p>
+    <p className="market-note">{s.abandoned?'Match abandoned. No winner.':s.phase==='results'?'Final values include liquidation.':'Live estimates include cash, inventory at market quotes and 85% of business costs plus refundable deposits and less unpaid debts. Final scoring uses independent liquidation prices.'} Individual orders, businesses, stock and cash balances stay private.</p>
   </>
 }
 

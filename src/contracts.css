@@ -1,0 +1,30 @@
+.contract-notice,.warrant,.royal-terms,.quote-fields,.royal-submit{display:flex;align-items:center;gap:12px}
+.contract-notice,.warrant{width:100%;padding:13px;background:linear-gradient(115deg,#142a39,#294954);color:#fff1c7;border:3px double #be9c59;text-align:left}
+.contract-notice{margin:10px 0;font-size:15px;line-height:1.4;cursor:pointer}
+.contract-notice span,.warrant strong,.royal-terms b,.quote-fields b{display:block}
+.contract-notice>span{flex:1}
+.contract-notice svg,.warrant svg{color:#f6ce80;flex-shrink:0}
+.contracts{line-height:1.35;container-type:inline-size;overflow-wrap:anywhere}
+.contracts article{max-width:670px;margin:12px auto 20px;border:1px solid #937643;background:#fff9e433;padding:14px}
+.warrant{flex-wrap:wrap}
+.warrant h2,.warrant strong{font-size:22px;margin:0}
+.warrant>div:last-child{margin-left:auto;text-align:right}
+.royal-terms,.quote-fields{justify-content:space-between;font-size:14px;padding:12px 0;gap:6px}
+.royal-terms{border-bottom:1px solid #a58958}
+.royal-terms b,.quote-fields b{font-size:18px}
+.quote-fields{background:#fff8e77a;padding:10px;border:1px solid #a58958;flex-wrap:wrap}
+.quote-fields label{width:36%;font-weight:bold}
+.quote-fields svg{vertical-align:middle}
+.quote-fields input{display:block;width:100%;font:inherit;font-size:19px;color:#192b35;margin-top:5px;background:#fffbed;padding:8px;border:1px solid #977442}
+.royal-submit{width:100%;background:#203b4c;color:#fff2cc;justify-content:center;padding:11px;font-weight:bold;border:1px solid #aa8951}
+.royal-record{display:grid;gap:2px;border-bottom:1px solid #95784c80;padding:10px 0}
+.contracts .add-order{margin-top:10px;text-transform:none}
+@container (max-width:440px){
+ .contracts article{padding:8px}
+ .quote-fields label{width:100%}
+ .warrant{padding:10px;gap:6px;font-size:13px}
+ .warrant h2,.warrant strong{font-size:18px}
+ .warrant svg{display:none}
+ .royal-terms{font-size:13px;align-items:flex-end}
+ .royal-terms b{font-size:16px}
+}

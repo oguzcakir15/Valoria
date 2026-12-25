@@ -98,7 +98,7 @@ export function Auction({lot,room,refresh}:{lot:AuctionSheet['auction'];room:str
             <button className="pass" disabled={busy} onClick={()=>act('pass')}>Pass for this lot</button>
           </>}
         {error&&<p role="alert">{error}</p>}
-        <p className="market-note">Bids are public and binding. The winner pays their offer. Passing is final. Your limit protects £75 and committed purchases.</p>
+        <p className="market-note">Bids are public and binding. The winner pays their offer. Passing is final. Your limit protects £75, committed purchases, debts and cash for missing contract goods.</p>
       </div>
       <div>
         <h3>Merchants</h3>

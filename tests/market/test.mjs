@@ -14,7 +14,7 @@ create function realtime.topic() returns text language sql as $$ select 'test' $
 create publication supabase_realtime;`)
 for(let u of users) await q('insert into auth.users values ($1)',[u])
 const dir=new URL('../../supabase/migrations/',import.meta.url)
-const [a,b,c,businesses,news,gazette,intel,auctions]=fs.readdirSync(dir).filter(n=>n.endsWith('.sql')).sort().map(n=>fs.readFileSync(new URL(n,dir),'utf8'))
+const [a,b,c,businesses,news,gazette,intel,auctions,contracts]=fs.readdirSync(dir).filter(n=>n.endsWith('.sql')).sort().map(n=>fs.readFileSync(new URL(n,dir),'utf8'))
 await db.exec(a)
 await as(0)
 const create=()=>q("select public.valoria_create_room('Aaa',10) v")
@@ -416,5 +416,159 @@ for(const days of [10,15,30]){
   console.log(days+' days: open offers, reserve floor, budgets, outbids, passes, expiry, late extension and settlement OK')
 }
 function costsForFarm(days){return {10:370,15:400,30:560}[days]}
+
+await db.exec('reset role')
+await db.exec(contracts)
+await db.exec('set role authenticated')
+await assert.rejects(q('select * from valoria_private.quotes'))
+await assert.rejects(q('select * from valoria_private.tenders'))
+for(const days of [10,15,30]){
+  const seat=i=>as(6+days+i)
+  const host=users[6+days]
+  await seat(0)
+  const rid=await q("select valoria_create_room('Courier',$1) v",[days])
+  const key=await code(rid);await seat(1);await join(key,'Rival')
+  await seat(0);await q('select valoria_start_room($1)',[rid])
+  const view=()=>q('select valoria_market($1) v',[rid])
+  const lock=(day,price=null,orders=[],biz=null,rumour=null)=>
+    q('select valoria_lock_day($1,$2,$3,$4,$5,$6)',[rid,day,JSON.stringify(orders),biz,rumour,price])
+  const admin=async(sql,...args)=>{
+    await db.exec('reset role')
+    try{return await q(sql,[rid,...args])}finally{await db.exec('set role authenticated')}
+  }
+  const invite=async(day,g,qty,due,cap)=>{
+    await admin('delete from valoria_private.tenders where room=$1 and day=$2',day)
+    await admin('insert into valoria_private.tenders(room,day,good,qty,due,cap) values($1,$2,$3,$4,$5,$6)',day,g,qty,due,cap)
+  }
+  const close=async(day,price=null)=>{
+    await seat(1)
+    if(day===4&&days===30){
+      // Draw a real evening auction, then make the lot match the missed delivery.
+      await db.exec('begin')
+      for(let i=0;i<=150;i++){
+        await db.exec('savepoint draw')
+        await q('select setseed($1)',[i/150])
+        await lock(day,price)
+        if((await view()).auction)break
+        await db.exec('rollback to draw; release draw')
+      }
+      await db.exec('commit')
+      await admin('update valoria_private.auctions set good=6,quantity=3,reserve=50 where room=$1 and day=4')
+      assert.ok((await view()).auction)
+    }else await lock(day,price)
+    const state=await view()
+    if(state.auction){
+      assert.equal(state.contracts,undefined)
+      await assert.rejects(lock(day+1),/auction/)
+      if(day===4&&days===30){
+        await seat(0)
+        assert.equal((await view()).auction.budget,0)
+        await admin('update valoria_private.traders set cash=200 where room=$1 and merchant=$2',host)
+        await q("select valoria_auction($1,4,'bid',50)",[rid])
+        await seat(1)
+        await q("select valoria_auction($1,4,'pass',null)",[rid])
+        await seat(0)
+        assert.equal((await view()).contracts.find(t=>t.day===3).status,'defaulted')
+      }else for(let i=1;i>=0;i--){
+        await seat(i)
+        await q("select valoria_auction($1,$2,'pass',null)",[rid,day])
+      }
+    }
+    await seat(0);return view()
+  }
+  const original=(await view()).contracts
+  await q('select valoria_end_test_match($1)',[rid])
+  await q('select valoria_start_room($1)',[rid])
+  assert.deepEqual((await view()).contracts,original)
+  await invite(1,1,2,2,100)
+  await as(5);await assert.rejects(lock(1,80),/member/)
+  await seat(0)
+  for(const amount of [0,-5,77,105])await assert.rejects(lock(1,amount),/Quote/)
+  await assert.rejects(lock(1,80,[{good:3,qty:24,side:'buy',price_limit:80}],null,2),/Insufficient cash/)
+  assert.equal((await view()).contracts[0].quote,null)
+  await lock(1,80)
+  assert.equal((await view()).contracts[0].quote,80)
+  await assert.rejects(lock(1,75),/locked/)
+  await seat(1)
+  const hidden=await view()
+  assert.equal(hidden.contracts[0].quote,null)
+  assert.equal(hidden.contracts[0].payment,null)
+  assert.equal(hidden.players.find(p=>!p.mine).wealth,2000)
+  let state=await close(1,85)
+  assert.equal(state.cash,1985)
+  assert.equal(state.players.find(p=>p.mine).wealth,2000)
+  assert.equal(state.contracts.at(-1).winner,'Courier')
+  assert.equal(state.contracts.at(-1).bond,15)
+  const budget=await admin('select valoria_private.bid_budget(r,$2) v from public.valoria_rooms r where id=$1',host)
+  assert.equal(budget,1985-75-2*5*Math.round(state.prices[0]*1.2/5))
+  await seat(1);assert.equal((await view()).contracts.at(-1).quote,85)
+  assert.equal((await view()).cash,2000)
+  await seat(0)
+  await assert.rejects(lock(1),/closed/)
+  await assert.rejects(lock(2,50),/active contract/)
+  await lock(2,null,[{...buy,qty:5,price_limit:100}])
+  state=await close(2)
+  const fill=state.orders[0]
+  assert.equal(state.stock[0],fill.filled-2)
+  assert.equal(state.cash,2080-fill.price*fill.filled-fill.fee)
+  assert.equal(state.contracts.at(-1).status,'delivered')
+  await invite(3,6,4,4,1000)
+  await lock(3,1000)
+  state=await close(3)
+  assert.equal(state.contracts.find(t=>t.day===3).bond,200)
+  // Simulate a cash-poor merchant with one unit set aside for delivery.
+  await admin('update valoria_private.traders set cash=5,stock[6]=1 where room=$1 and merchant=$2',host)
+  await assert.rejects(lock(4,null,[{good:6,qty:1,side:'sell',price_limit:5}]),/reserved/)
+  if(days===15){
+    await admin('update valoria_private.traders set cash=420 where room=$1 and merchant=$2',host)
+    await lock(4,null,[],1,1)
+  }else await lock(4)
+  state=await close(4)
+  const missed=state.contracts.find(t=>t.day===3)
+  assert.equal(missed.status,'defaulted')
+  assert.equal(missed.fine,80);assert.equal(missed.paid,5)
+  assert.equal(state.stock[5],days===30?4:1)
+  if(days===15){
+    assert.deepEqual(state.business.holdings,[1])
+    assert.equal(state.intel.campaigns[0].fine,0)
+    assert.equal(state.crownDebt,75-state.business.log.at(-1).crown_paid)
+  }else assert.equal(state.crownDebt,days===30?0:75)
+  const carried=state.crownDebt
+  await admin('update valoria_private.traders set cash=25 where room=$1 and merchant=$2',host)
+  await lock(5)
+  state=await close(5)
+  if(days!==30){
+    const row=state.business.log.at(-1)
+    assert.equal(row.crown_paid,Math.min(carried,25+row.income[0]))
+    assert.equal(state.crownDebt,carried-row.crown_paid)
+    assert.equal(state.cash,25+row.income[0]-row.crown_paid)
+  }
+  await admin('update valoria_private.traders set cash=2000 where room=$1 and merchant=$2',host)
+  await invite(6,2,2,7,120)
+  await lock(6,100)
+  state=await close(6,100)
+  assert.equal(state.crownDebt,0)
+  assert.equal(state.contracts.find(t=>t.day===6).payment,100)
+  assert.ok(['Courier','Rival'].includes(state.contracts.find(t=>t.day===6).winner))
+  for(let day=7;day<=days;day++){
+    if(day===days-3 && day!==7) {
+      await invite(day,6,8,days,1500)
+      await admin('update valoria_private.traders set cash=100000 where room=$1 and merchant=$2',host)
+      await lock(day,1000)
+    }else{
+      if(day>days-3)await assert.rejects(lock(day,5),/No royal tender|active contract/)
+      if(day===days&&days!==10)await admin('update valoria_private.traders set cash=0,stock=array[0,0,0,0,0,0] where room=$1 and merchant=$2',host)
+      await lock(day)
+    }
+    state=await close(day)
+  }
+  assert.equal(state.phase,'results')
+  assert.ok(state.contracts.every(t=>!['open','active'].includes(t.status)&&t.due<=days&&t.day<=days-3))
+  if(days!==10){
+    assert.equal(state.crownDebt,80)
+    assert.equal(state.players.find(p=>p.mine).score,Math.max(0,state.business.value-80))
+  }
+  console.log(days+' days: sealed quotes, cash cover, ties, delivery, stock protection, debt and scoring OK')
+}
 }catch(e){console.error(e.stack,e.where,e.hint,e.position);process.exitCode=1}
 await db.close()

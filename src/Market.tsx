@@ -1,3 +1,4 @@
+import {Contracts,ContractNotice,activeContract,deposit,needs,type Tender} from './Contracts'
 import {Auction,AuctionResult,type AuctionSheet,type Receipt} from './Auction'
 import {campaignNote,type Intel} from './Intelligence'
 import {News} from './News'
@@ -15,6 +16,7 @@ type Side='buy'|'sell'
 type Order={good:number;side:Side;qty:number;price_limit:number}
 type Trade=Order & {day:number;filled:number|null;price:number|null;fee:number|null}
 export type Sheet={
+  contracts:Tender[];crownDebt:number
   auctions:Receipt[]
   intel:Intel
   news:Edition[]
@@ -77,7 +79,7 @@ export default function Market({room,userId,home}:{room:Room;userId:string;home:
           const received=Date.now()
           data.auction.endsAt=received+data.auction.remaining-Math.min(1000,(received-start)/2)
           pause=Math.max(150,Math.min(1300,data.auction.remaining+50))
-        }else if(!data.history||!data.business||!data.news||!data.intel||!data.auctions){
+        }else if(!data.history||!data.business||!data.news||!data.intel||!data.auctions||!data.contracts){
           setError('Updating market records…');return
         }
         setError('')
@@ -106,17 +108,17 @@ export default function Market({room,userId,home}:{room:Room;userId:string;home:
 
 function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;refresh:()=>void;home:()=>void}){
   const storage='valoria:draft:'+room.id+':'+userId
-  const [{orders:draft,business:planned,campaign:queued},setDraft]=useState<{orders:Order[];business:number|null;campaign:number|null}>(()=>{
+  const [{orders:draft,business:planned,campaign:queued,quote:offered},setDraft]=useState<{orders:Order[];business:number|null;campaign:number|null;quote:number|null}>(()=>{
 
     try{
       const saved=JSON.parse(localStorage.getItem(storage)??'null')
       if(saved?.day===s.day&&Array.isArray(saved.orders)){
         const id=saved.business
         const tip=saved.campaign
-        return {orders:saved.orders,campaign:Number.isInteger(tip)&&tip>=1&&tip<=6?tip:null,business:Number.isInteger(id)&&id>=1&&id<=4?id:null}
+        return {orders:saved.orders,quote:Number.isInteger(saved.quote)&&saved.quote>0?saved.quote:null,campaign:Number.isInteger(tip)&&tip>=1&&tip<=6?tip:null,business:Number.isInteger(id)&&id>=1&&id<=4?id:null}
       }
     }catch{/* Discard unreadable drafts. */}
-    return {orders:[],business:null,campaign:null}
+    return {orders:[],business:null,campaign:null,quote:null}
   })
   const [good,setGood]=useState(1)
   const [side,setSide]=useState<Side>('buy')
@@ -135,11 +137,16 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
   const campaign=s.intel.campaigns[0]
   const target=done?null:s.ready?(campaign?.outcome===null?campaign.good:null):queued
   const rumourFee=target?15:0
-  const reserved=total(orders)+price+rumourFee
+  const tender=s.contracts.find(t=>t.status==='open')
+  const active=activeContract(s)
+  const quote=tender?(s.ready?tender.quote:offered):null
+  const hold=(list:Order[])=>quote&&tender?deposit(quote)+needs(s,tender,list).cover:0
+  const commitment=hold(orders)
+  const reserved=total(orders)+price+rumourFee+commitment
   const available=s.cash-reserved
   const morning=s.business.log.find(row=>row.day===s.day)
   const actions=[orders.length?orders.length+(orders.length===1?' order':' orders'):'',
-    chosen?companies[chosen-1]+' ('+money(price)+')':'',target?goods[target-1]+' rumour (£15)':''].filter(Boolean).join(' + ')
+    chosen?companies[chosen-1]+' ('+money(price)+')':'',target?goods[target-1]+' rumour (£15)':'',quote?'sealed quote ('+money(quote)+')':''].filter(Boolean).join(' + ')
   const sale=s.auctions.find(x=>x.day===s.day-1)
   const latest=s.news.find(n=>n.day===(done&&!s.abandoned?s.day:s.day-1))
   const ready=s.players.filter(p=>p.ready).length
@@ -149,10 +156,11 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
     !Number.isInteger(candidate.qty)||candidate.qty<1||candidate.qty>1000?'Enter 1–1,000 whole units.':
     candidate.price_limit<5||candidate.price_limit>100000||candidate.price_limit%5?'Use a £5 step, from £5 to £100,000.':
     side==='sell'&&candidate.qty>s.stock[good-1]?'You do not own enough units.':
-    total(others)+reserve(candidate)+price+rumourFee>s.cash?'Insufficient cash after fees and reservations.':''
-  function save(list:Order[],business=planned,campaign=queued){
-    setConfirm(false);setDraft({orders:list,business,campaign})
-    localStorage.setItem(storage,JSON.stringify({day:s.day,orders:list,business,campaign}))
+    side==='sell'&&active?.good===good&&candidate.qty>s.stock[good-1]-active.qty?'Stock reserved for royal delivery.':
+    total(others)+reserve(candidate)+price+rumourFee+hold([...others,candidate])>s.cash?'Insufficient cash after fees and reservations.':''
+  function save(list:Order[],business=planned,campaign=queued,bid=quote){
+    setConfirm(false);setDraft({orders:list,business,campaign,quote:bid})
+    localStorage.setItem(storage,JSON.stringify({day:s.day,orders:list,business,campaign,quote:bid}))
   }
   function pick(g:number){
     const order=orders.find(o=>o.good===g)
@@ -173,7 +181,7 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
     try{
       const {error}=await supabase!.rpc('valoria_end_test_match',{p_room:room.id})
       if(error)setError(error.message)
-      else save([],null,null)
+      else save([],null,null,null)
     }finally{setBusy(false)}
   }
   async function investigate(id:number){
@@ -187,8 +195,8 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
   async function submit(){
     setBusy(true);setError('')
     try{
-      const {error}=await supabase!.rpc('valoria_plan_day',{
-        p_room:room.id,p_day:s.day,p_orders:draft,p_business:chosen,p_campaign:target
+      const {error}=await supabase!.rpc('valoria_lock_day',{
+        p_room:room.id,p_day:s.day,p_orders:draft,p_business:chosen,p_campaign:target,p_quote:quote
       })
       if(error)setError(error.message)
       else localStorage.removeItem(storage)
@@ -202,24 +210,27 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
         <div>Cash <strong>{money(s.cash)}</strong></div></div>
       <Connection s={s} room={room.id} refresh={refresh}/>
       <nav aria-label="Market views" className="views">
-        {['Exchange','News','Businesses','History','Report','Standings'].map(tab=>
+        {['Exchange','News','Businesses','Contracts','History','Report','Standings'].map(tab=>
           <button key={tab} aria-pressed={panel===tab} onClick={()=>{setConfirm(false);setPanel(tab)}}>
             {tab==='Exchange'&&done?'Results':tab}</button>)}
       </nav>
+      {panel==='Exchange'&&!done&&<ContractNotice s={s} open={()=>{setConfirm(false);setPanel('Contracts')}}/>}
       {panel==='Exchange'&&sale&&!done&&<AuctionResult lot={sale}/>}
       {panel==='Exchange'&&latest?.event&&<p className="bulletin">{headline(latest)}</p>}
       {panel==='Exchange'&&campaign?.outcome&&campaign.day===s.day-1&&<p className="bulletin">{campaignNote(campaign)}</p>}
       {panel==='News'?<News s={s} open={openQuote} desk={{days:room.game_days,available,target,busy,error,
         investigate,queue:id=>save(draft,planned,id),review:()=>setPanel('Exchange')}}/>:
         panel==='Businesses'?<Businesses book={s.business} day={s.day} days={room.game_days}
-        funds={s.cash-total(orders)-rumourFee} selected={chosen} choose={id=>save(draft,id)}
+        funds={s.cash-total(orders)-rumourFee-commitment} selected={chosen} choose={id=>save(draft,id)}
         locked={s.ready||busy} done={done} review={()=>setPanel('Exchange')}/>:
+        panel==='Contracts'?<Contracts s={s} orders={orders} quote={quote} funds={available+commitment}
+          locked={s.ready||busy} save={v=>save(draft,planned,queued,v)} review={()=>setPanel('Exchange')} trade={openQuote}/>:
         panel==='History'?<History s={s} initial={good-1}/>:panel==='Report'?<Report s={s}/>:
         panel==='Standings'?<Standings s={s}/>:<>
-      {s.abandoned?<><p>The remaining merchants voted to abandon the match. No winner was declared. Unsettled trades, purchases and rumour campaigns were cancelled.</p>
+      {s.abandoned?<><p>The remaining merchants voted to abandon the match. No winner was declared. Unsettled trades, purchases, royal contracts and rumour campaigns were cancelled.</p>
         <button className="primary-action" onClick={home}>Return to the inn</button></>:
-      done?<><p>Scores include cash, stock sold at independent closing values and 85% of business costs, less unpaid maintenance. Large lots earn less per unit.</p>
-        <p>Your businesses contributed {money(s.business.value)} before {money(s.business.debt)} in unpaid maintenance.</p>
+      done?<><p>Scores include cash, stock sold at independent closing values and 85% of business costs, less unpaid maintenance and Crown fines. Large lots earn less per unit.</p>
+        <p>Your businesses contributed {money(s.business.value)} before {money(s.business.debt)} in unpaid maintenance. Outstanding Crown fines · {money(s.crownDebt)}.</p>
         {s.players.map(p=><div className="ledger-row" key={p.name}><strong>{p.score===s.players[0].score?'♛ ':''}{p.name}</strong><b>{money(p.score!)}</b></div>)}
         <button className="primary-action" onClick={home}>Return to the inn</button></>:
       <div className="exchange-grid">
@@ -250,16 +261,19 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
             <button onClick={()=>{setConfirm(false);setPanel('Businesses')}}>{s.ready?'View':'Edit'}</button></div>}
           {target&&<div className="ledger-row"><b>{goods[target-1]} rumour · £15</b>
             {!s.ready&&<button disabled={busy} onClick={()=>save(draft,planned,null)}>Remove rumour</button>}</div>}
+          {quote&&<div className="ledger-row"><b>Quote {money(quote)} · {money(commitment)} reserved</b>
+            <button onClick={()=>{setConfirm(false);setPanel('Contracts')}}>{s.ready?'View':'Edit'}</button></div>}
           <p>Available <strong>{money(available)}</strong> · Reserved {money(reserved)}</p>
+          {available<0&&<p role="alert">Reduce a reservation before ending the day.</p>}
           {s.ready&&<p>Waiting for {s.players.filter(p=>!p.ready).map(p=>p.name).join(', ')}.</p>}
           {error&&<p role="alert">{error}</p>}
           {s.ready?<strong>Orders locked for today.</strong>:confirm?
             <div className="confirm-orders">
-              <p>Lock {actions||'an empty order sheet'} for Day {s.day}? You cannot edit after confirming.{target?' If exposed, you could pay up to £25 extra and lose reputation.':''}{chosen&&s.day===room.game_days?' This purchase earns no income before the match ends.':''}</p>
-              <button className="primary-action full" disabled={busy} onClick={submit}>{busy?'Saving…':'Confirm End Day'}</button>
+              <p>Lock {actions||'an empty order sheet'} for Day {s.day}? You cannot edit after confirming.{quote&&tender?' Winning locks a '+money(deposit(quote))+' deposit. Deliver '+tender.qty+' '+goods[tender.good-1]+' by Day '+tender.due+' or lose it and pay an 8% fine.':''}{active?.due===s.day?' Delivery is due today after trading. Check stock and remember orders can fill partially.':''}{target?' If exposed, you could pay up to £25 extra and lose reputation.':''}{chosen&&s.day===room.game_days?' This purchase earns no income before the match ends.':''}</p>
+              <button className="primary-action full" disabled={busy||available<0} onClick={submit}>{busy?'Saving…':'Confirm End Day'}</button>
               <button className="text-action" disabled={busy} onClick={()=>setConfirm(false)}>Cancel</button>
             </div>:
-            <button disabled={busy} className="primary-action full" onClick={()=>setConfirm(true)}>
+            <button disabled={busy||available<0} className="primary-action full" onClick={()=>setConfirm(true)}>
               {actions?'End Day · '+actions:'End Day without trading'}</button>}
         </div>
       </div>}

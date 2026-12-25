@@ -1,6 +1,6 @@
 # Valoria · Merchant Exchange
 
-Run `supabase/migrations/202612250001_market.sql` after Milestone 1, once in the Valoria project's SQL editor. It is transactional and can be reapplied. Do not rerun the original setup. Existing matches begin on trading day 1 with their members and messages intact. Apply `202612250002_ledger.sql`, `202612250003_businesses.sql`, `202612250004_news.sql`, `202612250005_gazette.sql`, `202612250006_intelligence.sql` and `202612250007_auctions.sql` once each, in that order. Existing merchants start with no businesses. Refresh cached tabs. The ledger migration preserves the latest known close and records every future close, including days without trades.
+Run `supabase/migrations/202612250001_market.sql` after Milestone 1, once in the Valoria project's SQL editor. It is transactional and can be reapplied. Do not rerun the original setup. Existing matches begin on trading day 1 with their members and messages intact. Apply `202612250002_ledger.sql`, `202612250003_businesses.sql`, `202612250004_news.sql`, `202612250005_gazette.sql`, `202612250006_intelligence.sql` `202612250007_auctions.sql` and `202612250008_contracts.sql` once each, in that order. Existing merchants start with no businesses. Refresh cached tabs. The ledger migration preserves the latest known close and records every future close, including days without trades.
 
 ## Invitations
 
@@ -10,7 +10,7 @@ New lobbies draw from 0000–9999. Treat a code as text to preserve zeros. The l
 
 Each merchant begins with £2,000 and empty stock. Opening prices are Wheat £20, Wood £40, Iron £80, Silk £100, Spices £60 and Gems £150. Pick a good, enter units and a limit, then add the order. Up to four different goods may be traded each day, one order per good. Editing replaces the earlier order. Unsubmitted drafts stay in this browser. End Day submits privately. Review the sheet before confirming. Confirmation locks it for the day, including an empty sheet. An empty day is allowed. If someone leaves before submitting, the remaining players can wait for them or vote to abandon after the grace period.
 
-The server reserves against starting stock and cash at the limit plus fees. Sales cannot fund ordinary purchases before settlement. Proceeds become available at the auction after the close. The last submission settles the whole book in one locked transaction. Eligible orders share finite volume proportionally with background merchants. Orders expire that day. Fees are 0.5% per filled order, rounded to the nearest £5. At the end, rank is based on cash, stock liquidation at an independent depth-adjusted benchmark and business value less outstanding maintenance. Equal high scores share first place.
+The server reserves against starting stock and cash at the limit plus fees. Sales cannot fund ordinary purchases before settlement. Proceeds become available at the auction after the close. The last submission settles the whole book in one locked transaction. Eligible orders share finite volume proportionally with background merchants. Orders expire that day. Fees are 0.5% per filled order, rounded to the nearest £5. At the end, rank is based on cash, stock liquidation at an independent depth-adjusted benchmark and business value less outstanding maintenance and Crown fines. Equal high scores share first place.
 
 ## Businesses
 
@@ -62,11 +62,27 @@ Each trading close before the final day has a 20% chance of an English auction. 
 - Each valid late offer leaves at least eight seconds on the server clock. The auction closes early if everyone except the leader passes, or goes unsold if everyone passes. The leader pays their last offer once. There is no trading fee on auction lots.
 - If all clients disconnect, the deadline still applies. The first subsequent market read or auction action completes an expired sale before revealing the new day. The next morning's purchases, income and maintenance post once. The Exchange displays the result and Report retains it on the day the auction opened. Stock and cost basis include wins after that day's trades.
 
+## Royal contracts
+
+Each new morning with at least three more trading days has a 42% chance of a tender. The draw is tied to the edition, so rejoining, refreshing and reopening a lobby cannot change it. Existing matches keep their current edition. The Crown uses the independent benchmark, ignoring any price changes caused by players. Its maximum total payment is the quantity times that benchmark times the tier multiplier, plus £10, rounded to £5.
+
+| Tier | Chance | Quantity | Delivery after award | Multiplier |
+| --- | ---: | ---: | ---: | ---: |
+| Small | 40% | 2–4 | 1 day | 1.42 |
+| Medium | 40% | 4–6 | 2 days | 1.58 |
+| Large | 20% | 6–9 | 3 days | 1.80 |
+
+- Enter a total price in £5 steps in **Contracts**. Review, edit or remove it before confirming **End Day**. Quotes use a separate slot. When everyone locks, the lowest valid quote wins, with a random draw for ties. Only the winner and winning amount become public. Only one active contract per merchant.
+- The winner pays a 20% deposit. Before locking, cover missing units at 120% of the current unit quote rounded to £5. Planned sales reduce available units. Matching buy commitments count towards cover. This reserve limits the initial commitment and subsequent auction bids. The game leaves sourcing decisions to the player.
+- Held deposits count towards estimated wealth. Units set aside for delivery cannot be sold. After the last regular trade on the due day, the Crown takes the full quantity and returns the deposit with the payment. A matching lot won at that evening’s auction arrives too late. Delivery precedes final liquidation.
+- A short delivery consumes no stock. The Crown keeps the deposit and charges 8% of the agreed price. Deposit and fine round separately to £5. Fines cannot consume funds already committed to business purchases and rumour fees. Any shortfall comes from available morning cash after income, before maintenance. Remaining debt reduces the score, including on the last day.
+- **Report** records the award, delivery, deposit, default and subsequent collections. Realised profit uses the average cost of delivered units including fees and auction purchases. A default records the loss of the deposit and the full fine once.
+
 ## Design and scope
 
 Based on the v33 simulation. This prototype uses simplified persistent trends and fixed background depth. Persistent sector supply changes remain deferred. Price steps, volume/imbalance scoring, daily price guards, proportional fills and independent liquidation follow the simulator design. Ties use a fresh server seed. The 1,000-unit and £100,000 limit bounds protect arithmetic. The prototype needs fresh balance testing at all durations. No automated exit predictor.
 
-Later work includes historical liquidity, royal contracts and Treasure Hunt. The 80% auction floor remains provisional. Review independent Crown budgets and persistent default debt when contracts are built.
+Later work includes historical liquidity and Treasure Hunt. The 80% auction floor remains provisional.
 
 ## Verification
 
