@@ -1,3 +1,4 @@
+import {DeskPanel,Tips,campaignNote,surveyNote,type Desk} from './Intelligence'
 import {useState} from 'react'
 import {CloudSun, Newspaper, Wheat, Trees, Pickaxe, Scroll, Gem, Flower2} from 'lucide-react'
 import {Change,goods,headline,money,opening,type Report} from './marketInfo'
@@ -25,10 +26,12 @@ function Source({report:r,label,previous}:{report:Report;label:string;previous?:
   </div>
 }
 
-export function News({s,open}:{s:Sheet;open:(good:number)=>void}){
+export function News({s,open,desk}:{s:Sheet;desk:Desk;open:(good:number)=>void}){
   const [day,choose]=useState(s.news[0]?.day)
   const issue=s.news.find(n=>n.day===day)
   if(!issue)return <p>{s.phase==='results'?'No editions were recorded for this match.':'The first edition arrives next trading day.'}</p>
+  const survey=s.intel.surveys.find(x=>x.day===day)
+  const campaign=s.intel.campaigns.find(x=>x.day===day)
   const close=s.history.find(x=>x.day===day)
   const live=!close&&s.phase==='in_game'&&day===s.day
   const start=live?s.prices:day===1?opening.prices:s.history.find(h=>h.day===day-1)?.prices
@@ -47,6 +50,11 @@ export function News({s,open}:{s:Sheet;open:(good:number)=>void}){
     </div>
     {issue.outlook&&<div className="weather"><CloudSun size={23} aria-hidden/>
       <span><b>Crop forecast · </b>{forecasts[issue.outlook]}</span></div>}
+    <Tips intel={s.intel} day={day}/>
+    {live?<DeskPanel s={s} desk={desk}/>:<>
+      {survey&&<p className="bulletin">Private survey · {surveyNote(survey)}</p>}
+      {campaign?.outcome&&<p className="bulletin">Your campaign · {campaignNote(campaign)}</p>}
+    </>}
     {close&&<p className="bulletin">{headline(issue)||'No surprise event at this close.'}</p>}
     <p className="market-note">Arrows show expected price pressure. Rumours are unverified. Credible sources can also be wrong.</p>
     <div className="dispatches">{issue.reports.map(([a,b],i)=>{

@@ -101,3 +101,17 @@ div.quotes,.market-fields label {font-size:13px;color:#5b4a31;font-weight:bold}
 .event-links button[aria-pressed=false]{background:#fff3ca88;color:var(--ink);border:1px solid #98734088}
 @container (max-width:590px){.dispatches{grid-template-columns:1fr}.gazette button{min-height:40px}}
 @container (max-width:365px){.masthead h2{font-size:16px}.masthead svg{display:none}.gazette article{padding:9px}.masthead select{font-size:14px}}
+
+.desk,.tavern{margin:12px 0;padding:12px;border:1px solid #9c7746;background:#fffae65e}
+.desk-top,.desk-actions b{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.desk-top{justify-content:space-between;border-bottom:1px solid #9c774655;padding-bottom:7px}
+.desk-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.desk-actions>div{display:flex;flex-direction:column;gap:5px}
+.desk-actions p,.tavern p{margin:3px 0;font-size:15px;line-height:1.28}
+.desk-actions button:first-of-type{margin-top:auto}
+.desk-actions button:disabled{opacity:1;background:#ded2b3;color:#6d5535}
+.desk .review-tip{margin-left:5px;background:none;text-decoration:underline;color:#1b4444}
+.tavern{border-left:4px solid #936225}
+.tavern span{font-size:14px;color:#594a33}
+@container(max-width:500px){.desk-actions{grid-template-columns:1fr}.desk-actions>div+div{border-top:1px solid #9c774655;padding-top:10px}}
+.desk summary{cursor:pointer;font-weight:600;padding:10px 0 3px;color:#153e47}.desk summary:hover{text-decoration:underline}

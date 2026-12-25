@@ -1,3 +1,4 @@
+import {campaignNote,surveyNote} from './Intelligence'
 import {companies,sum,closingValue} from './businessModel'
 import {useState} from 'react'
 import type {Sheet} from './Market'
@@ -69,6 +70,8 @@ export function accounts(s:Sheet,day:number){
       cash+=value-fee;basis[k]-=cost;stock[k]-=o.filled
     }
   }
+  for(const r of s.intel.surveys)if(r.day<=day)cash-=15
+  for(const c of s.intel.campaigns)if(c.day<=day&&c.outcome)cash-=15+c.fine
   let invested=0,debt=0
   for(const row of s.business.log){
     if(row.day>day)break
@@ -88,6 +91,8 @@ export function Report({s}:{s:Sheet}){
   if(!day)return <p>No days settled yet. This private report will show your fills, fees and profit after each close.</p>
   const today=accounts(s,day),before=accounts(s,day-1)
   const issue=s.news.find(n=>n.day===day)
+  const survey=s.intel.surveys.find(x=>x.day===day)
+  const campaign=s.intel.campaigns.find(x=>x.day===day&&x.outcome)
   const receipt=s.business.log.find(row=>row.day===day)
   const trades=s.orders.filter(o=>o.day===day&&o.filled!==null)
   return <>
@@ -101,6 +106,8 @@ export function Report({s}:{s:Sheet}){
       <div>Cash change<Change value={today.cash-before.cash}/></div>
     </div>
     <p className="market-note">Wealth includes stock at closing quotes and 85% of business costs less arrears. Final stock values reflect liquidation. Realised profit uses average purchase cost and fees on trades you sold.</p>
+    {survey&&<p><b>Private survey · −£15</b> {surveyNote(survey)}</p>}
+    {campaign&&<p><b>Campaign fee · −£15</b> {campaignNote(campaign)}</p>}
     {receipt&&<section>
       <div className="line-summary"><b>Businesses</b><Change value={sum(receipt.income)-receipt.paid-receipt.cost}/></div>
       {receipt.bought&&<div className="ledger-row"><span>Bought {companies[receipt.bought-1]}</span><Change value={-receipt.cost}/></div>}
