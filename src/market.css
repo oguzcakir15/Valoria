@@ -115,3 +115,24 @@ div.quotes,.market-fields label {font-size:13px;color:#5b4a31;font-weight:bold}
 .tavern span{font-size:14px;color:#594a33}
 @container(max-width:500px){.desk-actions{grid-template-columns:1fr}.desk-actions>div+div{border-top:1px solid #9c774655;padding-top:10px}}
 .desk summary{cursor:pointer;font-weight:600;padding:10px 0 3px;color:#153e47}.desk summary:hover{text-decoration:underline}
+
+.exchange .quotes {grid-template-columns:1.3fr .85fr 1fr .7fr;align-items:center;min-height:40px;font-variant-numeric:tabular-nums}
+.exchange .quotes .delta {vertical-align:middle}
+.trade-tools,.trade-preview>div,.review-trade {display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;font-size:14px}
+.trade-tools button {border:1px solid #947343;border-radius:5px;background:#fff4d9;color:#263948;font-weight:bold;padding:8px 10px;min-height:38px}
+.trade-tools button:disabled {opacity:.6}
+.trade-preview {margin:10px 0;padding:8px 0;border-block:1px solid #95784c59;font-variant-numeric:tabular-nums}
+.trade-preview>div,.review-trade {padding:3px 0}
+.exchange .primary-action.full {font-size:16px;height:auto;min-height:44px;line-height:1.25;white-space:normal;padding:10px}
+@container (max-width:380px) {
+  .exchange .quotes {font-size:14px;padding-inline:2px}
+  .exchange div.quotes {font-size:13px}
+  .exchange .quotes .delta svg {display:none}
+}
+.exchange .quotes[aria-pressed=true] .delta {color:inherit}
+.exchange .quotes .delta:not(.gain):not(.loss) svg {display:none}
+@media(max-width:950px) and (orientation:landscape) {
+  .exchange .quotes .delta svg {display:none}
+  .exchange .quotes {font-size:14px;min-height:36px}
+  .exchange div.quotes {font-size:12px}
+}

@@ -1,5 +1,7 @@
 # Milestone 1 implementation report — 19 November 2026
 
+> Historical snapshot. See [README.md](README.md) and [MARKET.md](MARKET.md) for the current prototype and deployment instructions.
+
 ## Implemented in source
 - React + TypeScript responsive Valoria lobby with private invite codes and 10/15/30-day selection.
 - Server-validated anonymous Auth and room lifecycle: create, join, host start, lobby leave, host transfer.

@@ -1,10 +1,16 @@
 # Valoria · Merchant Exchange
 
-Run `supabase/migrations/202612250001_market.sql` after Milestone 1, once in the Valoria project's SQL editor. It is transactional and can be reapplied. Do not rerun the original setup. Existing matches begin on trading day 1 with their members and messages intact. Apply `202612250002_ledger.sql`, `202612250003_businesses.sql`, `202612250004_news.sql`, `202612250005_gazette.sql`, `202612250006_intelligence.sql`, `202612250007_auctions.sql`, `202612250008_contracts.sql` and `202612260001_treasure_hunt.sql` once each, in that order. Existing merchants start with no businesses. Refresh cached tabs. The ledger migration preserves the latest known close and records every future close, including days without trades.
+Run `supabase/migrations/202612250001_market.sql` after Milestone 1, once in the Valoria project's SQL editor. It is transactional and can be reapplied. Do not rerun the original setup. Existing matches begin on trading day 1 with their members and messages intact. Apply `202612250002_ledger.sql`, `202612250003_businesses.sql`, `202612250004_news.sql`, `202612250005_gazette.sql`, `202612250006_intelligence.sql`, `202612250007_auctions.sql`, `202612250008_contracts.sql`, `202612260001_treasure_hunt.sql` and `202612260002_market_review.sql` once each, in that order. Existing merchants start with no businesses. Refresh cached tabs. The ledger migration preserves the latest known close and records every future close, including days without trades.
 
 ## Invitations
 
 New lobbies draw from 0000–9999. Treat a code as text to preserve zeros. The legacy option accepts ten-character invitations. Codes apply to waiting lobbies only. Starting a match frees its number. The original browser resumes a match by room UUID and guest identity. Share codes privately. There are only 10,000 combinations and the per-guest throttle (eight join attempts and five creations per minute) cannot stop guesses from multiple identities. Add gateway rate limits or host approval before wider release.
+
+## Reviewing a turn
+
+- The Exchange compares each quote with the previous trading morning. The first day has no change. Average cost includes buy fees and auction purchases. The profit preview assumes a full sale at the chosen minimum and deducts the fee.
+- Max buy accounts for fees, other orders, purchases, rumours and contract cover. Max sell protects stock owed to the Crown. Only orders added to the sheet are submitted.
+- Estimated business gain compares purchasing now with skipping the purchase at base income and constant subsequent holdings. It includes the change in combined closing value and, in 30-day campaigns, the higher maintenance on all holdings. Actual earnings depend on the market.
 
 ## Prototype rules
 
@@ -72,7 +78,7 @@ Each new morning with at least three more trading days has a 42% chance of a ten
 | Medium | 40% | 4–6 | 2 days | 1.58 |
 | Large | 20% | 6–9 | 3 days | 1.80 |
 
-- Enter a total price in £5 steps in **Contracts**. Review, edit or remove it before confirming **End Day**. Quotes use a separate slot. When everyone locks, the lowest valid quote wins, with a random draw for ties. Only the winner and winning amount become public. Only one active contract per merchant.
+- Enter a total price in £5 steps from half the Crown budget (rounded up to the next valid tick) through the full budget in **Contracts**. A £105 budget permits £55–£105. This keeps the deposit positive even for the smallest lots. The rule applies on submission and preserves previously sealed bids. Review, edit or remove it before confirming **End Day**. Quotes use a separate slot. When everyone locks, the lowest valid quote wins, with a random draw for ties. Only the winner and winning amount become public. Only one active contract per merchant.
 - The winner pays a 20% deposit. Before locking, cover missing units at 120% of the current unit quote rounded to £5. Planned sales reduce available units. Matching buy commitments count towards cover. This reserve limits the initial commitment and subsequent auction bids. The game leaves sourcing decisions to the player.
 - Held deposits count towards estimated wealth. Units set aside for delivery cannot be sold. After the last regular trade on the due day, the Crown takes the full quantity and returns the deposit with the payment. A matching lot won at that evening’s auction arrives too late. Delivery precedes final liquidation.
 - A short delivery consumes no stock. The Crown keeps the deposit and charges 8% of the agreed price. Deposit and fine round separately to £5. Fines cannot consume funds already committed to business purchases and rumour fees. Any shortfall comes from available morning cash after income, before maintenance. Remaining debt reduces the score, including on the last day.

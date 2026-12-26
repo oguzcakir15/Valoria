@@ -113,7 +113,7 @@ export function accounts(s:Sheet,day:number){
   const final=s.phase==='results'&&!s.abandoned&&s.day===day
   const wealth=final?s.players.find(p=>p.mine)?.score:
     prices?stock.reduce((sum,n,i)=>sum+n*prices[i],cash+closingValue(invested)-debt-crownDebt+held):null
-  return {wealth,cash,realised:Math.round(realised*100)/100,fees,prices}
+  return {stock,basis,wealth,cash,realised:Math.round(realised*100)/100,fees,prices}
 }
 
 export function Report({s}:{s:Sheet}){

@@ -1,24 +1,34 @@
-# Valoria — Milestone 1: Multiplayer Foundation
+# Valoria
 
-**Current status:** Working source code and SQL migration prepared. **Not yet deployed** or verified against a real Supabase project. Frontend dependencies could not be installed in the creation environment because the npm registry was unreachable. This is not a claim of a successful two-iPhone test.
+[Play the prototype](https://oguzcakir15.github.io/Valoria/) · [Game rules and migrations](MARKET.md)
 
-## Included
-- Mobile-first, landscape-aware medieval lobby and stylised kingdom placeholder.
-- Anonymous Supabase Auth, nickname, room create/join by 10-character invitation, 2–4-player limit.
-- Server-validated host-only start, room host transfer on lobby departure.
-- One persistent room chat across lobby → in-game, collapsible/expanded, server history, unread counters, mute (visual notification preference), 500-character cap and server rate limits.
-- Supabase RLS for room/member/message records; all mutations via authenticated, validated security-definer RPCs.
-- Private member-authorised realtime channel + member-filtered Postgres Changes with 15-second reconciliation polling as fallback.
-- Session persistence for same-browser reconnection (requires retained Supabase Auth session and storage).
-- Dedicated blueprint for security and test cases.
+Two to four merchants trade for 10, 15 or 30 days. Create a lobby, share its four-digit code privately and keep the same browser for the whole match. The host starts once everyone has joined. The highest final wealth wins.
 
-## Not included yet
-Market, currency, order clearing, Day/End Day, a finished results screen, chat DMs, production password accounts, recovery across devices, Treasure Hunt, AI takeover, wider anti-abuse and end-to-end real-device testing.
+## What you can play
+
+- Six commodities with daily clearing, limit orders, partial fills, fees and private drafts.
+- Businesses, market news, investigations, rumours, timed auctions, royal deliveries and a midgame treasure hunt.
+- Daily reports, price history, standings, final scoring and a vote to abandon after a ten-minute absence.
+- A persistent room chat, guest sessions and automatic reconnection in the original browser.
+
+## Verification
+
+Use Node 22.6 or later for the following development checks after installing dependencies.
+
+```bash
+npm run build -- --base /Valoria/
+python3 tests/check_security.py
+npm install --prefix tests/market
+npm test --prefix tests/market
+node --experimental-strip-types tests/market/balance.mjs
+```
+
+The database suite uses an isolated PostgreSQL instance. Use the checklist below for physical devices. Cross-device recovery, account passwords and chat moderation remain outside this prototype.
 
 ## Setup (in your test Supabase project)
 1. Create a separate *test* Supabase project, or carefully plan a safe migration for your existing one. **Never share service-role or database credentials in a chat or frontend file.**
 2. In **Authentication → Providers**, enable **Anonymous Sign-ins**. On a public deployment, configure CAPTCHA and auth abuse protections.
-3. In **SQL Editor**, run `supabase/migrations/202611190001_milestone1.sql` once. Check for errors; do not assume partial migrations succeeded.
+3. In **SQL Editor**, apply the SQL files in `supabase/migrations/` once each in filename order. On an existing project, verify which migrations have already run before applying missing ones. See [MARKET.md](MARKET.md).
 4. In **Project Settings → API**, copy only the project URL and the **publishable** key to a `.env` file, using `.env.example` as a template.
 5. Install dependencies and run the app:
 
@@ -44,16 +54,16 @@ The migration adds the 3 Valoria tables to `supabase_realtime`, with RLS per-mem
 7. Test in portrait then landscape (landscape prioritised); open keyboard; expand and collapse chat.
 8. Refresh each iPhone, background the app, toggle connectivity off/on; verify history restores and membership remains.
 9. Host leaves lobby with 2+ players; next member becomes host; the last player leaving deletes the empty room.
-10. Verify the in-game view is a **Milestone 1 placeholder**, not functional trading or day settlement.
+10. Add an order, reload to check the draft, then confirm the day on both devices. Compare prices and private fills and verify both reach the same final rankings.
 
 ## Threat model and limitations
-- An invitation code grants access to join a *lobby*; it is not an account-recovery credential. A room code is 40 random bits; treat it as confidential. Security depends on auth IDs and RLS rather than nicknames.
+- An invitation code grants access to join a *lobby*; it is not an account-recovery credential. There are only 10,000 possible four-digit codes. Keep them private. Security depends on auth IDs and RLS rather than nicknames.
 - Anonymous sessions can be lost when browser storage is cleared, during private browsing or when changing devices. Cross-device recovery is a later feature.
 - The browser publishes only its public Supabase key. Never put a `service_role` key in a browser or repository.
 - The realtime event channel is used as a **notification transport**; all displayed messages are fetched from authorised DB records. Arbitrary broadcasts are not treated as proof of messages.
 - A malicious authenticated member could message other authorised members or spam up to the server rate limit; content reporting/moderation and server-side block lists remain later security work.
 - Data retention and room cleanup are not automated in this milestone; a future job should purge expired test rooms and chat after a defined lifecycle.
-- The approved 10-minute disconnect/abandon vote system will be implemented alongside the actual turn loop. It is **not falsely simulated here**.
+- After ten minutes offline, all remaining players must agree to abandon the match without a winner.
 - **If using public guest signup at scale, add CAPTCHA and review rate limits and costs before deployment.**
 
 ## Development note
@@ -63,7 +73,4 @@ React StrictMode is deliberately not enabled in this first scaffold while the an
 - React + TypeScript + Vite static frontend.
 - Supabase Auth anonymous players, Postgres data, member-scoped RLS, RPC room/chat commands.
 - Supabase Realtime private subscription for Postgres change notifications.
-- Later: isolated trusted TypeScript economic engine, tested against the existing Python simulator before real gameplay.
-
-## Design references
-All approved visuals remain directionally binding. No extra commodities, rival private inventory or UI-only economic rules have been implemented. Milestone 1 only creates the lobby, map placeholder and continuous chat.
+- PostgreSQL functions validate orders and settle turns on the server.

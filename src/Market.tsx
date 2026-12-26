@@ -1,9 +1,10 @@
+import {fee,maxUnits,minimumQuote} from './trading'
 import {Hunt,HuntResult,type HuntSheet,type Treasure} from './Hunt'
 import {Contracts,ContractNotice,activeContract,deposit,needs,type Tender} from './Contracts'
 import {Auction,AuctionResult,type AuctionSheet,type Receipt} from './Auction'
 import {campaignNote,type Intel} from './Intelligence'
 import {News} from './News'
-import {headline,type Edition} from './marketInfo'
+import {Change,opening,headline,type Edition} from './marketInfo'
 import {Businesses} from './Businesses'
 import {companies,sum,type BusinessBook} from './businessModel'
 import {useEffect,useState} from 'react'
@@ -12,7 +13,7 @@ import {supabase} from './client'
 import type {Room} from './types'
 import './market.css'
 
-import {History,Report,Connection,Standings,goods,money} from './Ledger'
+import {accounts,History,Report,Connection,Standings,goods,money} from './Ledger'
 type Side='buy'|'sell'
 type Order={good:number;side:Side;qty:number;price_limit:number}
 type Trade=Order & {day:number;filled:number|null;price:number|null;fee:number|null}
@@ -32,7 +33,7 @@ export type Sheet={
 const reserve=(o:Order)=>{
   if(o.side==='sell')return 0
   const value=o.qty*o.price_limit
-  return value+5*Math.floor((value+500)/1000)
+  return value+fee(value)
 }
 const total=(list:Order[])=>list.reduce((n,o)=>n+reserve(o),0)
 
@@ -125,10 +126,10 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
     }catch{/* Discard unreadable drafts. */}
     return {orders:[],business:null,campaign:null,quote:null}
   })
-  const [good,setGood]=useState(1)
-  const [side,setSide]=useState<Side>('buy')
-  const [quantity,setQuantity]=useState('1')
-  const [limit,setLimit]=useState(String(s.prices[0]))
+  const [good,setGood]=useState(draft[0]?.good??1)
+  const [side,setSide]=useState<Side>(draft[0]?.side??'buy')
+  const [quantity,setQuantity]=useState(String(draft[0]?.qty??1))
+  const [limit,setLimit]=useState(String(draft[0]?.price_limit??s.prices[0]))
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const done=s.phase==='results'
@@ -145,6 +146,7 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
   const tender=s.contracts.find(t=>t.status==='open')
   const active=activeContract(s)
   const quote=tender?(s.ready?tender.quote:offered):null
+  const invalidQuote=!s.ready&&tender&&quote!=null&&(quote<minimumQuote(tender.cap)||quote>tender.cap||quote%5!==0)
   const hold=(list:Order[])=>quote&&tender?deposit(quote)+needs(s,tender,list).cover:0
   const commitment=hold(orders)
   const reserved=total(orders)+price+rumourFee+commitment
@@ -157,19 +159,40 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
   const ready=s.players.filter(p=>p.ready).length
   const candidate={good,side,qty:Number(quantity),price_limit:Number(limit)}
   const others=draft.filter(o=>o.good!==good)
+  const previous=s.day===2?opening.prices:s.history.find(h=>h.day===s.day-2)?.prices
+  const ledger=accounts(s,s.day-1)
+  const owned=s.stock[good-1]
+  const average=owned&&owned===ledger.stock[good-1]?ledger.basis[good-1]/owned:null
+  const gross=candidate.qty*candidate.price_limit
+  const existing=orders.find(o=>o.good===good)
+  const changed=side!==(existing?.side??'buy')||candidate.qty!==(existing?.qty??1)||
+    candidate.price_limit!==(existing?.price_limit??s.prices[good-1])
+  const fits=(qty:number)=>{
+    const o={...candidate,qty}
+    return total(others)+reserve(o)+price+rumourFee+hold([...others,o])<=s.cash
+  }
+  const sellable=owned-(active?.good===good?active.qty:0)
+  const validLimit=Number.isInteger(candidate.price_limit)&&candidate.price_limit>=5&&candidate.price_limit<=100000&&candidate.price_limit%5===0
+  const maximum=validLimit&&others.length<4?maxUnits(side==='buy'?1000:sellable,fits):0
   const problem=others.length>=4?'Remove an order to trade another good.':
     !Number.isInteger(candidate.qty)||candidate.qty<1||candidate.qty>1000?'Enter 1–1,000 whole units.':
-    candidate.price_limit<5||candidate.price_limit>100000||candidate.price_limit%5?'Use a £5 step, from £5 to £100,000.':
+    !validLimit?'Use a £5 step, from £5 to £100,000.':
     side==='sell'&&candidate.qty>s.stock[good-1]?'You do not own enough units.':
     side==='sell'&&active?.good===good&&candidate.qty>s.stock[good-1]-active.qty?'Stock reserved for royal delivery.':
-    total(others)+reserve(candidate)+price+rumourFee+hold([...others,candidate])>s.cash?'Insufficient cash after fees and reservations.':''
+    !fits(candidate.qty)?'Insufficient cash after fees and reservations.':''
   function save(list:Order[],business=planned,campaign=queued,bid=quote){
     setConfirm(false);setDraft({orders:list,business,campaign,quote:bid})
-    localStorage.setItem(storage,JSON.stringify({day:s.day,orders:list,business,campaign,quote:bid}))
+    try{localStorage.setItem(storage,JSON.stringify({day:s.day,orders:list,business,campaign,quote:bid}))}
+    catch{setError('Draft kept in this tab only. Reloading may lose your changes.')}
   }
-  function pick(g:number){
-    const order=orders.find(o=>o.good===g)
-    setGood(g);setLimit(String(order?.price_limit??s.prices[g-1]))
+  function removeOrder(g:number){
+    const remaining=draft.filter(o=>o.good!==g)
+    save(remaining)
+    if(g===good)pick(g,remaining)
+  }
+  function pick(g:number,list:Order[]=orders){
+    const order=list.find(o=>o.good===g)
+    setConfirm(false);setGood(g);setLimit(String(order?.price_limit??s.prices[g-1]))
     setQuantity(String(order?.qty??1));setSide(order?.side??'buy')
   }
   function openQuote(id:number){
@@ -204,7 +227,11 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
         p_room:room.id,p_day:s.day,p_orders:draft,p_business:chosen,p_campaign:target,p_quote:quote
       })
       if(error)setError(error.message)
-      else localStorage.removeItem(storage)
+      else {
+        try{
+          if(JSON.parse(localStorage.getItem(storage)??'null')?.day===s.day)localStorage.removeItem(storage)
+        }catch{/* The server already saved this turn. */}
+      }
     }finally{setConfirm(false);refresh();setBusy(false)}
   }
   return <>
@@ -243,27 +270,35 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
         <button className="primary-action" onClick={home}>Return to the inn</button></>:
       <div className="exchange-grid">
         <div>
-          <div className="quotes"><span>Commodity</span><span>Quote</span><span>Owned</span></div>
+          <div className="quotes"><span>Commodity</span><span>Quote</span><span>Change</span><span>Owned</span></div>
           {goods.map((name,i)=><button key={name} id={'quote-'+(i+1)} className="quotes" aria-pressed={good===i+1}
             onClick={()=>pick(i+1)}><strong>{name}{orders.some(o=>o.good===i+1)?' •':''}</strong>
-            <span>{money(s.prices[i])}</span><span>{s.stock[i]}</span></button>)}
-          <p className="market-note">Quotes can change. All trades in a good clear at one price when everyone ends the day. Orders may fill partially.</p>
+            <span>{money(s.prices[i])}</span><span>{previous?<Change value={s.prices[i]-previous[i]}/>:"—"}</span><span>{s.stock[i]}</span></button>)}
+          <p className="market-note">Change is measured from the previous quote. Trades clear at one price per good after everyone ends the day. Orders may fill partially.</p>
         </div>
         <div>
-          {!s.ready&&<form onSubmit={e=>{e.preventDefault();if(!problem&&!busy)save([...others,candidate])}}>
+          {!s.ready&&<form onChange={()=>setConfirm(false)} onSubmit={e=>{e.preventDefault();if(!problem&&!busy)save([...others,candidate])}}>
             <div className="side-picker">{(['buy','sell'] as const).map(x=><button key={x}
-              type="button" aria-pressed={side===x} onClick={()=>setSide(x)}>
+              type="button" aria-pressed={side===x} onClick={()=>{setSide(x);setConfirm(false)}}>
               {x==='buy'?<ArrowDownLeft size={16}/>:<ArrowUpRight size={16}/>}{x} {goods[good-1]}</button>)}</div>
             <div className="market-fields">
               <label>Units<input inputMode="numeric" value={quantity} onChange={e=>{if(/^\d{0,4}$/.test(e.target.value))setQuantity(e.target.value)}}/></label>
               <label>{side==='buy'?'Max':'Min'} £ / unit<input inputMode="numeric" value={limit} onChange={e=>{if(/^\d{0,6}$/.test(e.target.value))setLimit(e.target.value)}}/></label>
             </div>
-            <p className="market-note">{problem||(side==='buy'?'Reserve '+money(reserve(candidate))+' including fees.':'Sell from existing stock.')} Fee 0.5%, rounded to £5 per trade.</p>
+            <div className="trade-tools">
+              <button type="button" disabled={busy||!maximum} onClick={()=>{setQuantity(String(maximum));setConfirm(false)}}>Max {side} · {maximum}</button>
+              {average!==null&&<span>Avg cost {money(average)} / unit</span>}
+            </div>
+            {problem?<p role="alert">{problem}</p>:<div className="trade-preview">
+              <div><span>{side==='buy'?'Cash reserved':'Net at minimum'}</span><b>{money(side==='buy'?reserve(candidate):gross-fee(gross))}</b></div>
+              <div><span>Fee at limit · 0.5% rounded to £5</span><b>{money(fee(gross))}</b></div>
+              {side==='sell'&&average!==null&&<div><span>Profit if all sell at minimum</span><Change value={Math.round((gross-fee(gross)-average*candidate.qty)*100)/100}/></div>}
+            </div>}
             <button className="add-order" disabled={busy||!!problem}>{others.length<draft.length?'Update':'Add'} {side} order</button>
           </form>}
           <h3>Private orders · {orders.length}/4</h3>
           {orders.map(o=><div key={o.good} className="ledger-row"><span>{o.side} {o.qty} {goods[o.good-1]} @ {money(o.price_limit)}</span>
-            {!s.ready&&<button aria-label={'Remove '+goods[o.good-1]} disabled={busy} onClick={()=>save(draft.filter(d=>d.good!==o.good))}><Trash2 size={15}/></button>}</div>)}
+            {!s.ready&&<button aria-label={'Remove '+goods[o.good-1]} disabled={busy} onClick={()=>removeOrder(o.good)}><Trash2 size={15}/></button>}</div>)}
           {morning&&<p className="market-note">Morning income {money(sum(morning.income))} · Maintenance paid {money(morning.paid)}</p>}
           {chosen&&<div className="ledger-row"><b>{companies[chosen-1]} · {money(price)}</b>
             <button onClick={()=>{setConfirm(false);setPanel('Businesses')}}>{s.ready?'View':'Edit'}</button></div>}
@@ -272,16 +307,23 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
           {quote&&<div className="ledger-row"><b>Quote {money(quote)} · {money(commitment)} reserved</b>
             <button onClick={()=>{setConfirm(false);setPanel('Contracts')}}>{s.ready?'View':'Edit'}</button></div>}
           <p>Available <strong>{money(available)}</strong> · Reserved {money(reserved)}</p>
+          {invalidQuote&&<p role="alert">Edit or remove the saved quote to match today’s Crown budget.</p>}
           {available<0&&<p role="alert">Reduce a reservation before ending the day.</p>}
           {s.ready&&<p>Waiting for {s.players.filter(p=>!p.ready).map(p=>p.name).join(', ')}.</p>}
           {error&&<p role="alert">{error}</p>}
           {s.ready?<strong>Orders locked for today.</strong>:confirm?
             <div className="confirm-orders">
-              <p>Lock {actions||'an empty order sheet'} for Day {s.day}? You cannot edit after confirming.{quote&&tender?' Winning locks a '+money(deposit(quote))+' deposit. Deliver '+tender.qty+' '+goods[tender.good-1]+' by Day '+tender.due+' or lose it and pay an 8% fine.':''}{active?.due===s.day?' Delivery is due today after trading. Check stock and remember orders can fill partially.':''}{target?' If exposed, you could pay up to £25 extra and lose reputation.':''}{chosen&&s.day===room.game_days?' This purchase earns no income before the match ends.':''}</p>
-              <button className="primary-action full" disabled={busy||available<0} onClick={submit}>{busy?'Saving…':'Confirm End Day'}</button>
+              {changed&&<p role="alert">The order form has unsaved changes. Only the saved order sheet will be locked. Cancel to {existing?'update':'add'} your order.</p>}
+              <strong>Day {s.day} · {orders.length?'Orders to lock':'No trades queued'}</strong>
+              {orders.map(o=><div className="review-trade" key={o.good}><span>{o.side==='buy'?'Buy':'Sell'} {o.qty} {goods[o.good-1]}</span>
+                <b>{o.side==='buy'?'Max':'Min'} {money(o.price_limit)} each</b></div>)}
+              <div className="review-trade"><span>Reserved {money(reserved)}</span><b>Free {money(available)}</b></div>
+              {active?.due===s.day&&needs(s,active,orders).missing>0&&<p role="alert">Delivery today needs {needs(s,active,orders).missing} more {goods[active.good-1]}. A buy order may only partially fill. The auction will be too late.</p>}
+              <p>Lock {actions||'an empty order sheet'} for Day {s.day}? You cannot edit after confirming.{quote&&tender?' Winning locks a '+money(deposit(quote))+' deposit. Deliver '+tender.qty+' '+goods[tender.good-1]+' by Day '+tender.due+' or lose it and pay an 8% fine.':''}{target?' If exposed, you could pay up to £25 extra and lose reputation.':''}{chosen&&s.day===room.game_days?' This purchase earns no income before the match ends.':''}</p>
+              <button className="primary-action full" disabled={busy||available<0||!!invalidQuote} onClick={submit}>{busy?'Saving…':'Confirm End Day'}</button>
               <button className="text-action" disabled={busy} onClick={()=>setConfirm(false)}>Cancel</button>
             </div>:
-            <button disabled={busy||available<0} className="primary-action full" onClick={()=>setConfirm(true)}>
+            <button disabled={busy||available<0||!!invalidQuote} className="primary-action full" onClick={()=>setConfirm(true)}>
               {actions?'End Day · '+actions:'End Day without trading'}</button>}
         </div>
       </div>}

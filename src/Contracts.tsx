@@ -1,3 +1,4 @@
+import {minimumQuote} from './trading'
 import {useState} from 'react'
 import {Crown,ArrowRight,LockKeyhole} from 'lucide-react'
 import type {Sheet} from './Market'
@@ -62,6 +63,7 @@ export function Contracts({s,orders,quote,funds,locked,save,review,trade}:{
   const {owned,missing,cover}=current?needs(s,current,orders):{owned:0,missing:0,cover:0}
   const difference=value-(tender?tender.qty*s.prices[tender.good-1]:0)
   const problem=value<5||value%5!==0?'Enter a positive multiple of £5.':
+    tender&&!locked&&value<minimumQuote(tender.cap)?'Minimum quote is '+money(minimumQuote(tender.cap))+'.':
     tender&&value>tender.cap?'Above the Crown budget.':
     deposit(value)+cover>funds?'Not enough cash for the deposit and supply reserve.':''
   return <section className="contracts">
@@ -85,7 +87,7 @@ export function Contracts({s,orders,quote,funds,locked,save,review,trade}:{
         <button className="add-order" onClick={()=>trade(active.good)}>View {goods[active.good-1]} on the exchange</button>
         {tender&&<p className="market-note">Today’s tender for {lot(tender)} is unavailable while your contract is active.</p>}
       </div>:<>
-        <p>Quote the total you want the Crown to pay. The lowest sealed quote wins when everyone ends the day. Ties are drawn at random.</p>
+        <p>Quote {money(minimumQuote(current.cap))} to {money(current.cap)} in £5 steps for the whole lot. The lowest sealed quote wins when everyone ends the day. Ties are drawn at random.</p>
         {locked&&!quote?<p>Orders locked without a quote.</p>:<>
           <div className="quote-fields">
             <label><LockKeyhole size={15}/> Your total (£)

@@ -1,10 +1,10 @@
 import { Wheat, Trees, Pickaxe, Store } from 'lucide-react'
 import {money} from './Ledger'
 
-import {companies,sum,closingValue,type BusinessBook} from './businessModel'
+import {companies,sum,maintenance,purchaseGain,closingValue,type BusinessBook} from './businessModel'
 const markets=['Wheat','Wood','Iron','All six goods']
 const icons=[Wheat,Trees,Pickaxe,Store]
-const tick=(v:number)=>5*Math.round(v/5)
+import {Change} from './marketInfo'
 
 export function Businesses({book,day,days,funds,selected,choose,locked,done,review}:{
   book:BusinessBook;day:number;days:number;funds:number;selected:number|null
@@ -14,7 +14,8 @@ export function Businesses({book,day,days,funds,selected,choose,locked,done,revi
   const current=book.log.find(row=>row.day===day)
   const portfolio=selected?[...owned,selected]:owned
   const nextLevy=5*(Math.floor(day/5)+1)
-  const estimate=days===30?sum(portfolio.map(i=>tick(book.costs[i-1]*(.015+.0075*(portfolio.length-1))))):0
+  const costs=owned.map(i=>book.costs[i-1])
+  const estimate=maintenance(portfolio.map(i=>book.costs[i-1]),days)
   const projected=closingValue(sum(portfolio.map(i=>book.costs[i-1])))
   return <section className="companies">
     <div className="metrics">
@@ -26,6 +27,7 @@ export function Businesses({book,day,days,funds,selected,choose,locked,done,revi
       owned.length===3?'You own the maximum of three businesses.':
       'Reserve one purchase per day, separate from your four trades. You can own multiple copies.'}
       {' '}Daily income changes with the market. {!done&&(day===days?'Purchases today earn no income.':'Income starts the next morning.')}</p>
+    {!done&&owned.length<3&&!locked&&<p className="market-note">Estimated gain compares buying today with skipping the purchase. It assumes {days-day} days at base income, includes closing value and deducts the cost and any extra maintenance. Actual income varies.</p>}
     <div className="deeds">
       {companies.map((name,i)=>{
         const Icon=icons[i],active=selected===i+1
@@ -35,6 +37,8 @@ export function Businesses({book,day,days,funds,selected,choose,locked,done,revi
           <div className="deed-title"><Icon size={22}/><h3>{name}</h3><b>{money(book.costs[i])}</b></div>
           <div className="deed-line"><span>Base income</span><strong>{money(book.base[i])} / day</strong></div>
           <div className="deed-line"><span>{markets[i]}</span><span>Owned × {count}</span></div>
+          {!done&&owned.length<3&&!locked&&<div className="deed-line"><span>Estimated gain</span>
+            <Change value={purchaseGain(costs,book.costs[i],book.base[i],day,days)}/></div>}
           {count>0&&<div className="deed-line"><span>Earned today</span><b>{money(current?.income[i]??0)}</b></div>}
           {!done&&owned.length<3&&(!locked||active)&&<button aria-pressed={active}
             aria-label={(active?'Remove ':'Reserve ')+name} disabled={locked||(!active&&shortfall>0)}

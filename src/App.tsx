@@ -42,7 +42,7 @@ export default function App(){
   const mutedRef=useRef(false);
   const lastMessageId=useRef(0);
   const mounted=useRef(true);
-  const pendingRefresh=useRef(false);
+  const messagesLoaded=useRef(false);
 
   const loadRoom=useCallback(async(roomId:string)=>{
     if(!supabase)return;
@@ -64,16 +64,17 @@ export default function App(){
     if(currentRoomRef.current!==roomId)return;
     const sorted=((data??[]) as ChatMessage[]).reverse();
     const newest=sorted.at(-1)?.id??0;
-    if(newest>lastMessageId.current && lastMessageId.current>0 && !chatOpenRef.current && !mutedRef.current){
+    if(messagesLoaded.current&&newest<=lastMessageId.current)return;
+    if(messagesLoaded.current && !chatOpenRef.current && !mutedRef.current){
       const missed=sorted.filter(m=>m.id>lastMessageId.current&&m.sender_id!==userRef.current).length;
       if(missed)setUnread(v=>v+missed);
     }
-    lastMessageId.current=Math.max(lastMessageId.current,newest);
+    lastMessageId.current=newest;messagesLoaded.current=true;
     setMessages(sorted);
   },[]);
   const attachRoom=useCallback(async(id:string)=>{
     currentRoomRef.current=id;localStorage.setItem(storageKey,id);
-    lastMessageId.current=0;setMessages([]);setUnread(0);setError('');
+    lastMessageId.current=0;messagesLoaded.current=false;setMessages([]);setUnread(0);setError('');
     await Promise.all([loadRoom(id),loadMessages(id)]);
   },[loadRoom,loadMessages]);
 
@@ -105,10 +106,17 @@ export default function App(){
     const client=supabase;
     const id=room.id;
     let alive=true;
+    let refreshing=false,again=false;
     const onChange=()=>{
-      if(!alive||pendingRefresh.current)return;
-      pendingRefresh.current=true;
-      void Promise.all([loadRoom(id),loadMessages(id)]).catch(e=>{if(alive)setError(safeError((e as Error).message))}).finally(()=>{pendingRefresh.current=false});
+      if(!alive)return;
+      if(refreshing){again=true;return}
+      refreshing=true;
+      void Promise.all([loadRoom(id),loadMessages(id)])
+        .catch(e=>{if(alive)setError(safeError((e as Error).message))})
+        .finally(()=>{
+          refreshing=false;
+          if(again){again=false;onChange()}
+        });
     };
     const channel:RealtimeChannel=client.channel('valoria-room:'+id,{config:{private:true}})
       .on('postgres_changes',{event:'*',schema:'public',table:'valoria_members',filter:`room_id=eq.${id}`},onChange)
@@ -188,7 +196,7 @@ export default function App(){
       {headerActions}
     </header>
     {error&&<div className="error-banner" role="alert"><Shield size={16}/><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss error"><X size={16}/></button></div>}
-    {showGuide&&<aside className="guide-panel"><button className="close-x" onClick={()=>setShowGuide(false)} aria-label="Close help"><X size={18}/></button><h2>The Merchant’s Guide</h2><p>Create a room or join using a private invitation code. Your nickname is public to other room members; your guest identity is private.</p><p>Room chat continues from the lobby to the game. Up to four players can participate, and the host starts the match after at least two merchants arrive.</p><p>Read News before trading. Compare merchant reports with regional suppliers. A verified ledger confirms the opening quote only. Open Private intelligence in News to buy a £15 survey immediately or queue a £15 shortage rumour for End Day. A private survey may spot a planted story. Local and widespread claims can both be false. Rumours only affect trading if someone acts on them.</p><p>The crop forecast gives a clue about wheat supplies. Surprise events appear after settlement. Compare opening and closing prices in past editions or select an event day on the History chart.</p><p>Trade up to four different goods each day. Buyers set a maximum and sellers set a minimum. Reserve one business per day in Businesses. You can own three in total. Income begins the next morning. In 30-day games, maintenance is due every fifth morning. Confirm End Day on the Exchange to lock trades and purchases for that day. The market settles once everyone is ready.</p><p>In Contracts, quote a total payment before End Day. The lowest sealed quote wins and pays a 20% deposit. Ties are random. Deliver automatically after trading on the deadline day to earn the payment and recover the deposit. Missing delivery forfeits the deposit and adds an 8% fine. Unpaid fines carry forward.</p><p>A special auction may open after trading. Public bids are for the whole lot and cannot be withdrawn. Raise by at least £5 or pass for the rest of the auction. The winning offer buys the stock for the next day. Late bids leave at least eight seconds to respond. The last trading day has no auction.</p><p>Treasure Hunt runs once after Day 5, 8 or 15 in a 10-, 15- or 30-day game. You have three minutes for three private puzzles and up to three distinct searches. Missing a puzzle three times switches you to practice. Among successful finders, fewest puzzle mistakes wins, then fewest wrong searches. Ties split the prize.</p><p>History shows closing prices, Report shows trades and business activity and Standings shows estimated wealth. If a player disconnects for ten minutes, all remaining players may vote to abandon without a winner. Trades can fill partially. Your final score includes cash, remaining stock at liquidation and 85% of total business costs less unpaid maintenance.</p></aside>}
+    {showGuide&&<aside className="guide-panel"><button className="close-x" onClick={()=>setShowGuide(false)} aria-label="Close help"><X size={18}/></button><h2>The Merchant’s Guide</h2><p>Create a room or join using a private invitation code. Your nickname is public to other room members; your guest identity is private.</p><p>Room chat continues from the lobby to the game. Up to four players can participate, and the host starts the match after at least two merchants arrive.</p><p>Read News before trading. Compare merchant reports with regional suppliers. A verified ledger confirms the opening quote only. Open Private intelligence in News to buy a £15 survey immediately or queue a £15 shortage rumour for End Day. A private survey may spot a planted story. Local and widespread claims can both be false. Rumours only affect trading if someone acts on them.</p><p>The crop forecast gives a clue about wheat supplies. Surprise events appear after settlement. Compare opening and closing prices in past editions or select an event day on the History chart.</p><p>Trade up to four different goods each day. Buyers set a maximum and sellers set a minimum. Reserve one business per day in Businesses. You can own three in total. Income begins the next morning. Estimated gain uses base income for the days left and accounts for closing value and additional maintenance. In 30-day games, maintenance is due every fifth morning. Add each order to the sheet. Confirm End Day on the Exchange to lock trades and purchases for that day. The market settles once everyone is ready.</p><p>In Contracts, quote between half and all of the Crown budget in £5 steps before End Day. The lowest sealed quote wins and pays a 20% deposit. Ties are random. Deliver automatically after trading on the deadline day to earn the payment and recover the deposit. Missing delivery forfeits the deposit and adds an 8% fine. Unpaid fines carry forward.</p><p>A special auction may open after trading. Public bids are for the whole lot and cannot be withdrawn. Raise by at least £5 or pass for the rest of the auction. The winning offer buys the stock for the next day. Late bids leave at least eight seconds to respond. The last trading day has no auction.</p><p>Treasure Hunt runs once after Day 5, 8 or 15 in a 10-, 15- or 30-day game. You have three minutes for three private puzzles and up to three distinct searches. Missing a puzzle three times switches you to practice. Among successful finders, fewest puzzle mistakes wins, then fewest wrong searches. Ties split the prize.</p><p>History shows closing prices, Report shows trades and business activity and Standings shows estimated wealth. If a player disconnects for ten minutes, all remaining players may vote to abandon without a winner. Trades can fill partially. Your final score includes cash, remaining stock at liquidation and 85% of total business costs less unpaid maintenance.</p></aside>}
     {!isConfigured&&<div className="setup-banner" role="status"><Shield size={18}/> Supabase is not configured. Add the public URL and publishable key to <code>.env</code> to activate rooms and chat. No live multiplayer connection is available in this preview.</div>}
     {booting?<main className="center-stage"><div className="crest-large">✦</div><h1>Opening the kingdom gates…</h1><p>Preparing your guest identity.</p></main>:
       !room?<main className="entry-layout">
@@ -229,7 +237,7 @@ export default function App(){
             setMessages([]);setMembers([]);setConnection('Disconnected');setUnread(0)
           }}/>}
         </section>
-        {chatView!=='closed'&&<ChatPanel key={room.id} view={chatView} room={room} myId={userId!} names={visibleNames} messages={messages} onSend={send} onExpand={()=>setChatView(chatView==='expanded'?'compact':'expanded')} onClose={()=>setChatView('closed')} muted={muted} onMute={()=>setMuted(v=>!v)}/>}
+        <ChatPanel key={room.id} view={chatView} room={room} myId={userId!} names={visibleNames} messages={messages} onSend={send} onExpand={()=>setChatView(chatView==='expanded'?'compact':'expanded')} onClose={()=>setChatView('closed')} muted={muted} onMute={()=>setMuted(v=>!v)}/>
         {chatView==='closed'&&<button className="floating-chat" onClick={()=>{setChatView('compact');setUnread(0)}} aria-label={`Open room chat${unread?' '+unread+' unread messages':''}`}><MessageCircle size={22}/>{unread>0&&<span className="unread-bubble">{Math.min(unread,99)}</span>}</button>}
       </main>}
     <footer className="footer"><span>✦ THE GUILD OF VALORIA ✦</span><span className="footer-controls">{room?<><span>{room.phase==='lobby'?'THE INN · '+room.code:'THE REALM'}</span><button className="footer-chat" onClick={()=>{setChatView('compact');setUnread(0)}}><MessageCircle size={15}/> Chat{unread?` (${unread})`:''}</button></>:<span>AN ADVENTURE SHARED IS A FORTUNE MADE</span>}</span></footer>
@@ -241,23 +249,38 @@ function ChatPanel({room,myId,names,messages,view,onSend,onExpand,onClose,muted,
   const [draft,setDraft]=useState('');
   const [sending,setSending]=useState(false);
   const [sendError,setSendError]=useState('');
-  const endRef=useRef<HTMLDivElement|null>(null);
-  useEffect(()=>{endRef.current?.scrollIntoView({behavior:'smooth',block:'nearest'})},[messages.length]);
+  const logRef=useRef<HTMLDivElement|null>(null);
+  const following=useRef(true);
+  const retry=useRef<{body:string;nonce:string}|null>(null);
+  const latest=messages.at(-1);
+  useEffect(()=>{
+    const log=logRef.current;
+    if(!log){following.current=true;return}
+    if(following.current||latest?.sender_id===myId)log.scrollTop=log.scrollHeight;
+  },[latest?.id,view,myId]);
   const submit=async()=>{
     const message=draft.trim();if(!message||sending)return;
     setSending(true);setSendError('');
-    try{await onSend(message,crypto.randomUUID());setDraft('')}
+    if(retry.current?.body!==message)retry.current={body:message,nonce:crypto.randomUUID()};
+    try{
+      await onSend(message,retry.current.nonce);
+      retry.current=null;
+      setDraft(current=>current===draft?'':current);
+    }
     catch(e){setSendError(safeError((e as Error).message))}
     finally{setSending(false)}
   };
+  if(view==='closed')return null;
   return <aside className={`chat-panel ${view==='expanded'?'expanded':''} ${room.phase==='lobby'?'chat-lobby':'chat-game'}`} aria-label="Room chat">
     <div className="chat-header"><div className="chat-header-title"><MessageCircle size={20}/><div><strong>Room Chat</strong><small>THE GUILD'S CONVERSATION</small></div></div><div className="chat-tools"><button onClick={onMute} title={muted?'Unmute chat indicators':'Mute chat indicators'} aria-label={muted?'Unmute chat':'Mute chat'}>{muted?'♩':'♫'}</button><button onClick={onExpand} title={view==='expanded'?'Compact chat':'Expand chat'} aria-label={view==='expanded'?'Compact chat':'Expand chat'}>{view==='expanded'?<ChevronDown size={19}/>:<Expand size={16}/>}</button>{room.phase!=='lobby'&&<button onClick={onClose} aria-label="Close chat"><X size={18}/></button>}</div></div>
     <div className="chat-rule"><span>✦</span> ONE CONVERSATION THROUGHOUT THE MATCH <span>✦</span></div>
-    <div className="messages" role="log" aria-live="polite" aria-relevant="additions text">
+    <div className="messages" ref={logRef} onScroll={e=>{
+      const log=e.currentTarget;
+      following.current=log.scrollHeight-log.scrollTop-log.clientHeight<48;
+    }} role="log" aria-live="polite" aria-relevant="additions text">
       {messages.length===0?<div className="chat-empty"><span>❦</span><h3>The tavern awaits its first tale.</h3><p>Greet your fellow merchants.</p></div>:<>
         {messages.length===100&&<p className="history-note">Showing the newest 100 messages; older history remains saved.</p>}
         {messages.map((msg,i)=>{const mine=msg.sender_id===myId;return <div className={`chat-message ${mine?'mine':''}`} key={msg.id}><div className={`chat-avatar chat-avatar-${i%4}`}>{mine?'✦':names.get(msg.sender_id)?.[0]?.toUpperCase()??'?'}</div><div className="chat-message-content"><div className="message-meta"><strong>{mine?'You':names.get(msg.sender_id)??'Former merchant'}</strong><time dateTime={msg.created_at}>{new Date(msg.created_at).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})}</time></div><p>{msg.body}</p></div></div>})}</>}
-      <div ref={endRef}/>
     </div>
     <form className="chat-compose" onSubmit={e=>{e.preventDefault();void submit()}}><div className="compose-line"><input value={draft} onChange={e=>setDraft(e.target.value.slice(0,limit))} aria-label="Chat message" placeholder="Speak to the guild…" maxLength={limit} autoComplete="off"/><button type="submit" disabled={sending||!draft.trim()} className="send-button" aria-label="Send chat message"><Send size={17}/></button></div><div className="compose-hint"><span>{sendError?<span className="chat-error" role="alert">{sendError}</span>:"Messages are visible only to room members"}</span><span>{draft.length}/{limit}</span></div></form>
   </aside>;
