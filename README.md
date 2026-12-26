@@ -41,6 +41,7 @@ python3 tests/check_security.py
 npm install --prefix tests/market
 npm test --prefix tests/market
 node --experimental-strip-types tests/market/balance.mjs
+node --experimental-strip-types tests/market/contract-plan.mjs
 node --experimental-strip-types tests/market/results.mjs
 node --experimental-strip-types tests/market/events.mjs
 node --experimental-strip-types tests/market/campaigns.mjs wide

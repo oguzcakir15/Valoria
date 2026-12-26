@@ -2,7 +2,8 @@ import {Results} from './Results'
 import {FirstTurn} from './Welcome'
 import {fee,maxUnits,minimumQuote} from './trading'
 import {Hunt,HuntResult,type Treasure} from './Hunt'
-import {Contracts,ContractNotice,activeContract,deposit,needs,type Tender} from './Contracts'
+import {Contracts,ContractNotice,activeContract,type Tender} from './Contracts'
+import {deposit,needs,estimate} from './contractPlan'
 import {Auction,AuctionResult,type Receipt} from './Auction'
 import {campaignNote,type Intel} from './Intelligence'
 import {News} from './News'
@@ -187,6 +188,8 @@ function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,che
   const campaign=s.intel.campaigns[0]
   const target=done?null:s.ready?(campaign?.outcome===null?campaign.good:null):queued
   const rumourFee=target?15:0
+  const [quoteText,setQuoteText]=useState<string|null>(null)
+  const [quoteEdited,setQuoteEdited]=useState(false)
   const tender=s.contracts.find(t=>t.status==='open')
   const active=activeContract(s)
   const quote=tender?(s.ready?tender.quote:offered):null
@@ -205,6 +208,9 @@ function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,che
   const others=draft.filter(o=>o.good!==good)
   const previous=s.day===2?opening.prices:s.history.find(h=>h.day===s.day-2)?.prices
   const ledger=accounts(s,s.day-1)
+  const unsavedQuote=tender&&!active&&quoteEdited&&quoteText!=null&&Number(quoteText)!==(quote??0)
+  const reviewLot=active??(quote?tender:null)
+  const delivery=reviewLot?estimate(s,reviewLot,orders,ledger,active?.payment??quote??0):null
   const owned=s.stock[good-1]
   const average=owned&&owned===ledger.stock[good-1]?ledger.basis[good-1]/owned:null
   const gross=candidate.qty*candidate.price_limit
@@ -240,11 +246,12 @@ function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,che
     setConfirm(false);setGood(g);setLimit(String(order?.price_limit??s.prices[g-1]))
     setQuantity(String(order?.qty??1));setSide(order?.side??'buy')
   }
-  function openQuote(id:number){
+  function openQuote(id:number,units?:number){
     pick(id)
+    if(units!=null)setQuantity(String(units))
     setPanel('Exchange')
     requestAnimationFrame(()=>{
-      const quote=document.getElementById('quote-'+id)
+      const quote=units!=null?document.querySelector<HTMLInputElement>('.market-fields input'):document.getElementById('quote-'+id)
       quote?.focus({preventScroll:true})
       quote?.scrollIntoView({block:'center'})
     })
@@ -305,7 +312,8 @@ function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,che
         funds={s.cash-total(orders)-rumourFee-commitment} selected={chosen} choose={id=>save(draft,id)}
         locked={s.ready||busy} done={done} review={()=>setPanel('Exchange')}/>:
         panel==='Contracts'?<Contracts s={s} orders={orders} quote={quote} funds={available+commitment}
-          locked={s.ready||busy} save={v=>save(draft,planned,queued,v)} review={()=>setPanel('Exchange')} trade={openQuote}/>:
+          ledger={ledger} text={quoteText} edit={v=>{setQuoteText(v);setQuoteEdited(true)}}
+          locked={s.ready||busy} save={v=>{save(draft,planned,queued,v);setQuoteEdited(false)}} review={()=>setPanel('Exchange')} trade={openQuote}/>:
         panel==='History'?<History s={s} initial={good-1}/>:panel==='Report'?<Report s={s}/>:
         panel==='Standings'?<Standings s={s}/>:<>
       {done?<Results s={s} room={room} guest={userId} enter={enter} home={home}/>:
@@ -360,7 +368,13 @@ function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,che
               {orders.map(o=><div className="review-trade" key={o.good}><span>{o.side==='buy'?'Buy':'Sell'} {o.qty} {goods[o.good-1]}</span>
                 <b>{o.side==='buy'?'Max':'Min'} {money(o.price_limit)} each</b></div>)}
               <div className="review-trade"><span>Reserved {money(reserved)}</span><b>Free {money(available)}</b></div>
-              {active?.due===s.day&&needs(s,active,orders).missing>0&&<p role="alert">Delivery today needs {needs(s,active,orders).missing} more {goods[active.good-1]}. A buy order may only partially fill. The auction will be too late.</p>}
+              {unsavedQuote&&<p role="alert">Your latest quote edit is unsaved. {quote?'The saved '+money(quote)+' quote will be submitted.':'No quote will be submitted.'}</p>}
+              {reviewLot&&delivery&&<>
+                {delivery.profit<0&&<p role="alert">Estimated loss on delivery · {money(-delivery.profit)}. Check the costs in Contracts.</p>}
+                {active?.due===s.day&&needs(s,active,orders).missing>0&&
+                  <p role="alert">{delivery.short?'Due today · '+delivery.short+' '+goods[active.good-1]+' short even if all saved orders fill.':'Delivery today depends on your buy order filling.'} The evening auction is too late.</p>}
+                {!active&&reviewLot.due===s.day+1&&delivery.short>0&&<p role="alert">If you win, you’ll have one trading day to source {delivery.short} more {goods[reviewLot.good-1]} even if all saved orders fill.</p>}
+              </>}
               <p>Lock {actions||'an empty order sheet'} for Day {s.day}? You cannot edit after confirming.{quote&&tender?' Winning locks a '+money(deposit(quote))+' deposit. Deliver '+tender.qty+' '+goods[tender.good-1]+' by Day '+tender.due+' or lose it and pay an 8% fine.':''}{target?' If exposed, you could pay up to £25 extra and lose reputation.':''}{chosen&&s.day===room.game_days?' This purchase earns no income before the match ends.':''}</p>
               <button className="primary-action full" disabled={blocked||busy||available<0||!!invalidQuote} onClick={submit}>{busy?'Saving…':'Confirm End Day'}</button>
               <button className="text-action" disabled={busy} onClick={()=>setConfirm(false)}>Cancel</button>

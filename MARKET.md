@@ -70,6 +70,10 @@ Each trading close before the final day has a 20% chance of an English auction. 
 
 ## Royal contracts
 
+Enter a total quote and expand **Estimated cost** for the break-even quote and assumptions. The delivery estimate uses the average cost of stock remaining after planned sales. It uses the limit for a saved buy order, today's price for any remaining gap and the estimated fee for each purchase. It allocates the blended cost only to the units delivered. If the stock ledger is incomplete, the preview flags its use of today's price. The returned deposit adds no profit. Prices, partial fills and subsequent trades can change the outcome.
+
+For a one-day deadline, consider buying on bid day. With two or three days, waiting for the award reduces the risk of owning unwanted goods. **Prepare buy order** opens the exchange with the total missing quantity filled in. Check the limit and select **Add buy order** or **Update buy order** to save it. A matching sale must be reviewed separately. Only a saved quote goes into End Day. An unsubmitted price edit stays in this tab during the day and is lost on reload. A losing bid leaves your trades in place.
+
 Each new morning with at least three more trading days has a 42% chance of a tender. The draw is tied to the edition, so rejoining, refreshing and reopening a lobby cannot change it. Existing matches keep their current edition. The Crown uses the independent benchmark, ignoring any price changes caused by players. Its maximum total payment is the quantity times that benchmark times the tier multiplier, plus £10, rounded to £5.
 
 | Tier | Chance | Quantity | Delivery after award | Multiplier |
