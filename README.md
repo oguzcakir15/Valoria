@@ -14,6 +14,12 @@ The book in the header opens the rules throughout a match. Dismiss the Day 1 tip
 
 Tap the speaker in the header. The original **Moonlit Harbour** instrumental loop starts off. Effects and brief in-game alerts start on. Each can be switched independently, and this browser remembers your choices. Sound starts after interaction and pauses when the tab is hidden. Live timers keep running. Muting chat also silences its alerts.
 
+## If the connection drops
+
+Keep the same tab and browser. A banner shows when the browser is offline. You can still edit your local trading draft. Live timers continue. Valoria checks the room, chat and prices when the connection returns. If reopening a saved room fails, select **Retry connection**.
+
+If **Confirm End Day** loses its reply, wait for the exchange to check the server. A locked day stays locked. If the server still shows an open day, review the draft and confirm again. The game never submits a turn automatically. Chat checks a message’s ID against the room history so it can recognise a successful send even when the reply was lost.
+
 ## What you can play
 
 - Six commodities with daily clearing, limit orders, partial fills, fees and private drafts.
@@ -71,6 +77,13 @@ The migration adds the 3 Valoria tables to `supabase_realtime`, with RLS per-mem
 8. Refresh each iPhone, background the app, toggle connectivity off/on; verify history restores and membership remains.
 9. Host leaves lobby with 2+ players; next member becomes host; the last player leaving deletes the empty room.
 10. Add an order, reload to check the draft, then confirm the day on both devices. Compare prices and private fills and verify both reach the same final rankings.
+
+### Connection regression checks in a test room
+
+- Take one client offline, save an order and type a message. Check that End Day and Send are unavailable. Reconnect and check that both drafts remain.
+- Interrupt the lock request before delivery, then interrupt a second attempt after the server commits. Block market reads temporarily in each case. The order sheet must stay locked for editing until a fresh snapshot arrives. Only the first case should allow a manual resubmission.
+- Drop the reply to a delivered chat message. Refresh the room state. Check that the message appears once and any newer text in the composer remains.
+- Disconnect a waiting player. Have the other player end the day, reconnect and compare the new day and prices on both screens.
 
 ## Threat model and limitations
 - An invitation code grants access to join a *lobby*; it is not an account-recovery credential. There are only 10,000 possible four-digit codes. Keep them private. Security depends on auth IDs and RLS rather than nicknames.

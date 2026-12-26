@@ -48,7 +48,25 @@ export default function App(){
   const chatOpenRef=useRef(true);
   const mutedRef=useRef(false);
   const lastMessageId=useRef(0);
-  const mounted=useRef(true);
+  const [online,setOnline]=useState(navigator.onLine);
+  const [restoreFailed,setRestoreFailed]=useState(false);
+  const [retry,setRetry]=useState(0);
+  const [syncFailed,setSyncFailed]=useState(false);
+  useEffect(()=>{
+    const update=()=>setOnline(navigator.onLine);
+    window.addEventListener('online',update);
+    window.addEventListener('offline',update);
+    return ()=>{
+      window.removeEventListener('online',update);
+      window.removeEventListener('offline',update);
+    };
+  },[]);
+  useEffect(()=>{
+    if(restoreFailed&&online&&!room&&userId){
+      const timer=window.setTimeout(()=>setRetry(n=>n+1),10000);
+      return ()=>clearTimeout(timer);
+    }
+  },[restoreFailed,online,room,userId]);
   const messagesLoaded=useRef(false);
 
   const loadRoom=useCallback(async(roomId:string)=>{
@@ -58,7 +76,7 @@ export default function App(){
       supabase.from('valoria_members').select('room_id,user_id,nickname,joined_at').eq('room_id',roomId).order('joined_at',{ascending:true})
     ]);
     if(r.error)throw r.error;if(m.error)throw m.error;
-    if(!isActiveRoom(r.data)){if(currentRoomRef.current===roomId){setRoom(null);localStorage.removeItem(storageKey)}return;}
+    if(!isActiveRoom(r.data)){if(currentRoomRef.current===roomId){currentRoomRef.current=null;setRoom(null);localStorage.removeItem(storageKey)}return;}
     if(currentRoomRef.current!==roomId)return;
     setRoom(r.data as Room);setMembers((m.data??[]) as Member[]);
   },[]);
@@ -83,33 +101,46 @@ export default function App(){
     setMessages(sorted);
   },[signal]);
   const attachRoom=useCallback(async(id:string)=>{
-    currentRoomRef.current=id;localStorage.setItem(storageKey,id);
+    setSyncFailed(false);currentRoomRef.current=id;localStorage.setItem(storageKey,id);
     lastMessageId.current=0;messagesLoaded.current=false;setMessages([]);setUnread(0);setError('');
-    await Promise.all([loadRoom(id),loadMessages(id)]);
+    await loadRoom(id);
   },[loadRoom,loadMessages]);
 
   useEffect(()=>{
-    mounted.current=true;
+    let live=true;
     if(!supabase){setBooting(false);return}
     const client=supabase;
+    setRestoreFailed(false);setBooting(true);setError('');
     (async()=>{
       try{
         let {data:{session},error:sessionError}=await client.auth.getSession();
+        if(!live)return;
         if(sessionError)throw sessionError;
         if(!session){const anon=await client.auth.signInAnonymously();if(anon.error)throw anon.error;session=anon.data.session}
+        if(!live)return;
         if(!session)throw new Error('Unable to start guest session');
         userRef.current=session.user.id;setUserId(session.user.id);
         await client.realtime.setAuth(session.access_token);
         const cached=localStorage.getItem(storageKey);
-        if(cached){await attachRoom(cached)}
-      }catch(e){setError(safeError((e as Error).message||'Could not connect'))}
-      finally{if(mounted.current)setBooting(false)}
+        if(live&&cached){await attachRoom(cached)}
+      }catch(e){
+        if(live){
+          setRestoreFailed(true);
+          setError(safeError((e as Error).message||'Could not connect'));
+        }
+      }finally{if(live)setBooting(false)}
     })();
     const {data:{subscription}}=client.auth.onAuthStateChange((_event,session)=>{
       if(session){userRef.current=session.user.id;setUserId(session.user.id)}
     });
-    return()=>{mounted.current=false;subscription.unsubscribe()};
-  },[attachRoom]);
+    return()=>{live=false;subscription.unsubscribe()};
+  },[attachRoom,retry]);
+  useEffect(()=>{
+    if(!restoreFailed||room)return;
+    const reconnect=()=>setRetry(n=>n+1);
+    window.addEventListener('online',reconnect);
+    return ()=>window.removeEventListener('online',reconnect);
+  },[restoreFailed,room]);
 
   useEffect(()=>{
     if(!supabase||!room?.id)return;
@@ -118,11 +149,12 @@ export default function App(){
     let alive=true;
     let refreshing=false,again=false;
     const onChange=()=>{
-      if(!alive)return;
+      if(!alive||document.hidden||!navigator.onLine)return;
       if(refreshing){again=true;return}
       refreshing=true;
       void Promise.all([loadRoom(id),loadMessages(id)])
-        .catch(e=>{if(alive)setError(safeError((e as Error).message))})
+        .then(()=>{if(alive)setSyncFailed(false)})
+        .catch(()=>{if(alive)setSyncFailed(true)})
         .finally(()=>{
           refreshing=false;
           if(again){again=false;onChange()}
@@ -132,11 +164,25 @@ export default function App(){
       .on('postgres_changes',{event:'*',schema:'public',table:'valoria_members',filter:`room_id=eq.${id}`},onChange)
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'valoria_messages',filter:`room_id=eq.${id}`},onChange)
       .on('postgres_changes',{event:'UPDATE',schema:'public',table:'valoria_rooms',filter:`id=eq.${id}`},onChange)
-      .subscribe(status=>{if(alive)setConnection(status)});
+      .subscribe(status=>{
+        if(!alive)return;
+        setConnection(status);
+        if(status==='SUBSCRIBED')onChange();
+      });
+    if(!refreshing)onChange();
     const poll=window.setInterval(onChange,15000);
     const wake=()=>onChange();
+    window.addEventListener('online',wake);
     window.addEventListener('focus',wake);
-    return()=>{alive=false;window.clearInterval(poll);window.removeEventListener('focus',wake);void client.removeChannel(channel)};
+    document.addEventListener('visibilitychange',wake);
+    return()=>{
+      alive=false;
+      window.clearInterval(poll);
+      window.removeEventListener('online',wake);
+      window.removeEventListener('focus',wake);
+      document.removeEventListener('visibilitychange',wake);
+      void client.removeChannel(channel);
+    };
   },[room?.id,loadRoom,loadMessages]);
   useEffect(()=>{chatOpenRef.current=chatView!=='closed';if(chatView!=='closed')setUnread(0)},[chatView]);
   useEffect(()=>{mutedRef.current=muted;if(muted)setUnread(0)},[muted]);
@@ -197,10 +243,10 @@ export default function App(){
     if(room.phase==='in_game')signal({sound:'bell',text:'The market is open · Day 1'});
     else if(room.phase==='lobby'&&members.length>old.count)signal({sound:'wood',text:'A merchant joined the lobby'});
   },[room?.id,room?.phase,members.length,signal]);
-  const connected=connection==='SUBSCRIBED';
+  const connected=online&&!syncFailed&&connection==='SUBSCRIBED';
   const playerCount=members.length;
   const headerActions=<div className="top-actions">
-      {room&&<span className="connection" title={`Realtime connection: ${connection}`}>{connected?<Wifi size={15}/>:<WifiOff size={15}/>}<span>{connected?'Connected':'Syncing'}</span></span>}
+      {room&&<span className="connection" title={online?'Realtime connection · '+connection:'Offline'}>{connected?<Wifi size={15}/>:<WifiOff size={15}/>}<span>{!online?'Offline':connected?'Connected':'Syncing'}</span></span>}
       {room&&<button className="icon-button pocket-chat" aria-label="Show room conversation" onClick={()=>{setChatView('expanded');setUnread(0)}}>
         <MessageCircle size={18}/>{unread>0&&<span className="unread-bubble">{Math.min(unread,99)}</span>}</button>}
       <SoundButton/>
@@ -217,7 +263,11 @@ export default function App(){
       <span className="header-center">{room?roomTitle:''}</span>
       {headerActions}
     </header>
-    {error&&<div className="error-banner" role="alert"><Shield size={16}/><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss error"><X size={16}/></button></div>}
+    {!online?<div className="sync-banner" role="status"><WifiOff size={17}/>Offline · Reconnecting when your connection returns. Live timers continue.</div>:
+      restoreFailed&&!room?<div className="sync-banner" role="alert">Couldn’t restore your session. {error}
+        <button onClick={()=>setRetry(n=>n+1)}>Retry connection</button></div>:
+      room&&syncFailed?<div className="sync-banner" role="status">Room updates delayed. Retrying automatically.</div>:null}
+    {error&&!restoreFailed&&<div className="error-banner" role="alert"><Shield size={16}/><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss error"><X size={16}/></button></div>}
     {guide&&<Guide initial={guide} close={closeGuide}/>}
     {!isConfigured&&<div className="setup-banner" role="status"><Shield size={18}/> Supabase is not configured. Add the public URL and publishable key to <code>.env</code> to activate rooms and chat. No live multiplayer connection is available in this preview.</div>}
     {booting?<main className="center-stage"><div className="crest-large">✦</div><h1>Opening the kingdom gates…</h1><p>Preparing your guest identity.</p></main>:
@@ -225,7 +275,7 @@ export default function App(){
         <Harbour practice={practice}/>
         <form className="parchment entry-panel" onSubmit={event=>{
           event.preventDefault()
-          if(busy||!userId||!isConfigured)return
+          if(!online||restoreFailed||busy||!userId||!isConfigured)return
           if(createMode)create()
           else if(validCode(roomCode,legacy))join()
         }}>
@@ -254,9 +304,9 @@ export default function App(){
               else if((legacy?/^[A-F0-9]{0,10}$/:/^[0-9]{0,4}$/).test(value))setRoomCode(value)
             }} placeholder={legacy?'A1B2C3D4E5':'0427'} autoCapitalize="characters" spellCheck={false}/>
           <button type="button" className="switch-code" onClick={()=>{setLegacy(!legacy);setRoomCode('');setError('')}}>{legacy?'Use a four-digit code':'Have a 10-character code?'}</button></>}
-          <button type="submit" disabled={busy||!userId||!isConfigured||(!createMode&&!validCode(roomCode,legacy))} className="primary-action full">
+          <button type="submit" disabled={!online||restoreFailed||busy||!userId||!isConfigured||(!createMode&&!validCode(roomCode,legacy))} className="primary-action full">
             {busy?'Opening the gates…':createMode?'Create a Private Room':'Enter the Room'}<ArrowRight size={18}/></button>
-          {lastFinish&&<button type="button" className="last-finish" disabled={busy}
+          {lastFinish&&!restoreFailed&&online&&<button type="button" className="last-finish" disabled={busy}
             onClick={()=>void act(()=>attachRoom(lastFinish.id))}>View last results &amp; rematch</button>}
           <div className="security-note"><Shield size={15}/>Guest play · Use this browser to return.</div>
         </form>
@@ -270,23 +320,23 @@ export default function App(){
               <section className="parchment room-card"><div className="card-title"><Users size={19}/> <h2>The Merchant Council</h2><span className="pill">{playerCount} / 4</span></div>
                 <div className="player-list">{members.map((m,i)=><div className="player-entry" key={m.user_id}><span className={`avatar avatar-${i}`} aria-hidden="true">{['♜','♞','♟','♛'][i]}</span><div className="player-descriptor"><strong>{m.nickname}</strong><small>{m.user_id===room.host_id?'Guild master':m.user_id===userId?'You · Merchant':'Fellow merchant'}</small></div>{m.user_id===room.host_id?<Crown size={17} className="gold"/>:<Check size={16}/>}</div>)}{Array.from({length:Math.max(0,4-playerCount)}).map((_,i)=><div className="waiting-player" key={i}><span className="waiting-avatar">+</span><span>Awaiting a merchant…</span></div>)}</div>
               </section>
-              <section className="parchment invite-card"><div className="card-title"><Shield size={19}/><h2>Room Charter</h2></div><span className="field-label">INVITATION CODE</span><Invitation key={room.code} code={room.code}/><div className="charter-line"><span>Campaign</span><strong>{room.game_days} days</strong></div><div className="charter-line"><span>Participation</span><strong>{playerCount} of 4 merchants</strong></div><div className="charter-line"><span>Room privacy</span><strong>Invitation only</strong></div><div className="charter-actions">{isHost?<button disabled={busy||!canStart} className="primary-action" onClick={start}>{busy?'Opening…':'Begin the Journey'}<ArrowRight size={16} aria-hidden/></button>:<div className="muted waiting-text">Waiting for the guild master to begin…</div>}<button disabled={busy} className="text-action" onClick={leave}><LogOut size={15}/> Leave the Inn</button></div></section>
+              <section className="parchment invite-card"><div className="card-title"><Shield size={19}/><h2>Room Charter</h2></div><span className="field-label">INVITATION CODE</span><Invitation key={room.code} code={room.code}/><div className="charter-line"><span>Campaign</span><strong>{room.game_days} days</strong></div><div className="charter-line"><span>Participation</span><strong>{playerCount} of 4 merchants</strong></div><div className="charter-line"><span>Room privacy</span><strong>Invitation only</strong></div><div className="charter-actions">{isHost?<button disabled={!online||busy||!canStart} className="primary-action" onClick={start}>{busy?'Opening…':'Begin the Journey'}<ArrowRight size={16} aria-hidden/></button>:<div className="muted waiting-text">Waiting for the guild master to begin…</div>}<button disabled={!online||busy} className="text-action" onClick={leave}><LogOut size={15}/> Leave the Inn</button></div></section>
             </div>
           </>:
-          <Market key={room.id} enter={attachRoom} practice={practice} closeGuide={closeGuide} room={room} userId={userId!} home={()=>{
+          <Market online={online} key={room.id} enter={attachRoom} practice={practice} closeGuide={closeGuide} room={room} userId={userId!} home={()=>{
             currentRoomRef.current=null;localStorage.removeItem(storageKey);setRoom(null);
             setMessages([]);setMembers([]);setConnection('Disconnected');setUnread(0)
           }}/>}
         </section>
-        <ChatPanel key={room.id} view={chatView} room={room} myId={userId!} names={visibleNames} messages={messages} onSend={send} onExpand={()=>setChatView(chatView==='expanded'?'compact':'expanded')} onClose={()=>setChatView('closed')} muted={muted} onMute={()=>setMuted(v=>!v)}/>
+        <ChatPanel key={room.id} online={online} view={chatView} room={room} myId={userId!} names={visibleNames} messages={messages} onSend={send} onExpand={()=>setChatView(chatView==='expanded'?'compact':'expanded')} onClose={()=>setChatView('closed')} muted={muted} onMute={()=>setMuted(v=>!v)}/>
         {chatView==='closed'&&<button className="floating-chat" onClick={()=>{setChatView('compact');setUnread(0)}} aria-label={`Open room chat${unread?' '+unread+' unread messages':''}`}><MessageCircle size={22}/>{unread>0&&<span className="unread-bubble">{Math.min(unread,99)}</span>}</button>}
       </main>}
     <footer className="footer"><span>✦ THE GUILD OF VALORIA ✦</span><span className="footer-controls">{room?<><span>{room.phase==='lobby'?'THE INN · '+room.code:'THE REALM'}</span><button className="footer-chat" onClick={()=>{setChatView('expanded');setUnread(0)}}><MessageCircle size={15}/> Chat{unread?` (${unread})`:''}</button></>:<span>MERCHANTS OF THE KINGDOM</span>}</span></footer>
   </div>;
 }
 
-interface ChatProps {room:Room; myId:string;names:Map<string,string>;messages:ChatMessage[];view:ChatView;onSend:(body:string,nonce:string)=>Promise<void>;onExpand:()=>void;onClose:()=>void;muted:boolean;onMute:()=>void}
-function ChatPanel({room,myId,names,messages,view,onSend,onExpand,onClose,muted,onMute}:ChatProps){
+interface ChatProps {online:boolean;room:Room; myId:string;names:Map<string,string>;messages:ChatMessage[];view:ChatView;onSend:(body:string,nonce:string)=>Promise<void>;onExpand:()=>void;onClose:()=>void;muted:boolean;onMute:()=>void}
+function ChatPanel({online,room,myId,names,messages,view,onSend,onExpand,onClose,muted,onMute}:ChatProps){
   const [draft,setDraft]=useState('');
   const [sending,setSending]=useState(false);
   const [sendError,setSendError]=useState('');
@@ -299,8 +349,16 @@ function ChatPanel({room,myId,names,messages,view,onSend,onExpand,onClose,muted,
     if(!log){following.current=true;return}
     if(following.current||latest?.sender_id===myId)log.scrollTop=log.scrollHeight;
   },[latest?.id,view,myId]);
+  // A send can reach the room even when its response is lost.
+  useEffect(()=>{
+    const pending=retry.current;
+    if(!pending||!messages.some(m=>m.sender_id===myId&&m.client_nonce===pending.nonce))return;
+    retry.current=null;
+    setSendError('');
+    setDraft(current=>current.trim()===pending.body?'':current);
+  },[messages,myId]);
   const submit=async()=>{
-    const message=draft.trim();if(!message||sending)return;
+    const message=draft.trim();if(!online||!message||sending)return;
     setSending(true);setSendError('');
     if(retry.current?.body!==message)retry.current={body:message,nonce:crypto.randomUUID()};
     try{
@@ -308,7 +366,7 @@ function ChatPanel({room,myId,names,messages,view,onSend,onExpand,onClose,muted,
       retry.current=null;
       setDraft(current=>current===draft?'':current);
     }
-    catch(e){setSendError(safeError((e as Error).message))}
+    catch(e){if(retry.current)setSendError(safeError((e as Error).message))}
     finally{setSending(false)}
   };
   if(view==='closed')return null;
@@ -323,6 +381,6 @@ function ChatPanel({room,myId,names,messages,view,onSend,onExpand,onClose,muted,
         {messages.length===100&&<p className="history-note">Showing the newest 100 messages; older history remains saved.</p>}
         {messages.map((msg,i)=>{const mine=msg.sender_id===myId;return <div className={`chat-message ${mine?'mine':''}`} key={msg.id}><div className={`chat-avatar chat-avatar-${i%4}`}>{mine?'✦':names.get(msg.sender_id)?.[0]?.toUpperCase()??'?'}</div><div className="chat-message-content"><div className="message-meta"><strong>{mine?'You':names.get(msg.sender_id)??'Former merchant'}</strong><time dateTime={msg.created_at}>{new Date(msg.created_at).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})}</time></div><p>{msg.body}</p></div></div>})}</>}
     </div>
-    <form className="chat-compose" onSubmit={e=>{e.preventDefault();void submit()}}><div className="compose-line"><input value={draft} onChange={e=>setDraft(e.target.value.slice(0,limit))} aria-label="Chat message" placeholder="Speak to the guild…" maxLength={limit} autoComplete="off"/><button type="submit" disabled={sending||!draft.trim()} className="send-button" aria-label="Send chat message"><Send size={17}/></button></div><div className="compose-hint"><span>{sendError?<span className="chat-error" role="alert">{sendError}</span>:"Messages are visible only to room members"}</span><span>{draft.length}/{limit}</span></div></form>
+    <form className="chat-compose" onSubmit={e=>{e.preventDefault();void submit()}}><div className="compose-line"><input value={draft} onChange={e=>setDraft(e.target.value.slice(0,limit))} aria-label="Chat message" placeholder="Speak to the guild…" maxLength={limit} autoComplete="off"/><button type="submit" disabled={!online||sending||!draft.trim()} className="send-button" aria-label="Send chat message"><Send size={17}/></button></div><div className="compose-hint"><span>{sendError?<span className="chat-error" role="alert">{sendError}</span>:"Messages are visible only to room members"}</span><span>{draft.length}/{limit}</span></div></form>
   </aside>;
 }

@@ -30,7 +30,7 @@ export function AuctionResult({lot}:{lot:Receipt}){
   </div>
 }
 
-export function Auction({lot,room,refresh}:{lot:AuctionSheet['auction'];room:string;refresh:()=>void}){
+export function Auction({lot,room,refresh,blocked}:{blocked:boolean;lot:AuctionSheet['auction'];room:string;refresh:()=>void}){
   const minimum=Math.max(lot.reserve,lot.price+5)
   const [amount,setAmount]=useState(String(minimum))
   const [busy,setBusy]=useState(false)
@@ -52,7 +52,7 @@ export function Auction({lot,room,refresh}:{lot:AuctionSheet['auction'];room:str
   // Keep the entered amount fixed when another merchant raises. Never silently
   // increase a monetary offer between a pointer press and its click.
   async function act(action:'bid'|'pass'){
-    if(busy||!seconds||mine.passed||mine.leading||(action==='bid'&&problem))return
+    if(blocked||busy||!seconds||mine.passed||mine.leading||(action==='bid'&&problem))return
     setBusy(true);setError('')
     try{
       const {error}=await supabase!.rpc('valoria_auction',{
@@ -92,10 +92,10 @@ export function Auction({lot,room,refresh}:{lot:AuctionSheet['auction'];room:str
                 <button aria-label="Increase bid by £5" disabled={busy||value+5>lot.budget} onClick={()=>setAmount(String(Math.max(minimum,value+5)))}><Plus size={17}/></button>
               </div>
               <button disabled={busy} className="use-min" onClick={()=>{setAmount(String(minimum));setError('')}}>Use minimum · {money(minimum)}</button>
-              <button className="primary-action full" disabled={busy||!!problem} onClick={()=>act('bid')}>
+              <button className="primary-action full" disabled={blocked||busy||!!problem} onClick={()=>act('bid')}>
                 {problem||'Bid '+money(value)+' for the lot'}</button>
             </>}
-            <button className="pass" disabled={busy} onClick={()=>act('pass')}>Pass for this lot</button>
+            <button className="pass" disabled={blocked||busy} onClick={()=>act('pass')}>Pass for this lot</button>
           </>}
         {error&&<p role="alert">{error}</p>}
         <p className="market-note">Bids are public and binding. The winner pays their offer. Passing is final. Your limit protects £75, committed purchases, debts and cash for missing contract goods.</p>

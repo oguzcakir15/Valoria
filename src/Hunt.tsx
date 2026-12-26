@@ -57,7 +57,7 @@ function Terrain(){
   </svg>
 }
 
-export function Hunt({h,room,refresh}:{h:Progress;room:string;refresh:()=>void}){
+export function Hunt({h,room,refresh,blocked}:{blocked:boolean;h:Progress;room:string;refresh:()=>void}){
   const [pick,setPick]=useState<number|null>(null)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
@@ -67,7 +67,7 @@ export function Hunt({h,room,refresh}:{h:Progress;room:string;refresh:()=>void})
   const seconds=Math.max(0,Math.ceil((h.endsAt-now)/1000))
   const playing=h.status==='playing'
   const search=playing&&h.stage===4
-  const frozen=busy||!seconds||!playing
+  const frozen=blocked||busy||!seconds||!playing
   useEffect(()=>{
     box.current?.scrollIntoView({block:'start'})
     const id=window.setInterval(()=>setNow(Date.now()),250)
@@ -137,7 +137,7 @@ export function Hunt({h,room,refresh}:{h:Progress;room:string;refresh:()=>void})
     {playing&&seconds>0&&(leave?<div className="hunt-leave">
       <span>Leave this hunt and give up the prize?</span>
       <button disabled={busy} onClick={()=>setLeave(false)}>Keep playing</button>
-      <button disabled={busy} onClick={()=>act('leave')}>Confirm leave</button>
+      <button disabled={blocked||busy} onClick={()=>act('leave')}>Confirm leave</button>
     </div>:<button className="hunt-pass" onClick={()=>setLeave(true)}>Leave this hunt</button>)}
   </section>
 }

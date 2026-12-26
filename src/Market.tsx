@@ -42,9 +42,18 @@ const reserve=(o:Order)=>{
 const total=(list:Order[])=>list.reduce((n,o)=>n+reserve(o),0)
 
 const symbols=[Wheat,Trees,Pickaxe,Scroll,Flower2,Gem]
-type MarketProps={enter:(id:string)=>Promise<void>;room:Room;userId:string;home:()=>void;practice:()=>void;closeGuide:()=>void}
-export default function Market({room,userId,home,practice,closeGuide,enter}:MarketProps){
+type MarketProps={online:boolean;enter:(id:string)=>Promise<void>;room:Room;userId:string;home:()=>void;practice:()=>void;closeGuide:()=>void}
+export default function Market({online,room,userId,home,practice,closeGuide,enter}:MarketProps){
   const [sheet,setSheet]=useState<Snapshot|null>(null)
+  const storage='valoria:draft:'+room.id+':'+userId
+  useEffect(()=>{
+    if(!sheet)return
+    const closed=!('ready' in sheet)||sheet.ready||sheet.phase==='results'
+    try{
+      const day=JSON.parse(localStorage.getItem(storage)??'null')?.day
+      if(day<sheet.day||(day===sheet.day&&closed))localStorage.removeItem(storage)
+    }catch{/* A stale or unreadable draft cannot override a confirmed turn. */}
+  },[storage,sheet])
   const signal=useSignal()
   const previous=useRef<Snapshot|null>(null)
   useEffect(()=>{
@@ -55,9 +64,12 @@ export default function Market({room,userId,home,practice,closeGuide,enter}:Mark
   },[sheet,signal])
   const [error,setError]=useState('')
   const [refresh,setRefresh]=useState(0)
-  const [offline,setOffline]=useState(false)
+  const [presenceFailed,setPresenceFailed]=useState(false)
+  const [checking,setChecking]=useState(false)
+  const submitted=useRef(0)
+  const [returning,setReturning]=useState(!online)
   useEffect(()=>{
-    if(room.phase!=='in_game')return
+    if(!online||room.phase!=='in_game')return
     let live=true,active=false
     async function pulse(){
       if(document.hidden||active)return
@@ -65,32 +77,35 @@ export default function Market({room,userId,home,practice,closeGuide,enter}:Mark
       try{
         const {error}=await supabase!.rpc('valoria_presence',{p_room:room.id})
         if(live){
-          setOffline(!!error)
+          setPresenceFailed(!!error)
           if(!error)setRefresh(n=>n+1)
         }
-      }finally{active=false}
+      }catch{if(live)setPresenceFailed(true)}finally{active=false}
     }
     void pulse()
     const interval=window.setInterval(pulse,15000)
     document.addEventListener('visibilitychange',pulse)
     return()=>{live=false;clearInterval(interval);document.removeEventListener('visibilitychange',pulse)}
-  },[room.id,room.phase])
+  },[room.id,room.phase,online])
   const bidding=sheet!=null&&'auction' in sheet
   const hunting=sheet!=null&&'hunt' in sheet
   useEffect(()=>{if(bidding||hunting)closeGuide()},[bidding,hunting,closeGuide])
   const waiting=sheet!=null&&'ready' in sheet&&sheet.ready
   useEffect(()=>{
+    if(!online){setReturning(true);return}
     let live=true,loading=false,timer=0
     async function load(){
-      if(!live||loading)return
+      if(!live||loading||document.hidden)return
       window.clearTimeout(timer)
       loading=true
       let pause=bidding?1300:hunting||waiting?3000:0
       try{
+        const turn=submitted.current
         const start=Date.now()
         const {data,error}=await supabase!.rpc('valoria_market',{p_room:room.id})
-        if(!live)return
+        if(!live||turn!==submitted.current)return
         if(error){
+          pause=3000
           setError(error.code==='PGRST202'?'The market is awaiting its database update. Room chat is available.':error.message)
           return
         }
@@ -100,11 +115,14 @@ export default function Market({room,userId,home,practice,closeGuide,enter}:Mark
           event.endsAt=received+event.remaining-Math.min(1000,(received-start)/2)
           pause=Math.max(150,Math.min(data.hunt?3000:1300,event.remaining+50))
         }else if(!data.history||!data.business||!data.news||!data.intel||!data.auctions||!data.contracts){
-          setError('Updating market records…');return
+          pause=3000;setError('Updating market records…');return
         }
+        if(previous.current&&previous.current.revision>data.revision){pause=1500;return}
         setError('')
-        setSheet(prev=>prev&&prev.revision>data.revision?prev:data)
-      }catch{if(live)setError('Market connection interrupted.')}
+        setSheet(data)
+        setReturning(false)
+        setChecking(false)
+      }catch{pause=3000;if(live)setError('Market connection interrupted.')}
       finally{
         loading=false
         if(live&&pause&&!document.hidden)timer=window.setTimeout(load,pause)
@@ -115,21 +133,24 @@ export default function Market({room,userId,home,practice,closeGuide,enter}:Mark
     window.addEventListener('focus',wake)
     document.addEventListener('visibilitychange',wake)
     return ()=>{live=false;window.clearTimeout(timer);window.removeEventListener('focus',wake);document.removeEventListener('visibilitychange',wake)}
-  },[room,refresh,bidding,hunting,waiting])
+  },[room,refresh,bidding,hunting,waiting,online])
+  const blocked=!online||returning||!!error
+  const reload=()=>setRefresh(n=>n+1)
+  // Only a read started after the submission can release the order sheet.
+  const verify=()=>{submitted.current++;setChecking(true);reload()}
   return <div className="market-scroll">
-    {offline&&<p role="alert">Connection interrupted. Trying to reconnect…</p>}
-    {error&&<p role="alert">{error} <button onClick={()=>setRefresh(n=>n+1)}>Retry</button></p>}
-    {!sheet&&!error&&<p>Opening the exchange…</p>}
-    {sheet&&('hunt' in sheet?<Hunt h={sheet.hunt} room={room.id} refresh={()=>setRefresh(n=>n+1)}/>:
-      'auction' in sheet?<Auction key={'lot-'+sheet.day} lot={sheet.auction} room={room.id}
-      refresh={()=>setRefresh(n=>n+1)}/>:<Exchange enter={enter} practice={practice} key={sheet.day+'-'+sheet.phase} s={sheet} room={room} userId={userId}
-      refresh={()=>setRefresh(n=>n+1)} home={home}/>)}
+    {online&&presenceFailed&&!error&&room.phase==='in_game'&&<p role="status">Checking your connection to the room…</p>}
+    {online&&error&&<p role="alert">{error} <button onClick={reload}>Retry</button></p>}
+    {online&&!sheet&&!error&&<p>Opening the exchange…</p>}
+    {sheet&&('hunt' in sheet?<Hunt blocked={blocked} h={sheet.hunt} room={room.id} refresh={reload}/>:
+      'auction' in sheet?<Auction blocked={blocked} key={'lot-'+sheet.day} lot={sheet.auction} room={room.id}
+      refresh={reload}/>:<Exchange storage={storage} blocked={blocked} checking={checking} verify={verify} enter={enter} practice={practice} key={sheet.day+'-'+sheet.phase} s={sheet} room={room} userId={userId}
+      refresh={reload} home={home}/>)}
   </div>
 }
 
-function Exchange({s,room,userId,refresh,home,practice,enter}:{enter:MarketProps['enter'];s:Sheet;practice:()=>void;room:Room;userId:string;refresh:()=>void;home:()=>void}){
+function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,checking,verify}:{storage:string;blocked:boolean;checking:boolean;verify:()=>void;enter:MarketProps['enter'];s:Sheet;practice:()=>void;room:Room;userId:string;refresh:()=>void;home:()=>void}){
   const signal=useSignal()
-  const storage='valoria:draft:'+room.id+':'+userId
   const [{orders:draft,business:planned,campaign:queued,quote:offered},setDraft]=useState<{orders:Order[];business:number|null;campaign:number|null;quote:number|null}>(()=>{
 
     try{
@@ -146,7 +167,8 @@ function Exchange({s,room,userId,refresh,home,practice,enter}:{enter:MarketProps
   const [side,setSide]=useState<Side>(draft[0]?.side??'buy')
   const [quantity,setQuantity]=useState(String(draft[0]?.qty??1))
   const [limit,setLimit]=useState(String(draft[0]?.price_limit??s.prices[0]))
-  const [busy,setBusy]=useState(false)
+  const [saving,setBusy]=useState(false)
+  const busy=saving||checking
   const [error,setError]=useState('')
   const done=s.phase==='results'
   useEffect(()=>{
@@ -154,6 +176,7 @@ function Exchange({s,room,userId,refresh,home,practice,enter}:{enter:MarketProps
     document.querySelector('.market-scroll')?.scrollTo(0,0)
     window.scrollTo(0,0)
   },[done])
+  useEffect(()=>{if(s.ready)setError('')},[s.ready])
   const locked=s.orders.filter(o=>o.filled===null)
   const [panel,setPanel]=useState('Exchange')
   const [confirm,setConfirm]=useState(false)
@@ -235,7 +258,7 @@ function Exchange({s,room,userId,refresh,home,practice,enter}:{enter:MarketProps
     }finally{setBusy(false)}
   }
   async function investigate(id:number){
-    if(busy||s.ready||available<15)return
+    if(blocked||busy||s.ready||available<15)return
     setBusy(true);setError('')
     try{
       const {error}=await supabase!.rpc('valoria_investigate',{p_room:room.id,p_day:s.day,p_good:id})
@@ -243,18 +266,16 @@ function Exchange({s,room,userId,refresh,home,practice,enter}:{enter:MarketProps
     }finally{refresh();setBusy(false)}
   }
   async function submit(){
+    if(busy||blocked||s.ready)return
     setBusy(true);setError('')
+    const uncertain='The server still shows this day as open. Review your draft and confirm again.'
     try{
-      const {error}=await supabase!.rpc('valoria_lock_day',{
+      const {error,status}=await supabase!.rpc('valoria_lock_day',{
         p_room:room.id,p_day:s.day,p_orders:draft,p_business:chosen,p_campaign:target,p_quote:quote
       })
-      if(error)setError(error.message)
-      else {
-        try{
-          if(JSON.parse(localStorage.getItem(storage)??'null')?.day===s.day)localStorage.removeItem(storage)
-        }catch{/* The server already saved this turn. */}
-      }
-    }finally{setConfirm(false);refresh();setBusy(false)}
+      if(error)setError(status===0?uncertain:error.message)
+    }catch{setError(uncertain)}
+    finally{setConfirm(false);verify();setBusy(false)}
   }
   return <>
     <div className="section-strap"><span>{s.abandoned?'Match abandoned':done?'Final standings':'Day '+s.day+' of '+room.game_days}</span>
@@ -278,7 +299,7 @@ function Exchange({s,room,userId,refresh,home,practice,enter}:{enter:MarketProps
         <p className="bulletin">Treasure Hunt tonight · Stay online after the close and any auction. You’ll have three minutes to solve the clues.</p>}
       {panel==='Exchange'&&!done&&latest?.event&&<p className="bulletin">{headline(latest)}</p>}
       {panel==='Exchange'&&!done&&campaign?.outcome&&campaign.day===s.day-1&&<p className="bulletin">{campaignNote(campaign)}</p>}
-      {panel==='News'?<News s={s} open={openQuote} desk={{days:room.game_days,available,target,busy,error,
+      {panel==='News'?<News s={s} open={openQuote} desk={{days:room.game_days,available,target,busy:busy||blocked,error,
         investigate,queue:id=>save(draft,planned,id),review:()=>setPanel('Exchange')}}/>:
         panel==='Businesses'?<Businesses book={s.business} day={s.day} days={room.game_days}
         funds={s.cash-total(orders)-rumourFee-commitment} selected={chosen} choose={id=>save(draft,id)}
@@ -330,7 +351,8 @@ function Exchange({s,room,userId,refresh,home,practice,enter}:{enter:MarketProps
           {invalidQuote&&<p role="alert">Edit or remove the saved quote to match today’s Crown budget.</p>}
           {available<0&&<p role="alert">Reduce a reservation before ending the day.</p>}
           {s.ready&&<p>Waiting for {s.players.filter(p=>!p.ready).map(p=>p.name).join(', ')}.</p>}
-          {error&&<p role="alert">{error}</p>}
+          {!s.ready&&(blocked||checking)?<p role="status">{checking?'Checking whether your orders are locked…':'Waiting for current prices. You can still edit your draft.'}</p>:
+            !s.ready&&error&&<p role="alert">{error}</p>}
           {s.ready?<strong>Orders locked for today.</strong>:confirm?
             <div className="confirm-orders">
               {changed&&<p role="alert">The order form has unsaved changes. Only the saved order sheet will be locked. Cancel to {existing?'update':'add'} your order.</p>}
@@ -340,15 +362,15 @@ function Exchange({s,room,userId,refresh,home,practice,enter}:{enter:MarketProps
               <div className="review-trade"><span>Reserved {money(reserved)}</span><b>Free {money(available)}</b></div>
               {active?.due===s.day&&needs(s,active,orders).missing>0&&<p role="alert">Delivery today needs {needs(s,active,orders).missing} more {goods[active.good-1]}. A buy order may only partially fill. The auction will be too late.</p>}
               <p>Lock {actions||'an empty order sheet'} for Day {s.day}? You cannot edit after confirming.{quote&&tender?' Winning locks a '+money(deposit(quote))+' deposit. Deliver '+tender.qty+' '+goods[tender.good-1]+' by Day '+tender.due+' or lose it and pay an 8% fine.':''}{target?' If exposed, you could pay up to £25 extra and lose reputation.':''}{chosen&&s.day===room.game_days?' This purchase earns no income before the match ends.':''}</p>
-              <button className="primary-action full" disabled={busy||available<0||!!invalidQuote} onClick={submit}>{busy?'Saving…':'Confirm End Day'}</button>
+              <button className="primary-action full" disabled={blocked||busy||available<0||!!invalidQuote} onClick={submit}>{busy?'Saving…':'Confirm End Day'}</button>
               <button className="text-action" disabled={busy} onClick={()=>setConfirm(false)}>Cancel</button>
             </div>:
-            <button disabled={busy||available<0||!!invalidQuote} className="primary-action full" onClick={()=>setConfirm(true)}>
+            <button disabled={blocked||busy||available<0||!!invalidQuote} className="primary-action full" onClick={()=>setConfirm(true)}>
               {actions?'End Day · '+actions:'End Day without trading'}</button>}
         </div>
       </div>}
       {!done&&s.revision===0&&userId===room.host_id&&
-        <button className="text-action" disabled={busy} onClick={returnToLobby}>Return everyone to the lobby with a new code</button>}
+        <button className="text-action" disabled={blocked||busy} onClick={returnToLobby}>Return everyone to the lobby with a new code</button>}
       {!done&&last.length>0&&<section className="receipts"><h3>Day {last[0].day} · Your trades</h3>
         {last.map(o=><div key={o.good} className="ledger-row"><span>{o.side} {goods[o.good-1]} · {o.filled}/{o.qty} filled</span>
           <span>{money(o.price!)} each · Fee {money(o.fee!)}</span></div>)}</section>}

@@ -257,3 +257,8 @@ body:has(.handbook[open]){overflow:hidden}
   .inside .top-actions{gap:4px}
   .inside .header{padding-inline:8px}
 }
+
+.sync-banner{display:flex;align-items:center;justify-content:center;gap:9px;padding:8px 12px;background:#513c22;color:#fff0cc;font-size:15px;overflow-wrap:anywhere}
+.sync-banner svg,.sync-banner button{flex:none}
+.sync-banner button{background:#fff0cc;border:1px solid #cda765;border-radius:4px;padding:6px 10px;color:#392916}
+@media(max-width:460px){.sync-banner{font-size:14px;flex-wrap:wrap;gap:4px;text-align:center}.sync-banner svg{display:none}}
