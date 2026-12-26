@@ -19,9 +19,8 @@ import type {Room} from './types'
 import './market.css'
 
 import {accounts,History,Report,Connection,Standings,goods,money} from './Ledger'
-type Side='buy'|'sell'
-type Order={good:number;side:Side;qty:number;price_limit:number}
-type Trade=Order & {day:number;filled:number|null;price:number|null;fee:number|null}
+import {Comparison,Fill} from './Fills'
+import type {Side,Order,Trade,Close} from './liquidity'
 export type Sheet={
   treasure:Treasure|null
   contracts:Tender[];crownDebt:number
@@ -29,7 +28,7 @@ export type Sheet={
   intel:Intel
   news:Edition[]
   business:BusinessBook
-  history:{day:number;prices:number[]}[];abandoned:boolean
+  history:Close[];abandoned:boolean
   revision:number; day:number; phase:string; prices:number[]; stock:number[]
   cash:number; ready:boolean; orders:Trade[]
   players:{name:string;away:number;vote:boolean;wealth:number;mine:boolean;ready:boolean;score:number|null}[]
@@ -336,6 +335,8 @@ function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,che
             </div>
             <div className="trade-tools">
               <button type="button" disabled={busy||!maximum} onClick={()=>{setQuantity(String(maximum));setConfirm(false)}}>Max {side} · {maximum}</button>
+              {candidate.price_limit!==s.prices[good-1]&&<button type="button" disabled={busy}
+                onClick={()=>{setLimit(String(s.prices[good-1]));setConfirm(false)}}>Use quote · {money(s.prices[good-1])}</button>}
               {average!==null&&<span>Avg cost {money(average)} / unit</span>}
             </div>
             {problem?<p role="alert">{problem}</p>:<div className="trade-preview">
@@ -343,6 +344,7 @@ function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,che
               <div><span>Fee at limit · 0.5% rounded to £5</span><b>{money(fee(gross))}</b></div>
               {side==='sell'&&average!==null&&<div><span>Profit if all sell at minimum</span><Change value={Math.round((gross-fee(gross)-average*candidate.qty)*100)/100}/></div>}
             </div>}
+            {validLimit&&<Comparison history={s.history} orders={s.orders} order={candidate}/>}
             <button className="add-order" disabled={busy||!!problem}>{others.length<draft.length?'Update':'Add'} {side} order</button>
           </form>}
           <h3>Private orders · {orders.length}/4</h3>
@@ -386,8 +388,9 @@ function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,che
       {!done&&s.revision===0&&userId===room.host_id&&
         <button className="text-action" disabled={blocked||busy} onClick={returnToLobby}>Return everyone to the lobby with a new code</button>}
       {!done&&last.length>0&&<section className="receipts"><h3>Day {last[0].day} · Your trades</h3>
-        {last.map(o=><div key={o.good} className="ledger-row"><span>{o.side} {goods[o.good-1]} · {o.filled}/{o.qty} filled</span>
-          <span>{money(o.price!)} each · Fee {money(o.fee!)}</span></div>)}</section>}
+        {last.map(o=><div key={o.good} className="trade-receipt">
+          <div><b>{o.side==='buy'?'Buy':'Sell'} {goods[o.good-1]}</b><span>Fee {money(o.fee!)}</span></div>
+          <Fill trade={o}/></div>)}</section>}
     </>}
       </div>
     </section>

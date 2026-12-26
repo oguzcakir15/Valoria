@@ -1,6 +1,6 @@
 # Valoria · Merchant Exchange
 
-Run `supabase/migrations/202612250001_market.sql` after Milestone 1, once in the Valoria project's SQL editor. It is transactional and can be reapplied. Do not rerun the original setup. Existing matches begin on trading day 1 with their members and messages intact. Apply `202612250002_ledger.sql`, `202612250003_businesses.sql`, `202612250004_news.sql`, `202612250005_gazette.sql`, `202612250006_intelligence.sql`, `202612250007_auctions.sql`, `202612250008_contracts.sql`, `202612260001_treasure_hunt.sql`, `202612260002_market_review.sql` and `202612260003_rematches.sql` once each, in that order. Existing merchants start with no businesses. Refresh cached tabs. The ledger migration preserves the latest known close and records every future close, including days without trades.
+Run `supabase/migrations/202612250001_market.sql` after Milestone 1, once in the Valoria project's SQL editor. It is transactional and can be reapplied. Do not rerun the original setup. Existing matches begin on trading day 1 with their members and messages intact. Apply `202612250002_ledger.sql`, `202612250003_businesses.sql`, `202612250004_news.sql`, `202612250005_gazette.sql`, `202612250006_intelligence.sql`, `202612250007_auctions.sql`, `202612250008_contracts.sql`, `202612260001_treasure_hunt.sql`, `202612260002_market_review.sql`, `202612260003_rematches.sql` and `202612260004_liquidity.sql` once each, in that order. Existing merchants start with no businesses. Refresh cached tabs. The ledger migration preserves the latest known close and records every future close, including days without trades.
 
 ## Invitations
 
@@ -11,6 +11,12 @@ New lobbies draw from 0000–9999. Treat a code as text to preserve zeros. The l
 - The Exchange compares each quote with the previous trading morning. The first day has no change. Average cost includes buy fees and auction purchases. The profit preview assumes a full sale at the chosen minimum and deducts the fee.
 - Max buy accounts for fees, other orders, purchases, rumours and contract cover. Max sell protects stock owed to the Crown. Only orders added to the sheet are submitted.
 - Estimated business gain compares purchasing now with skipping the purchase at base income and constant subsequent holdings. It includes the change in combined closing value and, in 30-day campaigns, the higher maintenance on all holdings. Actual earnings depend on the market.
+
+## Reading market volume
+
+The Exchange compares a limit against up to five recent closes. A buy qualifies at or below the maximum and a sale at or above the minimum. This count describes previous prices only. Your fills count units received or sold against units requested for the same good and side over those days. **Use quote** resets just the limit field. Add or update the order to save it.
+
+History shows matched units per good at each close, counting each transaction once and including background merchants. Auctions and contract deliveries are separate. Older closes retain prices only and are excluded from volume averages and size warnings. No live orders or individual rival fills are shared. In History and Report, compare the closing price with your own limit to distinguish an ineligible order from a shortage of units.
 
 ## Prototype rules
 
@@ -119,7 +125,7 @@ For each duration, use v33 defaults with trial index i from 0 through 89, seed 6
 
 Based on the v33 simulation. This prototype uses simplified persistent trends and fixed background depth. Persistent sector supply changes remain deferred. Price steps, volume/imbalance scoring, daily price guards, proportional fills and independent liquidation follow the simulator design. Ties use a fresh server seed. The 1,000-unit and £100,000 limit bounds protect arithmetic. See the [campaign comparison](BALANCE.md) for simulated results at each duration. Human playtests are still needed. No automated exit predictor.
 
-Later work includes historical liquidity. The 80% auction floor remains provisional.
+The 80% auction floor remains provisional.
 
 ## Verification
 

@@ -1,3 +1,5 @@
+import {Fill} from './Fills'
+import type {Close} from './liquidity'
 import {HuntResult} from './Hunt'
 import {result} from './Contracts'
 import {AuctionResult} from './Auction'
@@ -11,14 +13,18 @@ export {money,goods} from './marketInfo'
 
 export function History({s,initial}:{s:Sheet;initial:number}){
   const [i,select]=useState(initial)
-  const points=[opening,...s.history]
+  const points:Close[]=[opening,...s.history]
   const [cursor,setCursor]=useState(points.length-1)
   const events=new Map(s.news.filter(n=>Math.abs(n.event??0)===i+1).map(n=>[n.day,n]))
   const selected=events.get(points[cursor].day)
   const values=points.map(p=>p.prices[i])
+  const volume=points[cursor].volume?.[i]
+  const peak=Math.max(1,...points.map(p=>p.volume?.[i]??0))
+  const bars=points.some(p=>p.volume!=null)
+  const trade=s.orders.find(t=>t.day===points[cursor].day&&t.good===i+1&&t.filled!==null)
   const low=Math.max(0,Math.min(...values)-5),high=Math.max(...values)+5
   const end=points.at(-1)!.day
-  const x=(day:number)=>44+day*430/Math.max(1,end)
+  const x=(day:number)=>50+day*424/Math.max(1,end)
   const y=(price:number)=>145-125*(price-low)/(high-low)
   const line=points.map((p,j)=>(j&&p.day===points[j-1].day+1?'L':'M')+x(p.day)+' '+y(values[j])).join(' ')
   const prev=points[cursor-1]
@@ -28,29 +34,44 @@ export function History({s,initial}:{s:Sheet;initial:number}){
       <strong>{money(values[cursor])}</strong>
       {prev&&points[cursor].day===prev.day+1&&<Change value={values[cursor]-values[cursor-1]}/>}</div>
     <div className="chart-box">
-      <svg viewBox="0 0 500 176" role="img" aria-label={goods[i]+' closing prices in pounds, '+points.map((p,j)=>'day '+p.day+' '+values[j]).join(', ')}>
+      <svg viewBox={bars?'0 0 500 232':'0 0 500 176'} role="img" aria-label={goods[i]+' closing prices in pounds, '+points.map((p,j)=>'day '+p.day+' '+values[j]).join(', ')}>
         {[low,(low+high)/2,high].map(v=><g key={v}>
-          <text x="38" y={y(v)+4} textAnchor="end">{v}</text>
-          <path d={'M44 '+y(v)+'H474'} stroke="#47606a" strokeDasharray="3 4"/>
+          <text x="45" y={y(v)+4} fontSize={v>=100&&v%1?13:15} textAnchor="end">£{v}</text>
+          <path d={'M50 '+y(v)+'H474'} stroke="#47606a" strokeDasharray="3 4"/>
         </g>)}
         <path d={line} stroke="#ffdb90" strokeWidth="2.6" fill="none"/>
+        {bars&&<g aria-hidden="true">
+          <path d="M50 207H474" stroke="#769393"/>
+          <text x="45" y="180" textAnchor="end">{peak}</text>
+          {points.map((p,j)=>{
+            const n=p.volume?.[i]
+            if(n==null)return null
+            const h=n*37/peak,w=Math.min(30,330/end)
+            return <rect key={p.day} x={x(p.day)-w/2} y={207-h} width={w} height={h}
+              rx="2" fill={j===cursor?'#ffdb90':'#83c9c2'} onClick={()=>setCursor(j)}/>
+          })}
+        </g>}
         {points.map((p,j)=><g key={p.day}>
           {events.has(p.day)&&<circle cx={x(p.day)} cy={y(values[j])} r={9} fill="none" stroke="#ffad63" strokeWidth={2}/>}
           <circle cx={x(p.day)} cy={y(values[j])} fill="#ffdb90" r={3}/>
-          {(j===0||j===points.length-1||(end-p.day>1&&p.day%Math.max(2,Math.ceil(end/7))===0))&&
-            <text x={x(p.day)} y="166" textAnchor="middle">{p.day?'D'+p.day:'Open'}</text>}
+          {(end<=5||j===0||j===points.length-1||(end-p.day>1&&p.day%Math.max(2,Math.ceil(end/7))===0))&&
+            <text x={x(p.day)} y={bars?225:166} textAnchor="middle">{p.day?'D'+p.day:'Open'}</text>}
           <circle r={10} fill="transparent" cx={x(p.day)} cy={y(values[j])} onClick={()=>setCursor(j)}/>
         </g>)}
         <circle r={6} stroke="#ffdb90" fill="#172f3a" strokeWidth="3" cx={x(points[cursor].day)} cy={y(values[cursor])}/>
       </svg>
-      {end>0&&<input type="range" aria-label="Inspect closing day" min={0} max={points.length-1} value={cursor} onChange={e=>setCursor(Number(e.target.value))}/>}
+      {end>0&&<div className="volume-caption" aria-live="polite">
+        <span>Units traded</span><b>{cursor===0?'Opening': 'Day '+points[cursor].day+' · '+(volume??'Unavailable')}</b>
+      </div>}
+      {end>0&&<input type="range" aria-label="Inspect closing day" min={0} max={points.length-1} aria-valuetext={cursor?"Day "+points[cursor].day:"Opening"} value={cursor} onChange={e=>setCursor(Number(e.target.value))}/>}
     </div>
+    {trade&&<div className="trade-receipt"><b>Your {trade.side} order</b><Fill trade={trade}/></div>}
     {selected&&<p className="bulletin">{headline(selected)}</p>}
     {events.size>0&&<div className="event-links"><span>Surprise events</span>
       {points.map((point,j)=>events.has(point.day)&&<button key={point.day}
         aria-pressed={cursor===j} onClick={()=>setCursor(j)}>Day {point.day}</button>)}</div>}
     {end===0?<p>Closing prices appear once everyone ends Day 1.</p>:<>
-      <p className="market-note">Drag to inspect a close. Prices in pounds. {points.length!==end+1?'Missing days predate record keeping.':''}</p>
+      <p className="market-note">Drag to inspect a close. Prices in pounds. {bars?'Bars count each unit once, including trades by background merchants.':''} {points.length!==end+1?'Missing days predate record keeping.':''}</p>
       <div className="metrics"><div>Low<b>{money(Math.min(...values))}</b></div><div>High<b>{money(Math.max(...values))}</b></div>
         <div>Since opening<Change value={values.at(-1)!-values[0]}/></div></div>
     </>}
@@ -159,10 +180,10 @@ export function Report({s}:{s:Sheet}){
     </section>}
     <div className="line-summary"><b>Your orders</b><span>Fees {money(today.fees)}</span></div>
     {trades.length===0&&<p>No orders placed.</p>}
-    {trades.map(o=><div key={o.good} className="report-line">
-      <b>{o.side==='buy'?'Buy':'Sell'} {goods[o.good-1]}</b>
-      <span>{o.filled}/{o.qty} filled{o.filled?' at '+money(o.price!):''}</span>
-      <Change value={(o.side==='buy'?-1:1)*o.filled!*o.price!-o.fee!}/>
+    {trades.map(o=><div key={o.good} className="trade-receipt">
+      <div><b>{o.side==='buy'?'Buy':'Sell'} {goods[o.good-1]}</b>
+        <Change value={(o.side==='buy'?-1:1)*o.filled!*o.price!-o.fee!}/></div>
+      <Fill trade={o}/>
     </div>)}
     <h3>Market close</h3>
     {issue?.event&&<p className="bulletin">{headline(issue)}</p>}

@@ -136,3 +136,15 @@ div.quotes,.market-fields label {font-size:13px;color:#5b4a31;font-weight:bold}
   .exchange .quotes {font-size:14px;min-height:36px}
   .exchange div.quotes {font-size:12px}
 }
+
+.comparison,.fill {display:grid;gap:4px;font-size:14px;line-height:1.3}
+.comparison {margin:10px 0;background:#fff3ca75;border-left:3px solid #947343;padding:8px 10px}
+.comparison>div,.trade-receipt>div:first-child,.fill>div,.volume-caption {display:flex;align-items:baseline;justify-content:space-between;gap:3px 8px;flex-wrap:wrap}
+.comparison small,.fill small {font-size:13px;color:#57452b}
+.trade-receipt {border-bottom:1px solid #95784c73;padding:9px 0}
+.fill {margin-top:5px}
+.fill strong {color:#15563b}
+.exchange .caution {color:#862f1f}
+.volume-caption {font-size:14px;margin:4px 8px}
+.volume-caption span {color:#a5ded8}
+.chart-box svg rect,.chart-box svg circle[fill="transparent"] {cursor:pointer}

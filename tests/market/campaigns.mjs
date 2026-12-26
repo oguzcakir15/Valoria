@@ -183,10 +183,13 @@ async function campaign(days,index,round,policy,timing,percent=100){
   await db.exec('reset role')
   const benchmark=await q('select benchmark v from public.valoria_rooms where id=$1',[id])
   await db.exec('set local role authenticated')
+  // Each matched unit funds one buyer and one seller, including NPCs.
+  const capacity=final.history.map(c=>({buy:[...c.volume],sell:[...c.volume]}))
   const scores=[],sheets=[]
   for(const [i,style] of styles.entries()){
     await seat(i)
     const s=await view()
+    assert.deepEqual(s.history,final.history)
     if(policy)sheets.push(s)
     assert.deepEqual(s.players.map(p=>p.score),final.players.map(p=>p.score))
     const score=s.players.find(p=>p.mine).score
@@ -201,6 +204,9 @@ async function campaign(days,index,round,policy,timing,percent=100){
     assert.equal(s.cash,2000+trades+firms+contracts-lots)
     const stock=[0,0,0,0,0,0]
     for(const o of s.orders){
+      const remaining=capacity[o.day-1][o.side]
+      remaining[o.good-1]-=o.filled
+      assert.ok(remaining[o.good-1]>=0)
       assert.equal(o.fee,fee(o.price*o.filled))
       if(o.filled)assert.ok(o.side==='buy'?o.price<=o.price_limit:o.price>=o.price_limit)
       stock[o.good-1]+=o.side==='buy'?o.filled:-o.filled

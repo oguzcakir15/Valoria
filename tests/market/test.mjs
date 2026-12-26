@@ -14,7 +14,7 @@ create function realtime.topic() returns text language sql as $$ select 'test' $
 create publication supabase_realtime;`)
 for(let u of users) await q('insert into auth.users values ($1)',[u])
 const dir=new URL('../../supabase/migrations/',import.meta.url)
-const [a,b,c,businesses,news,gazette,intel,auctions,contracts,hunt,review,replay]=fs.readdirSync(dir).filter(n=>n.endsWith('.sql')).sort().map(n=>fs.readFileSync(new URL(n,dir),'utf8'))
+const [a,b,c,businesses,news,gazette,intel,auctions,contracts,hunt,review,replay,liquidity]=fs.readdirSync(dir).filter(n=>n.endsWith('.sql')).sort().map(n=>fs.readFileSync(new URL(n,dir),'utf8'))
 await db.exec(a)
 await as(0)
 const create=()=>q("select public.valoria_create_room('Aaa',10) v")
@@ -588,7 +588,10 @@ for(const days of [10,15,30]){
 await db.exec('reset role')
 await db.exec(hunt)
 await db.exec(replay)
+await db.exec(liquidity)
+assert.equal(await q('select count(*)::int v from valoria_private.closes where matched_units is not null'),0)
 await db.exec('set role authenticated')
+await assert.rejects(q('select * from valoria_private.closes'))
 await assert.rejects(q('select * from valoria_private.hunts'))
 await assert.rejects(q('select * from valoria_private.hunters'))
 for(const [days,count,mode] of [[10,4,'rank'],[15,3,'split'],[30,4,'split'],[10,2,'expire'],[10,2,'practice']]){
@@ -614,6 +617,8 @@ for(const [days,count,mode] of [[10,4,'rank'],[15,3,'split'],[30,4,'split'],[10,
   for(let d=1;d<=days;d++){
     for(let i=0;i<count-1;i++){await seat(i);await submit(d)}
     await seat(count-1)
+    // A partial lock cannot publish today's volume.
+    assert.equal((await view()).history.length,d-1)
     if(d===when&&mode==='rank'){
       await db.exec('begin')
       for(let i=0;i<=150;i++){
@@ -714,6 +719,14 @@ for(const [days,count,mode] of [[10,4,'rank'],[15,3,'split'],[30,4,'split'],[10,
   const final=await view()
   assert.equal(final.phase,'results')
   assert.equal(final.history.length,days)
+  for(const close of final.history){
+    assert.deepEqual(Object.keys(close).sort(),['day','prices','volume'])
+    // No player trades here. Matched background volume cannot exceed
+    // round(85% of depth) on the thinner side of the book.
+    assert.equal(close.volume.length,6)
+    close.volume.forEach((n,i)=>assert.ok(Number.isInteger(n)&&n>=0&&n<=[15,14,12,10,12,9][i]))
+  }
+  assert.ok(final.history.some(c=>c.volume.some(Boolean)))
   for(const p of final.players)assert.equal(p.score,2000+awards[Number(p.name.slice(-1))])
   const play=(days=null,target=null)=>q('select valoria_rematch($1,$2,$3) v',[rid,days,target])
   await as(0)
