@@ -1,4 +1,5 @@
 // Run with Node 22.6+ and --experimental-strip-types. No production credentials.
+import {lineups,policies,pairWorlds,contractPrice,auditContracts,compare} from './competition.mjs'
 import {PGlite} from '@electric-sql/pglite'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
@@ -12,7 +13,7 @@ const strategies=['Business','News','Crown','Mixed']
 // All six pairs, all four triples and two four-seat games. Eight seats per policy.
 const games=['01','23','02','13','03','12','012','123','230','301','0123','3210']
 const mode=process.argv[2]??'wide'
-assert.ok(['wide','tight'].includes(mode))
+assert.ok(['wide','tight','competition'].includes(mode))
 const rounds=Number(process.argv[3]??1)
 assert.ok(Number.isSafeInteger(rounds)&&rounds>=1)
 async function setup(){
@@ -29,7 +30,7 @@ async function setup(){
 }
 
 // Each policy only acts on its own public RPC response.
-function plan(s,days,style){
+function plan(s,days,style,rate){
   const orders=[],b=s.business
   let cash=s.cash,business=null,quote=null
   function buy(i,wanted,limit){
@@ -42,12 +43,14 @@ function plan(s,days,style){
   const active=s.contracts.find(t=>t.mine&&t.status==='active')
   const tender=s.contracts.find(t=>t.status==='open')
   const lot=active??tender
-  if((style==='Crown'||style==='Mixed')&&lot){
+  if(rate!=null&&lot){
     const i=lot.good-1,price=s.prices[i],need=Math.max(0,lot.qty-s.stock[i])
-    const offer=style==='Crown'?lot.cap:Math.max(minimumQuote(lot.cap),tick(.90*lot.cap))
+    const target=Math.max(minimumQuote(lot.cap),tick(rate*lot.cap/100))
+    const threshold=5*Math.ceil(11*lot.qty*price/50)
+    const offer=mode==='competition'?Math.max(threshold,target):target
     const limit=tick(price*1.25),cost=limit*need+fee(limit*need)
     const bond=5*Math.round(offer/25)
-    if(!active&&offer>=1.1*lot.qty*price&&cost+bond<=cash){
+    if(!active&&offer<=lot.cap&&offer>=(mode==='competition'?threshold:1.1*lot.qty*price)&&cost+bond<=cash){
       quote=offer
       cash-=bond
     }
@@ -97,14 +100,15 @@ function liquidate(stock,benchmark){
   }))
 }
 
-async function campaign(days,index,round){
-  const styles=Array.from(games[index],k=>strategies[Number(k)])
+async function campaign(days,index,round,policy){
+  const styles=Array.from((policy?lineups:games)[index],k=>strategies[Number(k)])
   const ids=[]
   await db.exec('begin')
   for(const _ of styles)ids.push(await q('insert into auth.users values(gen_random_uuid()) returning id v'))
   await db.exec('set local role authenticated')
   const seat=i=>q("select set_config('app.uid',$1,true)",[ids[i]])
-  const seed=days*1000+round*games.length+index
+  const seed=policy?42000+round*lineups.length+index:days*1000+round*games.length+index
+  if(policy)await q("select set_config('test.world',$1,true)",[String(seed)])
   await q('select setseed($1)',[(seed%1000000)/1000000])
   await seat(0)
   const id=await q('select valoria_create_room($1,$2) v',[styles[0],days])
@@ -118,13 +122,15 @@ async function campaign(days,index,round){
   const view=()=>q('select valoria_market($1) v',[id])
   let hunts=0
   for(let day=1;day<=days;day++){
+    if(policy)await q('select setseed($1)',[-(seed*64+day)/10000000])
     for(const [i,style] of styles.entries()){
       await seat(i)
       const s=await view()
       assert.equal(s.day,day)
       assert.equal(s.phase,'in_game')
       assert.ok(!s.ready&&s.cash>=0&&s.stock.every(n=>n>=0))
-      await q('select valoria_lock_day($1,$2,$3,$4,null,$5)',[id,day,...plan(s,days,style)])
+      const rate=policy?contractPrice(policy,style,index,day,i):({Crown:100,Mixed:90}[style]??null)
+      await q('select valoria_lock_day($1,$2,$3,$4,null,$5)',[id,day,...plan(s,days,style,rate)])
     }
     let state=await view()
     if(state.auction){
@@ -168,10 +174,11 @@ async function campaign(days,index,round){
   await db.exec('reset role')
   const benchmark=await q('select benchmark v from public.valoria_rooms where id=$1',[id])
   await db.exec('set local role authenticated')
-  const scores=[]
+  const scores=[],sheets=[]
   for(const [i,style] of styles.entries()){
     await seat(i)
     const s=await view()
+    if(policy)sheets.push(s)
     assert.deepEqual(s.players.map(p=>p.score),final.players.map(p=>p.score))
     const score=s.players.find(p=>p.mine).score
     assert.ok(Number.isInteger(score)&&score>=0&&s.cash>=0&&s.stock.every(n=>n>=0))
@@ -198,12 +205,25 @@ async function campaign(days,index,round){
   const result={mode,days,seed,scores,lots:final.auctions.length,sold:final.auctions.filter(a=>a.bids).length,
     issued:final.contracts.length,delivered:final.contracts.filter(t=>t.status==='delivered').length,
     failed:final.contracts.filter(t=>t.status==='defaulted').length,events:final.news.filter(n=>n.event).length}
+  if(policy){
+    result.policy=policy
+    result.tenders=auditContracts(final,sheets,days)
+  }
   await db.exec('rollback')
   return result
 }
 try{
   await setup()
-  for(const days of [10,15,30]){
+  if(mode==='competition'){
+    await pairWorlds(db)
+    const results=[]
+    for(let round=0;round<rounds;round++)for(const index of lineups.keys())for(const policy of policies){
+      const result=await campaign(30,index,round,policy)
+      console.log(JSON.stringify(result))
+      results.push(result)
+    }
+    compare(results)
+  }else for(const days of [10,15,30]){
     const results=[]
     for(let round=0;round<rounds;round++)for(const index of games.keys()){
       const result=await campaign(days,index,round)
