@@ -113,7 +113,7 @@ For each duration, use v33 defaults with trial index i from 0 through 89, seed 6
 
 ## Design and scope
 
-Based on the v33 simulation. This prototype uses simplified persistent trends and fixed background depth. Persistent sector supply changes remain deferred. Price steps, volume/imbalance scoring, daily price guards, proportional fills and independent liquidation follow the simulator design. Ties use a fresh server seed. The 1,000-unit and £100,000 limit bounds protect arithmetic. The prototype needs fresh balance testing at all durations. No automated exit predictor.
+Based on the v33 simulation. This prototype uses simplified persistent trends and fixed background depth. Persistent sector supply changes remain deferred. Price steps, volume/imbalance scoring, daily price guards, proportional fills and independent liquidation follow the simulator design. Ties use a fresh server seed. The 1,000-unit and £100,000 limit bounds protect arithmetic. See the [campaign comparison](BALANCE.md) for simulated results at each duration. Human playtests are still needed. No automated exit predictor.
 
 Later work includes historical liquidity. The 80% auction floor remains provisional.
 

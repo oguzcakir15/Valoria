@@ -43,6 +43,8 @@ npm test --prefix tests/market
 node --experimental-strip-types tests/market/balance.mjs
 node --experimental-strip-types tests/market/results.mjs
 node --experimental-strip-types tests/market/events.mjs
+node --experimental-strip-types tests/market/campaigns.mjs wide
+node --experimental-strip-types tests/market/campaigns.mjs tight
 ```
 
 The database suite uses an isolated PostgreSQL instance. Use the checklist below for physical devices. Cross-device recovery, account passwords and chat moderation remain outside this prototype.

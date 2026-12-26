@@ -1,0 +1,220 @@
+// Run with Node 22.6+ and --experimental-strip-types. No production credentials.
+import {PGlite} from '@electric-sql/pglite'
+import fs from 'node:fs'
+import assert from 'node:assert/strict'
+import {fee,minimumQuote} from '../../src/trading.ts'
+import {sum,purchaseGain,closingValue} from '../../src/businessModel.ts'
+
+const db=new PGlite()
+const q=async(sql,args=[])=> (await db.query(sql,args)).rows[0]?.v
+const tick=n=>5*Math.round(n/5)
+const strategies=['Business','News','Crown','Mixed']
+// All six pairs, all four triples and two four-seat games. Eight seats per policy.
+const games=['01','23','02','13','03','12','012','123','230','301','0123','3210']
+const mode=process.argv[2]??'wide'
+assert.ok(['wide','tight'].includes(mode))
+const rounds=Number(process.argv[3]??1)
+assert.ok(Number.isSafeInteger(rounds)&&rounds>=1)
+async function setup(){
+  await db.exec(`create role authenticated; create role anon;
+    create schema auth;create table auth.users(id uuid primary key);
+    create function auth.uid() returns uuid language sql as $$ select current_setting('app.uid')::uuid $$;
+    create schema realtime;create table realtime.messages(id int);
+    create function realtime.topic() returns text language sql as $$ select 'test' $$;
+    create publication supabase_realtime;`)
+  const dir=new URL('../../supabase/migrations/',import.meta.url)
+  for(const f of fs.readdirSync(dir).filter(n=>n.endsWith('.sql')).sort()){
+    await db.exec(fs.readFileSync(new URL(f,dir),'utf8'))
+  }
+}
+
+// Each policy only acts on its own public RPC response.
+function plan(s,days,style){
+  const orders=[],b=s.business
+  let cash=s.cash,business=null,quote=null
+  function buy(i,wanted,limit){
+    let qty=Math.min(wanted,Math.floor(cash/limit))
+    while(qty>0&&qty*limit+fee(qty*limit)>cash)qty--
+    if(qty<1)return
+    orders.push({good:i+1,side:'buy',qty,price_limit:limit})
+    cash-=qty*limit+fee(qty*limit)
+  }
+  const active=s.contracts.find(t=>t.mine&&t.status==='active')
+  const tender=s.contracts.find(t=>t.status==='open')
+  const lot=active??tender
+  if((style==='Crown'||style==='Mixed')&&lot){
+    const i=lot.good-1,price=s.prices[i],need=Math.max(0,lot.qty-s.stock[i])
+    const offer=style==='Crown'?lot.cap:Math.max(minimumQuote(lot.cap),tick(.90*lot.cap))
+    const limit=tick(price*1.25),cost=limit*need+fee(limit*need)
+    const bond=5*Math.round(offer/25)
+    if(!active&&offer>=1.1*lot.qty*price&&cost+bond<=cash){
+      quote=offer
+      cash-=bond
+    }
+    if(active||quote)buy(i,need,limit)
+  }
+  if((style==='Business'||style==='Mixed')&&b.holdings.length<3){
+    const owned=b.holdings.map(k=>b.costs[k-1])
+    let best=0
+    b.costs.forEach((cost,i)=>{
+      const gain=purchaseGain(owned,cost,b.base[i],s.day,days)
+      if(gain>best&&cost<=cash-(style==='Mixed'?450:0)){
+        best=gain
+        business=i+1
+      }
+    })
+    if(business)cash-=b.costs[business-1]
+  }
+  if(style==='News'||style==='Mixed'){
+    // Change only News's discretionary limits in the comparison run.
+    const tight=style==='News'&&mode==='tight'
+    const signals=s.news[0].reports.map(pair=>sum(pair.map(r=>(r.direction??0)*(r.tier==='credible'?2:1))))
+    for(const [i,n] of s.stock.entries()){
+      if(orders.length===4)break
+      if(n&&lot?.good!==i+1&&(signals[i]<0||s.day===days)){
+        orders.push({good:i+1,side:'sell',qty:n,price_limit:tight?s.prices[i]:Math.max(5,tick(.85*s.prices[i]))})
+      }
+    }
+    if(s.day<days)for(const [i,p] of s.prices.entries()){
+      if(orders.length===4)break
+      if(signals[i]>=2&&lot?.good!==i+1)buy(i,Math.min(10-s.stock[i],Math.floor(400/p)),tight?p:tick(1.1*p))
+    }
+  }
+  return [JSON.stringify(orders),business,quote]
+}
+
+// Independent terminal liquidation, with integer weights for half-tick ties.
+function liquidate(stock,benchmark){
+  return sum(stock.map((qty,i)=>{
+    const depth=[18,16,14,12,14,10][i]
+    const scale=1000*depth
+    let value=0
+    for(let unit=0;unit<qty;unit++){
+      const weight=Math.max(580*depth,988*depth-90*unit)
+      value+=Math.max(5*scale,benchmark[i]*weight)
+    }
+    return tick(value/scale)
+  }))
+}
+
+async function campaign(days,index,round){
+  const styles=Array.from(games[index],k=>strategies[Number(k)])
+  const ids=[]
+  await db.exec('begin')
+  for(const _ of styles)ids.push(await q('insert into auth.users values(gen_random_uuid()) returning id v'))
+  await db.exec('set local role authenticated')
+  const seat=i=>q("select set_config('app.uid',$1,true)",[ids[i]])
+  const seed=days*1000+round*games.length+index
+  await q('select setseed($1)',[(seed%1000000)/1000000])
+  await seat(0)
+  const id=await q('select valoria_create_room($1,$2) v',[styles[0],days])
+  const code=await q('select code v from valoria_rooms where id=$1',[id])
+  for(let i=1;i<styles.length;i++){
+    await seat(i)
+    assert.equal(await q('select valoria_join_room($1,$2) v',[code,styles[i]]),id)
+  }
+  await seat(0)
+  await q('select valoria_start_room($1)',[id])
+  const view=()=>q('select valoria_market($1) v',[id])
+  let hunts=0
+  for(let day=1;day<=days;day++){
+    for(const [i,style] of styles.entries()){
+      await seat(i)
+      const s=await view()
+      assert.equal(s.day,day)
+      assert.equal(s.phase,'in_game')
+      assert.ok(!s.ready&&s.cash>=0&&s.stock.every(n=>n>=0))
+      await q('select valoria_lock_day($1,$2,$3,$4,null,$5)',[id,day,...plan(s,days,style)])
+    }
+    let state=await view()
+    if(state.auction){
+      // Each bidder gets one opportunity. A displaced leader then passes.
+      const order=styles.map((_,i)=>(i+day+index)%styles.length)
+      let leader=-1
+      for(const i of order){
+        await seat(i)
+        const {auction:a}=await view()
+        const price=Math.max(a.reserve,a.price+5)
+        const bid=['News','Mixed'].includes(styles[i])&&price<=a.budget&&price<=.9*a.quantity*a.quote
+        await q('select valoria_auction($1,$2,$3,$4)',[id,day,bid?'bid':'pass',bid?price:null])
+        if(bid){
+          if(leader!==-1){
+            await seat(leader)
+            await q("select valoria_auction($1,$2,'pass',null)",[id,day])
+          }
+          leader=i
+        }
+      }
+      state=await view()
+      assert.ok(!state.auction)
+    }
+    if(state.hunt){
+      // Leave together so the prize cannot bias economic comparisons.
+      hunts++
+      for(const i of styles.keys()){
+        await seat(i)
+        await q("select valoria_hunt($1,0,'leave',null)",[id])
+      }
+    }
+  }
+  assert.equal(hunts,1)
+  const final=await view()
+  assert.equal(final.phase,'results')
+  assert.equal(final.history.length,days)
+  assert.ok(final.contracts.every(t=>['unawarded','delivered','defaulted'].includes(t.status)))
+  const top=Math.max(...final.players.map(p=>p.score))
+  const winners=final.players.filter(p=>p.score===top).length
+  // Only inspect the benchmark after every decision and settlement.
+  await db.exec('reset role')
+  const benchmark=await q('select benchmark v from public.valoria_rooms where id=$1',[id])
+  await db.exec('set local role authenticated')
+  const scores=[]
+  for(const [i,style] of styles.entries()){
+    await seat(i)
+    const s=await view()
+    assert.deepEqual(s.players.map(p=>p.score),final.players.map(p=>p.score))
+    const score=s.players.find(p=>p.mine).score
+    assert.ok(Number.isInteger(score)&&score>=0&&s.cash>=0&&s.stock.every(n=>n>=0))
+    assert.ok(s.orders.every(o=>o.filled!==null&&o.filled>=0&&o.filled<=o.qty))
+    const b=s.business
+    assert.equal(b.value,closingValue(sum(b.holdings.map(k=>b.costs[k-1]))))
+    const trades=sum(s.orders.map(o=>(o.side==='buy'?-1:1)*o.price*o.filled-o.fee))
+    const firms=sum(b.log.map(l=>sum(l.income)-l.cost-l.paid-l.crown_paid))
+    const contracts=sum(s.contracts.filter(t=>t.mine).map(t=>t.status==='delivered'?t.payment:-t.bond-t.paid))
+    const lots=sum(s.auctions.filter(a=>a.mine).map(a=>a.price))
+    assert.equal(s.cash,2000+trades+firms+contracts-lots)
+    const stock=[0,0,0,0,0,0]
+    for(const o of s.orders){
+      assert.equal(o.fee,fee(o.price*o.filled))
+      if(o.filled)assert.ok(o.side==='buy'?o.price<=o.price_limit:o.price>=o.price_limit)
+      stock[o.good-1]+=o.side==='buy'?o.filled:-o.filled
+    }
+    for(const a of s.auctions)if(a.mine)stock[a.good-1]+=a.quantity
+    for(const t of s.contracts)if(t.mine&&t.status==='delivered')stock[t.good-1]-=t.qty
+    assert.deepEqual(stock,s.stock)
+    assert.equal(score,Math.max(0,s.cash+liquidate(stock,benchmark)+b.value-b.debt-s.crownDebt))
+    scores.push({style,score,win:score===top?1/winners:0,requested:sum(s.orders.map(o=>o.qty)),filled:sum(s.orders.map(o=>o.filled))})
+  }
+  const result={mode,days,seed,scores,lots:final.auctions.length,sold:final.auctions.filter(a=>a.bids).length,
+    issued:final.contracts.length,delivered:final.contracts.filter(t=>t.status==='delivered').length,
+    failed:final.contracts.filter(t=>t.status==='defaulted').length,events:final.news.filter(n=>n.event).length}
+  await db.exec('rollback')
+  return result
+}
+try{
+  await setup()
+  for(const days of [10,15,30]){
+    const results=[]
+    for(let round=0;round<rounds;round++)for(const index of games.keys()){
+      const result=await campaign(days,index,round)
+      results.push(result)
+      console.log(JSON.stringify(result))
+    }
+    const seats=results.flatMap(r=>r.scores)
+    const summary=strategies.map(style=>{
+      const sample=seats.filter(p=>p.style===style)
+      return {style,seats:sample.length,wins:sum(sample.map(p=>p.win)),mean:Math.round(sum(sample.map(p=>p.score))/sample.length)}
+    })
+    console.log(days,'days',JSON.stringify(summary))
+  }
+}finally{await db.close()}
