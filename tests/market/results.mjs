@@ -1,6 +1,6 @@
 // Run with node --experimental-strip-types tests/market/results.mjs
 import assert from 'node:assert/strict'
-import {podium,performanceOf,recent,remember} from '../../src/finish.ts'
+import {liveMargin,podium,performanceOf,recent,remember} from '../../src/finish.ts'
 
 const match={phase:'results',abandoned:false,players:[
   {name:'A',score:1500},{name:'B',score:2200},{name:'C',score:2200},{name:'D',score:2000}
@@ -38,3 +38,14 @@ assert.deepEqual(recent('other'),[])
 delete globalThis.localStorage
 assert.deepEqual(remember('player',finish),[])
 console.log('Ranks, ties, abandoned games, partial fills, private receipts, record isolation and deduplication passed.')
+
+const standings=(own,...others)=>({phase:'in_game',abandoned:false,
+  players:[...others.map(wealth=>({wealth,mine:false})),{wealth:own,mine:true}]})
+assert.deepEqual(liveMargin(standings(2300,2100,2250)),{margin:50,next:null})
+assert.deepEqual(liveMargin(standings(2300,2300,2100)),{margin:0,next:null})
+assert.deepEqual(liveMargin(standings(2000,2300,2300)),{margin:-300,next:null})
+assert.deepEqual(liveMargin(standings(2000,2300,2010,2000)),{margin:-300,next:10})
+assert.equal(liveMargin(standings(2000)),null)
+assert.equal(liveMargin({...standings(2000,2300),phase:'results'}),null)
+assert.equal(liveMargin({...standings(2000,2300),abandoned:true}),null)
+console.log('Live margins, ties, next positions and ended games passed.')

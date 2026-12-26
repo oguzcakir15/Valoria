@@ -35,7 +35,11 @@ export function estimate(s:Market,t:Lot,orders:Draft[],ledger:Ledger,payment:num
   const units=owned+pending+short
   const cost=Math.round(100*t.qty*(owned*average+orderValue+gapValue+fees)/units)/100
   const profit=Math.round(100*(payment-cost))/100
-  return {cost,profit,short,pending,fees,fallback,average,orderValue,gapValue,
+  // With a shortfall every missing unit goes to the Crown. Model a one-tick
+  // move on just that purchase, keeping saved orders at their limits.
+  const extra=short*5+fee(gapValue+short*5)-fee(gapValue)
+  const atRisk=short>0&&profit>=0&&profit<=extra
+  return {cost,profit,atRisk,short,pending,fees,fallback,average,orderValue,gapValue,
     belowMarket:!!buy&&buy.price_limit<price,breakEven:5*Math.ceil(cost/5)}
 }
 

@@ -5,7 +5,7 @@ import {purchaseGain} from '../../src/businessModel.ts'
 
 let cases=0,belowCost=0
 for(let price=5;price<=500;price+=5){
-  for(const [tier,rate] of [[1,142],[2,158],[3,180]]){
+  for(const [tier,rate] of [[1,142],[2,158],[3,180],[2,152],[3,160]]){
     for(let qty=tier*2;qty<=tier*2+(tier===3?3:2);qty++){
       const value=price*qty
       const cap=5*Math.floor((value*rate+1250)/500)

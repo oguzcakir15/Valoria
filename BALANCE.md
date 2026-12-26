@@ -1,5 +1,21 @@
 # Valoria campaign balance · 26 December 2026
 
+## Closing margins in 30-day games
+
+New long campaigns use 1.52 and 1.60 times benchmark cost for medium and large Crown jobs. Small jobs keep 1.42. All tiers retain the £10 addition and £5 rounding. Existing games and shorter campaigns keep the original schedule. This targets repeated large rewards without changing established orders or making budgets depend on rank.
+
+The final comparison replayed 108 scenarios under both schedules in isolated PostgreSQL, for 216 completed games. Standard tight and wide trading limits reuse the same 36 seeds. The all-bidding group has 36 different seeds and rotates discounts. The test checks that paired games share the same trends, shocks, final benchmark, invitations, quantities and deadlines. It counts the gap between the two highest scores, with a tie counting as zero. The £500 threshold is a diagnostic equal to a quarter of opening cash.
+
+| 36 games per row | Mean gap entering day 21 | Mean final gap | Final gap ≥ £500 | Losing awards | Defaults |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tight | £488 → £435 | £642 → £565 | 23 → 20 | 3 → 5 | 0 → 0 |
+| Wide | £430 → £387 | £620 → £555 | 22 → 19 | 3 → 3 | 0 → 0 |
+| All bidding | £229 → £210 | £281 → £230 | 5 → 5 | 16 → 21 | 3 → 2 |
+
+Average winning margins fell about 12.5% across this schedule. The share of awards that lost money rose from 22/916 to 29/914. The new thin margin warning shows the risk of a one-tick price rise on missing supplies. The bots did not use it. Mixed and Crown strategies still win most standard games. A smaller margin does not establish that comebacks are more common. Test real bidding and late lead changes with people next.
+
+Run the three `race` commands in README. The gaps array samples public standings at the start of days 11, 16, 21, 26 and 30, then settled scores including liquidation and Guild awards. The earlier `economy` experiment compares two historical schedules. Partial fills can vary across runs.
+
 ## Merchant Guild scoring trial
 
 In 144 simulated campaigns, the trading specialist won 19 of 96 appearances with the Guild and 6 without it. Each row covers 24 games with 16 appearances per strategy. The control subtracts the final bonus from each score and ranks the same players again. The policies did not adapt to the new incentive. The two limit settings share seeds. These are repeated scenarios, and human play may differ.

@@ -28,6 +28,10 @@ If **Confirm End Day** loses its reply, wait for the exchange to check the serve
 - Daily market signals, break-even estimates, private fill reports, price and volume history, standings, final scoring and a vote to abandon after a ten-minute absence.
 - A persistent room chat, guest sessions and automatic reconnection in the original browser.
 
+## Closing the gap
+
+**Standings** shows your estimated lead or deficit and the number of market closes remaining, including today. Guild bonuses and liquidation can move the final ranks. In **Contracts**, check for a thin margin warning before you submit a bid. Medium and large Crown budgets are lower in new 30-day campaigns. See the [balance trials](BALANCE.md).
+
 ## After the final day
 
 Review your rank, personal wealth chart and detailed receipts in **Results**. Select **Host rematch** to open a fresh lobby. Other merchants choose **Join rematch** on their results screen. Keep the lobby open until everyone is in. The next campaign starts with new funds and a separate conversation.
@@ -56,6 +60,9 @@ node --experimental-strip-types tests/market/campaigns.mjs sourcing
 node --experimental-strip-types tests/market/campaigns.mjs payouts 2
 node --experimental-strip-types tests/market/campaigns.mjs deadlines
 node --experimental-strip-types tests/market/campaigns.mjs economy 2 30 tight contest
+node --experimental-strip-types tests/market/campaigns.mjs race 3 30 tight
+node --experimental-strip-types tests/market/campaigns.mjs race 3 30 wide
+node --experimental-strip-types tests/market/campaigns.mjs race 3 30 tight contest
 ```
 
 The database suite uses an isolated PostgreSQL instance. Use the checklist below for physical devices. Cross-device recovery, account passwords and chat moderation remain outside this prototype.

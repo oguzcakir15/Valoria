@@ -15,8 +15,10 @@ const strategies=['Business','News','Crown','Mixed']
 // All six pairs, all four triples and two four-seat games. Eight seats per policy.
 const games=['01','23','02','13','03','12','012','123','230','301','0123','3210']
 const mode=process.argv[2]??'wide'
-assert.ok(['wide','tight','competition','sourcing','payouts','deadlines','economy'].includes(mode))
-const economy=mode==='economy'
+assert.ok(['wide','tight','competition','sourcing','payouts','deadlines','economy','race'].includes(mode))
+const race=mode==='race'
+const economy=mode==='economy'||race
+const commissions='202612260007_commissions.sql'
 const duration=Number(process.argv[4]??30)
 const limits=process.argv[5]??'tight'
 if(economy)assert.ok([10,15,30].includes(duration)&&['tight','wide'].includes(limits))
@@ -35,6 +37,8 @@ async function setup(){
     create publication supabase_realtime;`)
   const dir=new URL('../../supabase/migrations/',import.meta.url)
   for(const f of fs.readdirSync(dir).filter(n=>n.endsWith('.sql')).sort()){
+    // Both historical comparisons begin at the pre-commission schedule.
+    if(economy&&f===commissions)continue
     await db.exec(fs.readFileSync(new URL(f,dir),'utf8'))
   }
 }
@@ -136,12 +140,17 @@ async function campaign(days,index,round,policy,timing,percent=100){
   await seat(0)
   await q('select valoria_start_room($1)',[id])
   const view=()=>q('select valoria_market($1) v',[id])
+  const checkpoints=[]
   let hunts=0
   for(let day=1;day<=days;day++){
     if(policy||economy)await q('select setseed($1)',[-(seed*64+day)/10000000])
     for(const [i,style] of styles.entries()){
       await seat(i)
       const s=await view()
+      if(race&&i===0&&[11,16,21,26,30].includes(day)){
+        const [first,second]=s.players.map(p=>p.wealth).sort((a,b)=>b-a)
+        checkpoints.push(first-second)
+      }
       assert.equal(s.day,day)
       assert.equal(s.phase,'in_game')
       assert.equal(s.history.length,day-1)
@@ -256,6 +265,7 @@ async function campaign(days,index,round,policy,timing,percent=100){
     issued:final.contracts.length,delivered:final.contracts.filter(t=>t.status==='delivered').length,
     failed:final.contracts.filter(t=>t.status==='defaulted').length,events:final.news.filter(n=>n.event).length}
   if(economy){
+    if(race)result.gaps=[...checkpoints,top-scores.map(p=>p.score).sort((a,b)=>b-a)[1]]
     result.world=news.map(n=>[n.trend,n.event])
     result.benchmark=benchmark
     result.tenders=auditContracts(final,sheets,days)
@@ -271,12 +281,12 @@ async function campaign(days,index,round,policy,timing,percent=100){
 try{
   await setup()
   if(economy){
-    const revision=fs.readFileSync(new URL('./premium-experiment.sql',import.meta.url),'utf8')
+    const revision=fs.readFileSync(new URL(race?'../../supabase/migrations/'+commissions:'./premium-experiment.sql',import.meta.url),'utf8')
     await pairWorlds(db)
     const run=async()=>{
       const results=[]
       for(let round=0;round<rounds;round++)for(const index of (contest?lineups:games).keys()){
-        results.push(await campaign(duration,index,round,contest?'discount':undefined))
+        results.push(await campaign(duration,index,race?round+30:round,contest?'discount':undefined))
       }
       return results
     }

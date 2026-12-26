@@ -1,6 +1,6 @@
 # Valoria · Merchant Exchange
 
-Run `supabase/migrations/202612250001_market.sql` after Milestone 1, once in the Valoria project's SQL editor. It is transactional and can be reapplied. Do not rerun the original setup. Existing matches begin on trading day 1 with their members and messages intact. Apply `202612250002_ledger.sql`, `202612250003_businesses.sql`, `202612250004_news.sql`, `202612250005_gazette.sql`, `202612250006_intelligence.sql`, `202612250007_auctions.sql`, `202612250008_contracts.sql`, `202612260001_treasure_hunt.sql`, `202612260002_market_review.sql`, `202612260003_rematches.sql`, `202612260004_liquidity.sql`, `202612260005_supply.sql` and `202612260006_guild.sql` once each, in that order. Existing merchants start with no businesses. Refresh cached tabs. The ledger migration preserves the latest known close and records every future close, including days without trades.
+Run `supabase/migrations/202612250001_market.sql` after Milestone 1, once in the Valoria project's SQL editor. It is transactional and can be reapplied. Do not rerun the original setup. Existing matches begin on trading day 1 with their members and messages intact. Apply `202612250002_ledger.sql`, `202612250003_businesses.sql`, `202612250004_news.sql`, `202612250005_gazette.sql`, `202612250006_intelligence.sql`, `202612250007_auctions.sql`, `202612250008_contracts.sql`, `202612260001_treasure_hunt.sql`, `202612260002_market_review.sql`, `202612260003_rematches.sql`, `202612260004_liquidity.sql`, `202612260005_supply.sql`, `202612260006_guild.sql` and `202612260007_commissions.sql` once each, in that order. Existing merchants start with no businesses. Refresh cached tabs. The ledger migration preserves the latest known close and records every future close, including days without trades.
 
 ## Invitations
 
@@ -102,17 +102,19 @@ Each trading close before the final day has a 20% chance of an English auction. 
 
 For an open tender, the Exchange previews estimated profit at the highest affordable quote until you save a bid. Under **Compare affordable quotes**, the top amount fits your available cash after the supply reserve and deposit. The low amount is the first permitted £5 step covering estimated cost. A middle option appears when there is space. If no affordable quote covers costs, only the highest affordable amount appears with a loss warning. Selecting a row edits the input only. You can still enter your own price.
 
-Enter a total quote and expand **Estimated cost** for the break-even quote and assumptions. The delivery estimate uses the average cost of stock remaining after planned sales. It uses the limit for a saved buy order, today's price for any remaining gap and the estimated fee for each purchase. It allocates the blended cost only to the units delivered. If the stock ledger is incomplete, the preview flags its use of today's price. The returned deposit adds no profit. Prices, partial fills and subsequent trades can change the outcome.
+Enter a total quote and expand **Estimated cost** for the break-even quote and assumptions. The delivery estimate uses the average cost of stock remaining after planned sales. It uses the limit for a saved buy order, today's price for any remaining gap and the estimated fee for each purchase. It allocates the blended cost only to the units delivered. If the stock ledger is incomplete, the preview flags its use of today's price. A thin margin warning appears when a £5 increase per missing unit would erase the projected profit or turn a break-even bid into a loss. The check includes the extra purchase fee and assumes every saved order fills at its limit. The returned deposit adds no profit. Prices, partial fills and subsequent trades can change the outcome.
 
 For a one-day deadline, consider buying on bid day. With two or three days, waiting for the award reduces the risk of owning unwanted goods. **Prepare buy order** opens the exchange with the total missing quantity filled in. Check the limit and select **Add buy order** or **Update buy order** to save it. A matching sale must be reviewed separately. Only a saved quote goes into End Day. An unsubmitted price edit stays in this tab during the day and is lost on reload. A losing bid leaves your trades in place.
 
 Each new morning with at least three more trading days has a 42% chance of a tender. The draw is tied to the edition, so rejoining, refreshing and reopening a lobby cannot change it. Existing matches keep their current edition. The Crown uses the independent benchmark, ignoring any price changes caused by players. Its maximum total payment is the quantity times that benchmark times the tier multiplier, plus £10, rounded to £5.
 
-| Tier | Chance | Quantity | Delivery after award | Multiplier |
-| --- | ---: | ---: | ---: | ---: |
-| Small | 40% | 2–4 | 1 day | 1.42 |
-| Medium | 40% | 4–6 | 2 days | 1.58 |
-| Large | 20% | 6–9 | 3 days | 1.80 |
+| Tier | Chance | Quantity | Delivery after award | 10 or 15 days | 30 days |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Small | 40% | 2–4 | 1 day | 1.42 | 1.42 |
+| Medium | 40% | 4–6 | 2 days | 1.58 | 1.52 |
+| Large | 20% | 6–9 | 3 days | 1.80 | 1.60 |
+
+The first edition fixes the schedule. Games already underway before the revised commission schedule use the 10 or 15 day column for all durations. For example, a new 30-day campaign offers up to £1,290 for a large consignment worth £800 at the benchmark. A shorter campaign offers £1,450 for the same lot. Rank has no effect on the budget.
 
 - Enter a total price in £5 steps from half the Crown budget (rounded up to the next valid tick) through the full budget in **Contracts**. A £105 budget permits £55–£105. This keeps the deposit positive even for the smallest lots. The rule applies on submission and preserves previously sealed bids. Review, edit or remove it before confirming **End Day**. Quotes use a separate slot. When everyone locks, the lowest valid quote wins, with a random draw for ties. Only the winner and winning amount become public. Only one active contract per merchant.
 - The winner pays a 20% deposit. Before locking, cover missing units at 120% of the current unit quote rounded to £5. Planned sales reduce available units. Matching buy commitments count towards cover. This reserve limits the initial commitment and subsequent auction bids. The game leaves sourcing decisions to the player.

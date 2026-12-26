@@ -172,3 +172,7 @@ div.quotes,.market-fields label {font-size:13px;color:#5b4a31;font-weight:bold}
 .guild summary:hover{text-decoration:underline}
 .guild p{margin:0 0 8px;line-height:1.4}
 .guild b{display:block;padding-bottom:10px}
+
+.standing-margin{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;padding:12px 14px;margin-top:10px;background:#fff6dc88;border-left:3px solid #977036;color:#153e47}
+.standing-margin>div{display:grid;gap:3px}
+.standing-margin span{font-size:14px;color:#594a33}

@@ -44,3 +44,15 @@ export function performanceOf(s:Sheet){
     prize:s.treasure?.award??0
   }
 }
+
+// Compare with the strongest other seat, using only public wealth estimates.
+export function liveMargin(s:Pick<Sheet,'phase'|'abandoned'|'players'>){
+  if(s.phase!=='in_game'||s.abandoned)return null
+  const self=s.players.find(p=>p.mine)
+  const rivals=s.players.filter(p=>!p.mine).map(p=>p.wealth)
+  if(!self||!rivals.length)return null
+  const margin=self.wealth-Math.max(...rivals)
+  const above=rivals.filter(value=>value>self.wealth)
+  const next=above.length?Math.min(...above)-self.wealth:null
+  return {margin,next:next===-margin?null:next}
+}

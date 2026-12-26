@@ -28,14 +28,18 @@ export function compareEconomies(before,after){
       results[style]={seats:sample.length,wins:total(sample,'win'),mean:Math.round(total(sample,'score')/sample.length)}
     }
     const awards=games.flatMap(g=>g.tenders.filter(t=>t.bids))
-    return {results,awards:awards.length,defaults:total(games,'failed'),losses:awards.filter(t=>t.net<0).length}
+    const gaps=games[0].gaps?.map((_,i)=>{
+      const sample=games.map(g=>g.gaps[i])
+      return {mean:Math.round(sample.reduce((n,v)=>n+v,0)/sample.length),atLeast500:sample.filter(v=>v>=500).length}
+    })
+    return {results,gaps,awards:awards.length,defaults:total(games,'failed'),losses:awards.filter(t=>t.net<0).length}
   }
   return {games:before.length,days:before[0].days,reduced,untouched,before:stats(before),after:stats(after)}
 }
 
 // Run the real invitation trigger on both sides of the rollout. No room
 // currently in play should acquire the new premium halfway through a game.
-export async function checkPremium(db,revision){
+export async function checkPremium(db,revision,trial=false){
   const q=async(sql,args=[])=>(await db.query(sql,args)).rows[0]?.v
   await db.exec('reset role')
   async function create(days){
@@ -53,8 +57,12 @@ export async function checkPremium(db,revision){
   for(let day=1;day<=10;day++)await edition(legacy,day)
   const before=await tenders(legacy)
   await db.exec(revision)
+  for(const role of ['anon','authenticated']){
+    assert.equal(await q("select has_function_privilege($1,'valoria_private.invite()','EXECUTE') v",[role]),false)
+  }
   assert.deepEqual(await tenders(legacy),before)
   let reduced=0,kept=0
+  const tiers=new Set()
   for(const [days,id] of [[30,legacy],[10,await create(10)],[15,await create(15)],[30,await create(30)]]){
     await q('select setseed(0.45)')
     for(let day=id===legacy?11:1;day<=days;day++)await edition(id,day)
@@ -65,12 +73,16 @@ export async function checkPremium(db,revision){
       const rate=[142,158,180][t.due-t.day-1]
       const old=5*Math.floor((rate*cost+1250)/500)
       const ceiling=cost+Math.max(300,5*Math.round(2*cost/25))
-      const expected=id!==legacy&&days===30?Math.min(ceiling,old):old
+      const revised=days===30&&id!==legacy
+      if(revised)tiers.add(t.due-t.day)
+      const updated=5*Math.floor(([142,152,160][t.due-t.day-1]*cost+1250)/500)
+      const expected=!revised?old:trial?Math.min(ceiling,old):updated
       assert.equal(t.cap,expected)
       if(t.cap<old)reduced++
       else kept++
     }
   }
   assert.ok(reduced>0&&kept>0)
+  if(!trial)assert.equal(tiers.size,3)
   console.log('Existing and new campaign budgets, independent benchmark and £5 steps OK')
 }

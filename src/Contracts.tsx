@@ -64,6 +64,7 @@ function Forecast({s,t,orders,ledger,payment,locked,trade}:Pick<Details,'s'|'ord
         <span>Estimated {profit<0?'loss':'profit'} on delivery</span>
         <strong className={profit<0?'loss':'gain'}>{profit<0?'−':profit>0?'+':''}{money(Math.abs(profit))}</strong>
       </div>
+      {plan.atRisk&&<p className="caution">Thin margin · Paying £5 more per unit for the remaining {short} would {profit===0?'turn this into a loss':'wipe out your estimated profit'}.</p>}
       <details>
         <summary>Estimated cost · {money(plan.cost)}</summary>
         <div className="cost-lines">

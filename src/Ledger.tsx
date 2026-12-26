@@ -1,3 +1,4 @@
+import {liveMargin} from './finish'
 import {Fill} from './Fills'
 import type {Close} from './liquidity'
 import {HuntResult} from './Hunt'
@@ -200,14 +201,22 @@ export function Report({s}:{s:Sheet}){
   </>
 }
 
-export function Standings({s}:{s:Sheet}){
+export function Standings({s,days}:{s:Sheet;days:number}){
+  const position=liveMargin(s)
+  const left=days-s.day+1
   const sorted=[...s.players].sort((a,b)=>b.wealth-a.wealth)
   return <>
+    {position&&<div className="standing-margin">
+      <div><b>{position.margin>0?'You lead by '+money(position.margin):
+        position.margin<0?money(-position.margin)+' behind first':'You share first place'}</b>
+        {position.next!=null&&<span>{money(position.next)} behind the next rank</span>}</div>
+      <span>{left===1?'Final close today':left+' closes left'}</span>
+    </div>}
     <div className="report-line"><b>Merchant</b><span>Wealth</span><span>Since start</span></div>
     {sorted.map(p=><div key={p.name} className="report-line">
       <b>#{sorted.findIndex(x=>x.wealth===p.wealth)+1} · {p.name}{p.mine?' (you)':''}</b>
       <span>{money(p.wealth)}</span><Change value={p.wealth-2000}/></div>)}
-    <p className="market-note">{s.abandoned?'Match abandoned. No winner.':s.phase==='results'?'Final values include liquidation.':'Live estimates include cash, inventory at market quotes and 85% of business costs plus refundable deposits and less unpaid debts. Final scoring uses independent liquidation prices.'} Individual orders, businesses, stock and cash balances stay private.</p>
+    <p className="market-note">{s.abandoned?'Match abandoned. No winner.':s.phase==='results'?'Final values include liquidation.':'Live estimates include cash, inventory at market quotes and 85% of business costs plus refundable deposits and less unpaid debts. Final scoring uses independent liquidation prices.'} {position&&s.guild?'Guild bonuses count only at the finish. ':''}Individual orders, businesses, stock and cash balances stay private.</p>
   </>
 }
 

@@ -330,7 +330,7 @@ function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,che
           ledger={ledger} text={quoteText} edit={v=>{setQuoteText(v);setQuoteEdited(true)}}
           locked={s.ready||busy} save={v=>{save(draft,planned,queued,v);setQuoteEdited(false)}} review={()=>setPanel('Exchange')} trade={openQuote}/>:
         panel==='History'?<History s={s} initial={good-1}/>:panel==='Report'?<Report s={s}/>:
-        panel==='Standings'?<Standings s={s}/>:<>
+        panel==='Standings'?<Standings s={s} days={room.game_days}/>:<>
       {done?<Results s={s} room={room} guest={userId} enter={enter} home={home}/>:
       <div className="exchange-grid">
         <div>
@@ -403,6 +403,7 @@ function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,che
               {unsavedQuote&&<p role="alert">Your latest quote edit is unsaved. {quote?'The saved '+money(quote)+' quote will be submitted.':'No quote will be submitted.'}</p>}
               {guild&&!!(chosen||quote)&&<p role="alert">{chosen?'Buying this business':'Winning this contract'} ends your chance of a Merchant Guild bonus of up to {money(guild.cap)}.{!chosen&&' A losing bid keeps you eligible.'}</p>}
               {reviewLot&&delivery&&<>
+                {!active&&delivery.atRisk&&<p role="alert">Thin margin · A £5 rise per missing unit would leave no profit on this bid.</p>}
                 {delivery.profit<0&&<p role="alert">Estimated loss on delivery · {money(-delivery.profit)}. Check the costs in Contracts.</p>}
                 {active?.due===s.day&&needs(s,active,orders).missing>0&&
                   <p role="alert">{delivery.short?'Due today · '+delivery.short+' '+goods[active.good-1]+' short even if all saved orders fill.':'Delivery today depends on your buy order filling.'} The evening auction is too late.</p>}
