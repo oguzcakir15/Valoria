@@ -56,3 +56,12 @@ export function liveMargin(s:Pick<Sheet,'phase'|'abandoned'|'players'>){
   const next=above.length?Math.min(...above)-self.wealth:null
   return {margin,next:next===-margin?null:next}
 }
+
+// Scores include the final stock sale. Until the independent receipt arrives,
+// recover it from the settled totals only when the zero floor is unambiguous.
+export function settlement(s:Sheet,score:number,receipt:number|null){
+  const base=s.cash+s.business.value+(s.guild?.bonus??0)-s.business.debt-s.crownDebt
+  const inferred=score-base
+  const stock=receipt??(s.stock.every(n=>n===0)?0:score>0&&inferred>=0?inferred:null)
+  return {stock,adjustment:stock===null?0:score-base-stock}
+}

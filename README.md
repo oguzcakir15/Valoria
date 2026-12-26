@@ -38,6 +38,10 @@ Room chat and the market refresh separately. A chat burst triggers a batched mes
 
 Review your rank, personal wealth chart and detailed receipts in **Results**. Select **Host rematch** to open a fresh lobby. Other merchants choose **Join rematch** on their results screen. Keep the lobby open until everyone is in. The next campaign starts with new funds and a separate conversation.
 
+If a host or join confirmation goes missing, the game checks the lobby without resending the action. Select **Reopen rematch** when the server confirms your seat. If that check also fails, use **Refresh** once you reconnect.
+
+The final score comes from the server. While the stock receipt loads, Results can recover the sale value from the final score, cash, business value, Guild bonus and unpaid debts. A score floored at zero can hide part of the sale, so the game waits for the receipt when that total is ambiguous.
+
 ## Verification
 
 Use Node 22.6 or later for the following development checks after installing dependencies.
@@ -69,7 +73,7 @@ node --experimental-strip-types tests/market/campaigns.mjs race 3 30 wide
 node --experimental-strip-types tests/market/campaigns.mjs race 3 30 tight contest
 ```
 
-The database suite uses an isolated PostgreSQL instance. The replay test runs 36 campaigns with two to four players, resubmits each turn, repeats auction and hunt actions, and retries chat with the same message ID. It checks server revisions, reconnect snapshots and final accounts. This exercises serialised requests in PGlite. Real network concurrency and device suspension need separate tests. Use the checklist below for physical devices. Cross-device recovery, account passwords and chat moderation remain outside this prototype.
+The database suite uses an isolated PostgreSQL instance. The replay test runs 36 campaigns with two to four players, resubmits each turn, repeats auction and hunt actions, and retries chat with the same message ID. It checks server revisions, reconnect snapshots, private stock receipts, competing hosts, recovered seats and the initial state of every rematch. This exercises serialised requests in PGlite. Real network concurrency and device suspension need separate tests. Use the checklist below for physical devices. Cross-device recovery, account passwords and chat moderation remain outside this prototype.
 
 ## Setup (in your test Supabase project)
 1. Create a separate *test* Supabase project, or carefully plan a safe migration for your existing one. **Never share service-role or database credentials in a chat or frontend file.**

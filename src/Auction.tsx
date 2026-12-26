@@ -35,7 +35,7 @@ export function Auction({lot,room,refresh,blocked}:{blocked:boolean;lot:AuctionS
   const [amount,setAmount]=useState(String(minimum))
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
-  const [now,setNow]=useState(()=>Date.now())
+  const [now,setNow]=useState(()=>performance.now())
   const box=useRef<HTMLElement>(null)
   const mine=lot.players.find(p=>p.mine)!
   const leader=lot.players.find(p=>p.leading)
@@ -46,19 +46,22 @@ export function Auction({lot,room,refresh,blocked}:{blocked:boolean;lot:AuctionS
     value>lot.budget?'Above your bid limit':''
   useEffect(()=>{
     box.current?.scrollIntoView({block:'start'})
-    const id=window.setInterval(()=>setNow(Date.now()),200)
+    const id=window.setInterval(()=>setNow(performance.now()),200)
     return ()=>clearInterval(id)
   },[])
+  useEffect(()=>{
+    if(mine.leading||mine.passed)setError('')
+  },[mine.leading,mine.passed])
   // Keep the entered amount fixed when another merchant raises. Never silently
   // increase a monetary offer between a pointer press and its click.
   async function act(action:'bid'|'pass'){
-    if(blocked||busy||!seconds||mine.passed||mine.leading||(action==='bid'&&problem))return
+    if(blocked||busy||!seconds||performance.now()>=lot.endsAt||mine.passed||mine.leading||(action==='bid'&&problem))return
     setBusy(true);setError('')
     try{
-      const {error}=await supabase!.rpc('valoria_auction',{
+      const {error,status}=await supabase!.rpc('valoria_auction',{
         p_room:room,p_day:lot.day,p_action:action,p_amount:action==='bid'?value:null
       })
-      if(error)setError(error.message)
+      if(error)setError(status===0?'Reply interrupted. Check the latest bid or pass status.':error.message)
     }catch{setError('Connection lost. Check the latest offer before trying again.')}
     finally{setBusy(false);refresh()}
   }
@@ -82,7 +85,7 @@ export function Auction({lot,room,refresh,blocked}:{blocked:boolean;lot:AuctionS
         </div>
         {!seconds?<p role="status">Checking the final bid…</p>:mine.leading?
           <p role="status" className="auction-state">You lead at {money(lot.price)}. Your offer stands unless someone raises.</p>:
-          mine.passed?<p className="auction-state">You passed on this lot. The next day opens when bidding ends.</p>:
+          mine.passed?<p className="auction-state">You passed on this lot. Waiting for bidding to end.</p>:
           <>
             {lot.budget<minimum?<p>The minimum bid of {money(minimum)} exceeds your limit.</p>:<>
               <div className="bid-input">
@@ -97,7 +100,7 @@ export function Auction({lot,room,refresh,blocked}:{blocked:boolean;lot:AuctionS
             </>}
             <button className="pass" disabled={blocked||busy} onClick={()=>act('pass')}>Pass for this lot</button>
           </>}
-        {error&&<p role="alert">{error}</p>}
+        {error&&!mine.leading&&!mine.passed&&<p role="alert">{error}</p>}
         <p className="market-note">Bids are public and binding. The winner pays their offer. Passing is final. Your limit protects £75, committed purchases, debts and cash for missing contract goods.</p>
       </div>
       <div>

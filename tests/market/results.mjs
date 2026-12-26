@@ -1,6 +1,6 @@
 // Run with node --experimental-strip-types tests/market/results.mjs
 import assert from 'node:assert/strict'
-import {liveMargin,podium,performanceOf,recent,remember} from '../../src/finish.ts'
+import {settlement,liveMargin,podium,performanceOf,recent,remember} from '../../src/finish.ts'
 
 const match={phase:'results',abandoned:false,players:[
   {name:'A',score:1500},{name:'B',score:2200},{name:'C',score:2200},{name:'D',score:2000}
@@ -49,3 +49,12 @@ assert.equal(liveMargin(standings(2000)),null)
 assert.equal(liveMargin({...standings(2000,2300),phase:'results'}),null)
 assert.equal(liveMargin({...standings(2000,2300),abandoned:true}),null)
 console.log('Live margins, ties, next positions and ended games passed.')
+
+const ledger={cash:1100,business:{value:425,debt:45},guild:{bonus:0},crownDebt:10,stock:[1,0,3]}
+assert.deepEqual(settlement(ledger,1620,null),{stock:150,adjustment:0})
+assert.deepEqual(settlement({...ledger,stock:[0,0,0]},1470,null),{stock:0,adjustment:0})
+assert.deepEqual(settlement({...ledger,guild:{bonus:80},business:{value:0,debt:0},crownDebt:0},1330,null),{stock:150,adjustment:0})
+const debt={...ledger,business:{value:0,debt:1200}}
+assert.deepEqual(settlement(debt,0,null),{stock:null,adjustment:0})
+assert.deepEqual(settlement(debt,0,90),{stock:90,adjustment:20})
+console.log('Private settlement totals, delayed receipts and zero floor passed.')

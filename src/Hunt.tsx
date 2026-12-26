@@ -60,9 +60,9 @@ function Terrain(){
 export function Hunt({h,room,refresh,blocked}:{blocked:boolean;h:Progress;room:string;refresh:()=>void}){
   const [pick,setPick]=useState<number|null>(null)
   const [busy,setBusy]=useState(false)
-  const [error,setError]=useState('')
+  const [error,setError]=useState<{turn:number;message:string}|null>(null)
   const [leave,setLeave]=useState(false)
-  const [now,setNow]=useState(Date.now)
+  const [now,setNow]=useState(()=>performance.now())
   const box=useRef<HTMLElement>(null)
   const seconds=Math.max(0,Math.ceil((h.endsAt-now)/1000))
   const playing=h.status==='playing'
@@ -70,18 +70,18 @@ export function Hunt({h,room,refresh,blocked}:{blocked:boolean;h:Progress;room:s
   const frozen=blocked||busy||!seconds||!playing
   useEffect(()=>{
     box.current?.scrollIntoView({block:'start'})
-    const id=window.setInterval(()=>setNow(Date.now()),250)
+    const id=window.setInterval(()=>setNow(performance.now()),250)
     return ()=>clearInterval(id)
   },[])
-  useEffect(()=>{setPick(null);setLeave(false);setError('')},[h.turn])
+  useEffect(()=>{setPick(null);setLeave(false);setError(null)},[h.turn])
   async function act(action:'answer'|'search'|'leave'){
-    if(frozen||(!pick&&action!=='leave'))return
-    setBusy(true);setError('')
+    if(frozen||performance.now()>=h.endsAt||(!pick&&action!=='leave'))return
+    setBusy(true);setError(null)
     try{
-      const {error}=await supabase!.rpc('valoria_hunt',{p_room:room,p_turn:h.turn,p_action:action,p_choice:action==='leave'?null:pick})
-      if(error)setError(error.message)
+      const {error,status}=await supabase!.rpc('valoria_hunt',{p_room:room,p_turn:h.turn,p_action:action,p_choice:action==='leave'?null:pick})
+      if(error)setError({turn:h.turn,message:status===0?'Reply interrupted. Check your progress before trying again.':error.message})
       setPick(null)
-    }catch{setError('Connection interrupted. Check your progress before trying again.')}
+    }catch{setError({turn:h.turn,message:'Connection interrupted. Check your progress before trying again.'})}
     finally{setBusy(false);refresh()}
   }
   return <section ref={box} className="hunt parchment" aria-label="Treasure Hunt">
@@ -132,7 +132,7 @@ export function Hunt({h,room,refresh,blocked}:{blocked:boolean;h:Progress;room:s
         <p className="hunt-key">The river runs west to east. The king’s road runs north to south. Each site bears a sun or moon.</p>
       </section>
     </div>
-    {error&&<p role="alert">{error}</p>}
+    {error?.turn===h.turn&&<p role="alert">{error.message}</p>}
     <p className="hunt-rules">Solve three puzzles privately, then search up to three sites. Three wrong answers on one puzzle put you in practice mode. Among finders, fewest puzzle mistakes wins, then fewest wrong searches. Ties split the prize. Speed doesn’t count.</p>
     {playing&&seconds>0&&(leave?<div className="hunt-leave">
       <span>Leave this hunt and give up the prize?</span>

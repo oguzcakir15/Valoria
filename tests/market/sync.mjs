@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {queueReads} from '../../src/sync.ts'
+import {eventClock,queueReads} from '../../src/sync.ts'
 
 let available=true,calls=0,active=0
 const releases=[]
@@ -38,3 +38,9 @@ await assert.rejects(reconnect(),/offline/)
 await reconnect()
 assert.equal(calls,4)
 console.log('Read coalescing, background suspension, resume and error recovery passed.')
+
+assert.deepEqual(eventClock(30000,0,100,false),{endsAt:30050,pause:1300})
+assert.deepEqual(eventClock(180000,200,500,true),{endsAt:180350,pause:3000})
+assert.deepEqual(eventClock(150,200,600,true),{endsAt:600,pause:150})
+assert.deepEqual(eventClock(900,200,800,false),{endsAt:1400,pause:650})
+console.log('Auction and hunt deadlines, near-expiry refreshes and late snapshots passed.')

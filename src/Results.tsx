@@ -4,46 +4,78 @@ import type {Sheet} from './Market'
 import type {Room} from './types'
 import {accounts} from './Ledger'
 import {Change,money} from './marketInfo'
-import {performanceOf,podium,remember,type RecordEntry} from './finish'
+import {performanceOf,podium,remember,settlement,type RecordEntry} from './finish'
 import {supabase} from './client'
 import './results.css'
 
 type Invitation={target:string|null;days:number|null;phase:Room['phase']|null;count:number;seated:boolean;liquidation:number|null}
 type Enter=(id:string)=>Promise<void>
-type Props={s:Sheet;room:Room;guest:string;enter:Enter;home:()=>void}
+type Props={blocked:boolean;s:Sheet;room:Room;guest:string;enter:Enter;home:()=>void}
 
-function Rematch({room,enter,home,offer,update}:{room:Room;enter:Enter;home:()=>void;offer:Invitation|null;update:(info:Invitation)=>void}){
+function Rematch({room,enter,home,offer,update,blocked}:{blocked:boolean;room:Room;enter:Enter;home:()=>void;offer:Invitation|null;update:(info:Invitation)=>void}){
   const [days,setDays]=useState<number>(room.game_days)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const pending=useRef(false)
   const current=useRef(0)
   const alive=useRef(false)
+  const viewing=useRef(false)
+  const [uncertain,setUncertain]=useState(false)
 
-  async function request(action:'preview'|'open'|'join'){
-    if(pending.current)return
+  async function request(action:'preview'|'open'|'join'|'reopen'){
+    const preview=action==='preview'
+    if(blocked||pending.current||(preview?viewing.current:uncertain))return
+    const target=offer?.target
+    if((action==='join'||action==='reopen')&&!target)return
     const sequence=++current.current
-    if(action!=='preview'){pending.current=true;setBusy(true)}
+    if(preview)viewing.current=true
+    else{viewing.current=false;pending.current=true;setBusy(true)}
+    const valid=()=>alive.current&&current.current===sequence
+    let checkSeat=false
     try{
-      const {data,error}=await supabase!.rpc('valoria_rematch',{
-        p_room:room.id,p_days:action==='open'?days:null,p_join:action==='join'?offer?.target:null
+      const {data,error,status}=await supabase!.rpc('valoria_rematch',{
+        p_room:room.id,p_days:action==='open'?days:null,p_join:action==='join'?target:null
       })
-      if(!alive.current||current.current!==sequence)return
-      if(error)throw error
+      if(!valid())return
+      if(error){
+        checkSeat=!preview&&(status===0||status>=500)
+        setError(checkSeat?'Checking whether your seat was saved…':error.message)
+        return
+      }
       const info=data as Invitation
       update(info)
       setError('')
-      if(action!=='preview'&&info.target&&info.seated)await enter(info.target)
+      setUncertain(false)
+      if(preview)return
+      if(action==='reopen'&&(info.target!==target||!info.seated)){
+        setError('Your seat changed. Check the current invitation.')
+        return
+      }
+      if(info.target&&info.seated)await enter(info.target)
       else if(action==='open')setError('Someone opened a rematch first. Check the length before joining.')
-    }catch(e){
-      if(alive.current&&current.current===sequence)setError((e as Error).message||'Unable to reach the inn. Please retry.')
+    }catch{
+      if(valid()){
+        checkSeat=!preview
+        setError(preview?'Unable to check the lobby. Please retry.':'Checking whether your seat was saved…')
+      }
     }finally{
-      if(action!=='preview'){pending.current=false;if(alive.current)setBusy(false)}
+      if(preview){if(valid())viewing.current=false}
+      else{
+        pending.current=false
+        if(valid()){
+          setBusy(false)
+          if(checkSeat){
+            // Only read back the seat. Never repeat a host or join request.
+            setUncertain(true)
+            void request('preview')
+          }
+        }
+      }
     }
   }
   useEffect(()=>{
     alive.current=true
-    const check=()=>{if(!document.hidden)void request('preview')}
+    const check=()=>{if(!document.hidden&&navigator.onLine)void request('preview')}
     check()
     const timer=window.setInterval(check,12000)
     window.addEventListener('focus',check)
@@ -54,8 +86,9 @@ function Rematch({room,enter,home,offer,update}:{room:Room;enter:Enter;home:()=>
       window.removeEventListener('focus',check)
       document.removeEventListener('visibilitychange',check)
     }
-  },[room.id])
+  },[room.id,blocked])
 
+  const disabled=busy||blocked||uncertain
   const available=offer?.phase==='lobby'&&offer.count<4
   return <section className="replay">
     <div className="replay-title"><RotateCcw size={18}/><b>Rematch</b>
@@ -63,20 +96,20 @@ function Rematch({room,enter,home,offer,update}:{room:Room;enter:Enter;home:()=>
     {!offer&&!error&&<p role="status">Checking for a new lobby…</p>}
     {offer&&(offer.target?<div className="replay-choice">
       <b>{offer.days} days · {offer.phase==='lobby'?offer.count+' / 4 joined':offer.phase==='results'?'Finished':'Under way'}</b>
-      {offer.seated||available?<button disabled={busy} className="primary-action" onClick={()=>void request('join')}>
+      {offer.seated||available?<button disabled={disabled} className="primary-action" onClick={()=>void request(offer.seated?'reopen':'join')}>
         {busy?'Opening…':offer.seated?'Reopen rematch':'Join rematch'}<ChevronRight size={16}/></button>:
         <span>{offer.phase==='lobby'?'Lobby full':'Lobby closed'}</span>}
     </div>:<>
       <div className="replay-choice">
-        <select aria-label="Rematch length" disabled={busy} value={days} onChange={e=>setDays(Number(e.target.value))}>
+        <select aria-label="Rematch length" disabled={disabled} value={days} onChange={e=>setDays(Number(e.target.value))}>
           {[10,15,30].map(d=><option value={d} key={d}>{d} days</option>)}
         </select>
-        <button className="primary-action" disabled={busy} onClick={()=>void request('open')}>
+        <button className="primary-action" disabled={disabled} onClick={()=>void request('open')}>
           {busy?'Opening…':'Host rematch'}<ChevronRight size={16}/></button>
       </div>
       <p>Open a fresh lobby with £2,000 each. Other players can join here. Wait for them before starting.</p>
     </>)}
-    {error&&<p role="alert">{error} <button disabled={busy} onClick={()=>void request('preview')}>Refresh</button></p>}
+    {error&&<p role="alert">{error} <button disabled={busy||blocked} onClick={()=>void request('preview')}>Refresh</button></p>}
   </section>
 }
 
@@ -115,10 +148,9 @@ function Stat({label,value}:{label:string;value:string}){
 
 const deduction=(n:number)=>(n>0?'−':'')+money(n)
 
-function Breakdown({s,score,stock}:{s:Sheet;score:number;stock:number|null}){
+function Breakdown({s,score,stock:receipt}:{s:Sheet;score:number;stock:number|null}){
   const v=performanceOf(s)
-  const debt=s.business.debt+s.crownDebt
-  const adjustment=stock==null?0:score-s.cash-stock-s.business.value+debt-(s.guild?.bonus??0)
+  const {stock,adjustment}=settlement(s,score,receipt)
   return <div className="finish-grid">
     <section><h3>Your final wealth</h3>
       <Stat label="Cash" value={money(s.cash)}/>
@@ -157,7 +189,7 @@ function Breakdown({s,score,stock}:{s:Sheet;score:number;stock:number|null}){
   </div>
 }
 
-export function Results({s,room,guest,enter,home}:Props){
+export function Results({s,room,guest,enter,home,blocked}:Props){
   const [offer,setOffer]=useState<Invitation|null>(null)
   const [records,setRecords]=useState<RecordEntry[]>([])
   const players=podium(s),me=players.find(p=>p.mine)
@@ -189,7 +221,7 @@ export function Results({s,room,guest,enter,home}:Props){
         <Change value={p.score-2000}/><strong>{money(p.score)}</strong>
       </li>)}
     </ol>}
-    <Rematch room={room} home={home} enter={enter} offer={offer} update={setOffer}/>
+    <Rematch blocked={blocked} room={room} home={home} enter={enter} offer={offer} update={setOffer}/>
     {me&&<>
       {sameLength.length>0&&<div className="honours"><Award size={20}/>
         <span>{room.game_days}-day record · Best {money(Math.max(...sameLength.map(r=>r.score)))} · Solo wins {sameLength.filter(r=>r.rank===1&&!r.shared).length} · Shared wins {sameLength.filter(r=>r.rank===1&&r.shared).length}

@@ -14,3 +14,11 @@ export function queueReads(read:()=>Promise<void>,canRead:()=>boolean){
     }finally{running=false}
   }
 }
+
+// The device wall clock can jump. Time both the request and the countdown
+// with performance.now(). The server makes the final decision on late actions.
+export function eventClock(remaining:number,start:number,received:number,hunt:boolean){
+  const latency=Math.min(1000,Math.max(0,received-start)/2)
+  const left=Math.max(0,remaining-latency)
+  return {endsAt:received+left,pause:Math.max(150,Math.min(hunt?3000:1300,left+50))}
+}

@@ -1,4 +1,4 @@
-import {queueReads} from './sync'
+import {eventClock,queueReads} from './sync'
 import {Results} from './Results'
 import {FirstTurn} from './Welcome'
 import {breakEvenSale,limitComparison,fee,maxUnits,minimumQuote} from './trading'
@@ -98,7 +98,7 @@ export default function Market({online,room,userId,home,practice,closeGuide,ente
       let pause=3000
       const turn=submitted.current
       try{
-        const start=Date.now()
+        const start=performance.now()
         const {data,error}=await supabase!.rpc('valoria_market',{p_room:room.id})
         if(!visible()||turn!==submitted.current)return
         if(error){
@@ -107,9 +107,9 @@ export default function Market({online,room,userId,home,practice,closeGuide,ente
         }
         if(data.auction||data.hunt){
           const event=data.auction??data.hunt
-          const received=Date.now()
-          event.endsAt=received+event.remaining-Math.min(1000,(received-start)/2)
-          pause=Math.max(150,Math.min(data.hunt?3000:1300,event.remaining+50))
+          const clock=eventClock(event.remaining,start,performance.now(),!!data.hunt)
+          event.endsAt=clock.endsAt
+          pause=clock.pause
         }else if(!data.history||!data.business||!data.news||!data.intel||!data.auctions||!data.contracts){
           setError('Updating market records…');return
         }else{
@@ -341,7 +341,7 @@ function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,che
           locked={s.ready||busy} save={v=>{save(draft,planned,queued,v);setQuoteEdited(false)}} review={()=>setPanel('Exchange')} trade={openQuote}/>:
         panel==='History'?<History s={s} initial={good-1}/>:panel==='Report'?<Report s={s}/>:
         panel==='Standings'?<Standings s={s} days={room.game_days}/>:<>
-      {done?<Results s={s} room={room} guest={userId} enter={enter} home={home}/>:
+      {done?<Results s={s} blocked={blocked} room={room} guest={userId} enter={enter} home={home}/>:
       <div className="exchange-grid">
         <div>
           <div className="quotes"><span>Commodity</span><span>Quote</span><span>Change</span><span>Owned</span></div>

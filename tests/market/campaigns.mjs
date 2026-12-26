@@ -1,4 +1,5 @@
-import {replayChecks} from './multiplayer.mjs'
+import {settlement} from '../../src/finish.ts'
+import {checkRematch,replayChecks} from './multiplayer.mjs'
 // Run with Node 22.6+ and --experimental-strip-types. No production credentials.
 import {compareEconomies} from './economy.mjs'
 import {lineups,policies,pairWorlds,contractPrice,auditContracts,compare} from './competition.mjs'
@@ -264,7 +265,15 @@ async function campaign(days,index,round,policy,timing,percent=100){
     const independent=!b.holdings.length&&!s.contracts.some(t=>t.mine)
     const bonus=independent?Math.max(0,Math.min(20*days,netSales,trades+value-lots)):0
     assert.deepEqual(s.guild,{cap:20*days,bonus})
-    assert.equal(score,Math.max(0,s.cash+value+b.value-b.debt-s.crownDebt+bonus))
+    const raw=s.cash+value+b.value-b.debt-s.crownDebt+bonus
+    assert.equal(score,Math.max(0,raw))
+    if(replay){
+      const receipt=await q('select valoria_rematch($1,null,null) v',[id])
+      assert.equal(receipt.liquidation,value)
+      const fallback=settlement(s,score,null)
+      if(score>0||!stock.some(Boolean))assert.equal(fallback.stock,value)
+      assert.deepEqual(settlement(s,score,receipt.liquidation),{stock:value,adjustment:score-raw})
+    }
     scores.push({style,score,bonus,win:score===top?1/winners:0,requested:sum(s.orders.map(o=>o.qty)),filled:sum(s.orders.map(o=>o.filled))})
   }
   if(timing)for(const [i,s] of sheets.entries()){
@@ -285,7 +294,10 @@ async function campaign(days,index,round,policy,timing,percent=100){
     result.policy=policy
     result.tenders=auditContracts(final,sheets,days)
   }
-  if(replay)result.replays=replay.counts
+  if(replay){
+    await checkRematch(q,id,seat,final)
+    result.replays=replay.counts
+  }
   await db.exec('rollback')
   return result
 }
