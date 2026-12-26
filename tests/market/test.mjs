@@ -14,7 +14,7 @@ create function realtime.topic() returns text language sql as $$ select 'test' $
 create publication supabase_realtime;`)
 for(let u of users) await q('insert into auth.users values ($1)',[u])
 const dir=new URL('../../supabase/migrations/',import.meta.url)
-const [a,b,c,businesses,news,gazette,intel,auctions,contracts]=fs.readdirSync(dir).filter(n=>n.endsWith('.sql')).sort().map(n=>fs.readFileSync(new URL(n,dir),'utf8'))
+const [a,b,c,businesses,news,gazette,intel,auctions,contracts,hunt]=fs.readdirSync(dir).filter(n=>n.endsWith('.sql')).sort().map(n=>fs.readFileSync(new URL(n,dir),'utf8'))
 await db.exec(a)
 await as(0)
 const create=()=>q("select public.valoria_create_room('Aaa',10) v")
@@ -569,6 +569,138 @@ for(const days of [10,15,30]){
     assert.equal(state.players.find(p=>p.mine).score,Math.max(0,state.business.value-80))
   }
   console.log(days+' days: sealed quotes, cash cover, ties, delivery, stock protection, debt and scoring OK')
+}
+
+await db.exec('reset role')
+await db.exec(hunt)
+await db.exec('set role authenticated')
+await assert.rejects(q('select * from valoria_private.hunts'))
+await assert.rejects(q('select * from valoria_private.hunters'))
+for(const [days,count,mode] of [[10,4,'rank'],[15,3,'split'],[30,4,'split'],[10,2,'expire'],[10,2,'practice']]){
+  const when={10:5,15:8,30:15}[days],pot=days===30?120:60
+  const ids=[]
+  await db.exec('reset role')
+  for(let i=0;i<count;i++)ids.push(await q('insert into auth.users values(gen_random_uuid()) returning id v'))
+  await db.exec('set role authenticated')
+  const seat=i=>q("select set_config('app.uid',$1,false)",[ids[i]])
+  await seat(0)
+  const rid=await q("select valoria_create_room('Hunter0',$1) v",[days])
+  const pin=await code(rid)
+  for(let i=1;i<count;i++){await seat(i);await join(pin,'Hunter'+i)}
+  await seat(0);await q('select valoria_start_room($1)',[rid])
+  const view=()=>q('select valoria_market($1) v',[rid])
+  const submit=d=>q("select valoria_lock_day($1,$2,'[]',null,null,null)",[rid,d])
+  const move=(turn,act,n=null)=>q('select valoria_hunt($1,$2,$3,$4)',[rid,turn,act,n])
+  const admin=async sql=>{
+    await db.exec('reset role')
+    try{return await q(sql,[rid])}finally{await db.exec('set role authenticated')}
+  }
+  const awards=Array(count).fill(0)
+  for(let d=1;d<=days;d++){
+    for(let i=0;i<count-1;i++){await seat(i);await submit(d)}
+    await seat(count-1)
+    if(d===when&&mode==='rank'){
+      await db.exec('begin')
+      for(let i=0;i<=150;i++){
+        await db.exec('savepoint draw')
+        await q('select setseed($1)',[i/150])
+        await submit(d)
+        if((await view()).auction)break
+        await db.exec('rollback to draw; release draw')
+      }
+      await db.exec('commit')
+      assert.ok((await view()).auction)
+      assert.equal(await admin('select count(*)::int v from valoria_private.hunts where room=$1'),0)
+    }else await submit(d)
+    if((await view()).auction){
+      for(let i=0;i<count;i++){
+        await seat(i)
+        await q("select valoria_auction($1,$2,'pass',null)",[rid,d])
+      }
+    }
+    if(d!==when){assert.equal((await view()).hunt,undefined); continue}
+    const initial=await view()
+    assert.deepEqual(Object.keys(initial).sort(),['day','hunt','phase','revision'])
+    assert.equal(initial.hunt.prize,pot)
+    assert.equal(initial.hunt.site,undefined)
+    assert.equal(initial.hunt.puzzle.answer,undefined)
+    assert.deepEqual(initial.hunt.clues,[])
+    await as(5);await assert.rejects(move(0,'leave'),/member/)
+    await seat(0)
+    await assert.rejects(submit(d+1),/hunt/)
+    await assert.rejects(q('select valoria_presence($1,true,$2)',[rid,d+1]),/hunt/)
+    await assert.rejects(q('select valoria_investigate($1,$2,2)',[rid,d+1]),/hunt/)
+    for(const bad of [null,0,7])await assert.rejects(move(0,'answer',bad),/Invalid/)
+    await assert.rejects(move(0,'search',1),/Invalid/)
+    const solutions=await admin('select puzzles v from valoria_private.hunts where room=$1')
+    for(let i=0;i<count;i++){
+      await seat(i)
+      let turn=0
+      assert.deepEqual((await view()).hunt.puzzle,initial.hunt.puzzle)
+      if(mode==='expire'){
+        if(i===0)await move(0,'leave')
+        else{
+          await admin("update valoria_private.hunts set deadline=clock_timestamp()-interval '1 second' where room=$1")
+          await view()
+        }
+        continue
+      }
+      for(const [j,p] of solutions.entries()){
+        const start=(await view()).hunt
+        assert.equal(start.stage,j+1)
+        assert.equal(start.clues.length,j)
+        assert.equal(start.puzzle.prompt,p.prompt)
+        assert.equal(new Set(p.options).size,6)
+        if(j===0&&((mode==='rank'&&i===0)||(mode==='practice'&&i===0))){
+          const wrong=[1,2,3,4,5,6].filter(n=>n!==p.answer)
+          await move(turn++,'answer',wrong[0])
+          await assert.rejects(move(0,'answer',p.answer),/changed/)
+          await assert.rejects(move(turn,'answer',wrong[0]),/Already/)
+          assert.deepEqual((await view()).hunt.wrong,[wrong[0]])
+          if(mode==='practice'){
+            await move(turn++,'answer',wrong[1])
+            await move(turn++,'answer',wrong[2])
+            assert.equal((await view()).hunt.eligible,false)
+            continue
+          }
+        }
+        await move(turn++,'answer',p.answer)
+      }
+      const map=(await view()).hunt
+      assert.equal(map.puzzle,null)
+      assert.equal(map.clues.length,3)
+      const site=1+(map.clues[0].includes('south')?4:0)+(map.clues[1].includes('east')?2:0)+(map.clues[2].includes('moon')?1:0)
+      const wrong=[1,2,3,4,5,6,7,8].filter(n=>n!==site)
+      await assert.rejects(move(turn,'search',9),/Invalid/)
+      if(mode==='rank'&&i>0||mode==='practice'&&i===1){
+        await move(turn++,'search',wrong[0])
+        await assert.rejects(move(turn,'search',wrong[0]),/Already/)
+        assert.deepEqual((await view()).hunt.searches,[wrong[0]])
+        if(i===2||mode==='practice')await move(turn++,'search',wrong[1])
+      }
+      await move(turn++,'search',mode==='practice'&&i===1?wrong[2]:site)
+      await assert.rejects(move(turn,'search',site),/changed|ended/)
+      if(i<count-1)assert.equal((await view()).hunt.status,'found')
+    }
+    if(mode==='rank'){awards[1]=30;awards[3]=30}
+    if(mode==='split')awards.fill(pot/count)
+    for(let i=0;i<count;i++){
+      await seat(i)
+      const state=await view()
+      assert.equal(state.day,when+1)
+      assert.equal(state.treasure.award,awards[i])
+      assert.equal(state.cash,2000+awards[i])
+      assert.equal(state.treasure.winners.length,awards.filter(Boolean).length)
+      assert.equal((await view()).cash,state.cash)
+      if(mode==='practice')assert.equal(state.treasure.status,i?'missed':'found')
+      if(mode==='expire')assert.equal(state.treasure.status,i?'expired':'left')
+    }
+  }
+  const final=await view()
+  assert.equal(final.phase,'results')
+  assert.equal(final.history.length,days)
+  for(const p of final.players)assert.equal(p.score,2000+awards[Number(p.name.slice(-1))])
+  console.log(days+' days: treasure hunt '+mode+' with '+count+' players, private clues and final scores OK')
 }
 }catch(e){console.error(e.stack,e.where,e.hint,e.position);process.exitCode=1}
 await db.close()

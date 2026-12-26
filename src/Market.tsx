@@ -1,3 +1,4 @@
+import {Hunt,HuntResult,type HuntSheet,type Treasure} from './Hunt'
 import {Contracts,ContractNotice,activeContract,deposit,needs,type Tender} from './Contracts'
 import {Auction,AuctionResult,type AuctionSheet,type Receipt} from './Auction'
 import {campaignNote,type Intel} from './Intelligence'
@@ -16,6 +17,7 @@ type Side='buy'|'sell'
 type Order={good:number;side:Side;qty:number;price_limit:number}
 type Trade=Order & {day:number;filled:number|null;price:number|null;fee:number|null}
 export type Sheet={
+  treasure:Treasure|null
   contracts:Tender[];crownDebt:number
   auctions:Receipt[]
   intel:Intel
@@ -35,7 +37,7 @@ const reserve=(o:Order)=>{
 const total=(list:Order[])=>list.reduce((n,o)=>n+reserve(o),0)
 
 export default function Market({room,userId,home}:{room:Room;userId:string;home:()=>void}){
-  const [sheet,setSheet]=useState<Sheet|AuctionSheet|null>(null)
+  const [sheet,setSheet]=useState<Sheet|AuctionSheet|HuntSheet|null>(null)
   const [error,setError]=useState('')
   const [refresh,setRefresh]=useState(0)
   const [offline,setOffline]=useState(false)
@@ -59,14 +61,15 @@ export default function Market({room,userId,home}:{room:Room;userId:string;home:
     return()=>{live=false;clearInterval(interval);document.removeEventListener('visibilitychange',pulse)}
   },[room.id,room.phase])
   const bidding=sheet!=null&&'auction' in sheet
-  const waiting=sheet!=null&&!('auction' in sheet)&&sheet.ready
+  const hunting=sheet!=null&&'hunt' in sheet
+  const waiting=sheet!=null&&'ready' in sheet&&sheet.ready
   useEffect(()=>{
     let live=true,loading=false,timer=0
     async function load(){
       if(!live||loading)return
       window.clearTimeout(timer)
       loading=true
-      let pause=bidding?1300:waiting?3000:0
+      let pause=bidding?1300:hunting||waiting?3000:0
       try{
         const start=Date.now()
         const {data,error}=await supabase!.rpc('valoria_market',{p_room:room.id})
@@ -75,10 +78,11 @@ export default function Market({room,userId,home}:{room:Room;userId:string;home:
           setError(error.code==='PGRST202'?'The market is awaiting its database update. Room chat is available.':error.message)
           return
         }
-        if(data.auction){
+        if(data.auction||data.hunt){
+          const event=data.auction??data.hunt
           const received=Date.now()
-          data.auction.endsAt=received+data.auction.remaining-Math.min(1000,(received-start)/2)
-          pause=Math.max(150,Math.min(1300,data.auction.remaining+50))
+          event.endsAt=received+event.remaining-Math.min(1000,(received-start)/2)
+          pause=Math.max(150,Math.min(data.hunt?3000:1300,event.remaining+50))
         }else if(!data.history||!data.business||!data.news||!data.intel||!data.auctions||!data.contracts){
           setError('Updating market records…');return
         }
@@ -95,12 +99,13 @@ export default function Market({room,userId,home}:{room:Room;userId:string;home:
     window.addEventListener('focus',wake)
     document.addEventListener('visibilitychange',wake)
     return ()=>{live=false;window.clearTimeout(timer);window.removeEventListener('focus',wake);document.removeEventListener('visibilitychange',wake)}
-  },[room,refresh,bidding,waiting])
+  },[room,refresh,bidding,hunting,waiting])
   return <div className="market-scroll">
     {offline&&<p role="alert">Connection interrupted. Trying to reconnect…</p>}
     {error&&<p role="alert">{error} <button onClick={()=>setRefresh(n=>n+1)}>Retry</button></p>}
     {!sheet&&!error&&<p>Opening the exchange…</p>}
-    {sheet&&('auction' in sheet?<Auction key={'lot-'+sheet.day} lot={sheet.auction} room={room.id}
+    {sheet&&('hunt' in sheet?<Hunt h={sheet.hunt} room={room.id} refresh={()=>setRefresh(n=>n+1)}/>:
+      'auction' in sheet?<Auction key={'lot-'+sheet.day} lot={sheet.auction} room={room.id}
       refresh={()=>setRefresh(n=>n+1)}/>:<Exchange key={sheet.day+'-'+sheet.phase} s={sheet} room={room} userId={userId}
       refresh={()=>setRefresh(n=>n+1)} home={home}/>)}
   </div>
@@ -214,8 +219,11 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
           <button key={tab} aria-pressed={panel===tab} onClick={()=>{setConfirm(false);setPanel(tab)}}>
             {tab==='Exchange'&&done?'Results':tab}</button>)}
       </nav>
+      {panel==='Exchange'&&s.treasure&&s.treasure.day===s.day-1&&<HuntResult t={s.treasure}/>}
       {panel==='Exchange'&&!done&&<ContractNotice s={s} open={()=>{setConfirm(false);setPanel('Contracts')}}/>}
       {panel==='Exchange'&&sale&&!done&&<AuctionResult lot={sale}/>}
+      {panel==='Exchange'&&!done&&s.day===({10:5,15:8,30:15})[room.game_days]&&
+        <p className="bulletin">Treasure Hunt tonight · Stay online after the close and any auction. You’ll have three minutes to solve the clues.</p>}
       {panel==='Exchange'&&latest?.event&&<p className="bulletin">{headline(latest)}</p>}
       {panel==='Exchange'&&campaign?.outcome&&campaign.day===s.day-1&&<p className="bulletin">{campaignNote(campaign)}</p>}
       {panel==='News'?<News s={s} open={openQuote} desk={{days:room.game_days,available,target,busy,error,

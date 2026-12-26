@@ -1,0 +1,55 @@
+.hunt{container-type:inline-size;padding:clamp(12px,2vw,24px);font-variant-numeric:tabular-nums;line-height:1.32}
+.hunt-title,.hunt-title h1,.hunt-title strong,.hunter,.hunt-clues div,.hunt-leave,.hunt-result{display:flex;align-items:center;gap:9px}
+.hunt-title{justify-content:space-between}
+.hunt-title h1{font-size:clamp(20px,5cqi,28px);margin:2px 0}
+.hunt-title strong{font-size:20px;color:#234d40}
+.hunt-title .short,.hunt-warn{color:#8b291d}
+.hunter{background:linear-gradient(115deg,#14293b,#305360);border:3px double #c09a52;padding:8px 12px;color:#ffedc0;margin:10px 0 14px;overflow-wrap:anywhere}
+.hunter span:last-child{margin-left:auto;white-space:nowrap;font-size:14px}
+.crest{border:1px solid #f6d18a;background:#77432f;min-width:26px;text-align:center;line-height:26px;border-radius:45% 45% 65% 65%;text-transform:uppercase}
+.hunt-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.23fr);gap:18px}
+.hunt h2{font-size:20px;margin:4px 0}
+.hunt p{margin:8px 0}
+.hunt-step,.hunt-key,.hunt-rules{font-size:14px;color:#57432c}
+.hunt-step{font-weight:bold}
+.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.answers button,.hunt-leave button{padding:8px 4px;background:#fff7e178;border:1px solid #9b7946;color:inherit;min-height:42px;border-radius:3px}
+.answers button[aria-pressed=true],.hunt-submit{color:#fff2ce;background:#213e4e}
+.answers button:disabled:not([aria-pressed=true]){text-decoration:line-through}
+.hunt-submit{width:100%;font-weight:bold;min-height:44px;padding:10px;border:1px solid #c39953;margin-top:9px}
+.hunt-clues{margin-top:12px;border-top:1px solid #95764166}
+.hunt-clues div{padding:5px 0;font-size:15px;border-bottom:1px solid #95764166}
+.hunt-clues svg{flex-shrink:0;color:#684c26}
+.hunt-map{width:100%;min-width:0;display:grid;position:relative;isolation:isolate;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:1fr 1fr;aspect-ratio:1.38;min-height:245px;background:radial-gradient(ellipse,#f5dd9c,#dfc180 74%,#ad8149);border:4px double #715534;box-shadow:inset 0 0 20px #89521d70;row-gap:38px;padding:18px 0}
+.terrain{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.hunt-map>span{position:absolute;font-size:11px;letter-spacing:1px;font-weight:bold;text-transform:uppercase;background:#564129;color:#fff1c6;padding:1px 5px;line-height:15px}
+.map-n,.map-s{left:50%;transform:translateX(-50%)}
+.map-n{top:0}.map-s{bottom:0}
+.map-w,.map-e{top:50%;transform:translateY(-50%)}
+.map-w{left:0}.map-e{right:0}
+.hunt-map button{background:none;padding:0;display:grid;justify-items:center;align-content:center;border:none;color:#203039;gap:3px;min-width:0}
+.hunt-map button:disabled{opacity:1;cursor:default;filter:none}
+.hunt-map button span{position:relative;background:#ffe7ac;box-shadow:0 2px 4px #67462061;display:grid;place-items:center;width:43px;height:43px;border:3px double #765434;border-radius:50%}
+.hunt-map button b{background:#ffedbc;border:1px solid #715534;color:#322811;padding:1px 4px;font-size:14px}
+.hunt-map button span svg+svg{position:absolute;right:-10px;top:-5px;background:#203549;color:#fbd476;border-radius:50%;width:21px;height:21px;padding:2px}
+.hunt-map button[aria-pressed=true] span,.hunt-map button[aria-pressed=true] b{background:#1f4a4b;color:#ffedbc;outline:2px solid #fff1b9}
+.hunt-map button.tried b{text-decoration:line-through}
+.hunt-map button.tried span{opacity:.45}
+.hunt-rules{padding-top:10px;border-top:1px solid #81613680}
+.hunt-pass{color:#5d3c25;background:none;border:none;padding:10px 0;text-decoration:underline}
+.hunt-leave{flex-wrap:wrap}
+.hunt-leave button{padding-inline:10px}
+.hunt-result{background:#fff3ca88;border-left:3px solid #346353;padding:10px;margin:10px 0;flex-wrap:wrap;overflow-wrap:anywhere}
+.hunt-result>strong{margin-left:auto;color:#285844}
+@container(max-width:610px){
+ .hunt-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+ .hunt-map{max-width:430px;margin:auto}
+ .hunter{padding:6px;margin:6px 0 10px}
+ .hunt-clues div{padding:3px 0}
+}
+@container(max-width:315px){
+ .hunt-title h1 svg,.hunt-title strong svg{display:none}
+ .hunt-map button b{font-size:12px}
+ .hunt-map button span{width:37px;height:37px}
+ .hunter{gap:6px}
+}

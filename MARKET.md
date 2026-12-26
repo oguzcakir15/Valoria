@@ -1,6 +1,6 @@
 # Valoria · Merchant Exchange
 
-Run `supabase/migrations/202612250001_market.sql` after Milestone 1, once in the Valoria project's SQL editor. It is transactional and can be reapplied. Do not rerun the original setup. Existing matches begin on trading day 1 with their members and messages intact. Apply `202612250002_ledger.sql`, `202612250003_businesses.sql`, `202612250004_news.sql`, `202612250005_gazette.sql`, `202612250006_intelligence.sql` `202612250007_auctions.sql` and `202612250008_contracts.sql` once each, in that order. Existing merchants start with no businesses. Refresh cached tabs. The ledger migration preserves the latest known close and records every future close, including days without trades.
+Run `supabase/migrations/202612250001_market.sql` after Milestone 1, once in the Valoria project's SQL editor. It is transactional and can be reapplied. Do not rerun the original setup. Existing matches begin on trading day 1 with their members and messages intact. Apply `202612250002_ledger.sql`, `202612250003_businesses.sql`, `202612250004_news.sql`, `202612250005_gazette.sql`, `202612250006_intelligence.sql`, `202612250007_auctions.sql`, `202612250008_contracts.sql` and `202612260001_treasure_hunt.sql` once each, in that order. Existing merchants start with no businesses. Refresh cached tabs. The ledger migration preserves the latest known close and records every future close, including days without trades.
 
 ## Invitations
 
@@ -78,11 +78,38 @@ Each new morning with at least three more trading days has a 42% chance of a ten
 - A short delivery consumes no stock. The Crown keeps the deposit and charges 8% of the agreed price. Deposit and fine round separately to £5. Fines cannot consume funds already committed to business purchases and rumour fees. Any shortfall comes from available morning cash after income, before maintenance. Remaining debt reduces the score, including on the last day.
 - **Report** records the award, delivery, deposit, default and subsequent collections. Realised profit uses the average cost of delivered units including fees and auction purchases. A default records the loss of the deposit and the full fine once.
 
+## Treasure Hunt
+
+| Match length | Hunt after day | Total cash prize |
+| --- | ---: | ---: |
+| 10 days | 5 | £60 |
+| 15 days | 8 | £60 |
+| 30 days | 15 | £120 |
+
+The Exchange shows a reminder on the hunt day. Finish any auction first. The room has three minutes to play, with no speed bonus. Regular settlement and business income post once. The next day remains hidden until everyone finishes, leaves or times out. The first market read or action after expiry settles an unattended room.
+
+1. Each merchant plays the same three puzzles independently. Each has three attempts. Incorrect answers are recorded privately. Missing all three on a single puzzle makes the remaining hunt practice only.
+2. Clues identify a riverbank, a side of the king’s road and a sun or moon seal. Choose one of eight map locations, then confirm. You can search up to three distinct sites. Reloading restores your progress and preserves the deadline.
+3. Among eligible finders, the fewest puzzle mistakes wins. Wrong searches break ties. Exact ties split the cash equally. With no eligible finders, nobody gets paid. Others see the winners and treasure location at the end, never your answer history.
+4. The result appears on the next morning’s Exchange and in the hunt day’s Report. Winnings count as cash and wealth, outside trading profit. The hunt itself changes no inventory, prices, contracts or business yields.
+
+### Provisional prize calibration
+
+In 90 simulated markets per duration using the v33 simulator, I checked how often giving one randomly chosen merchant the entire prize would move them from below the highest score to outright first. I tested every possible recipient, then averaged the proportions across matches. This holds trading fixed and does not model reinvestment, ties in the hunt or human skill.
+
+| Duration | £60 | £120 | £180 |
+| --- | ---: | ---: | ---: |
+| 10 days | 27.0% | 43.7% | 49.4% |
+| 15 days | 26.7% | 43.6% | 49.4% |
+| 30 days | 16.8% | 31.9% | 38.1% |
+
+For each duration, use v33 defaults with trial index i from 0 through 89, seed 65000+i, 2+i%3 adaptive expert seats, and style (floor(i/3)+seat)%6 using zero-based seats. The smaller pots limit how often the bonus alone changes the winner and split evenly between two, three or four merchants in £5 units. Revisit after multiplayer playtests.
+
 ## Design and scope
 
 Based on the v33 simulation. This prototype uses simplified persistent trends and fixed background depth. Persistent sector supply changes remain deferred. Price steps, volume/imbalance scoring, daily price guards, proportional fills and independent liquidation follow the simulator design. Ties use a fresh server seed. The 1,000-unit and £100,000 limit bounds protect arithmetic. The prototype needs fresh balance testing at all durations. No automated exit predictor.
 
-Later work includes historical liquidity and Treasure Hunt. The 80% auction floor remains provisional.
+Later work includes historical liquidity. The 80% auction floor remains provisional.
 
 ## Verification
 

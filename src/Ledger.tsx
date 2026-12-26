@@ -1,3 +1,4 @@
+import {HuntResult} from './Hunt'
 import {result} from './Contracts'
 import {AuctionResult} from './Auction'
 import {campaignNote,surveyNote} from './Intelligence'
@@ -97,6 +98,7 @@ export function accounts(s:Sheet,day:number){
       stock[purchase.good-1]+=purchase.quantity
     }
   }
+  if(s.treasure&&s.treasure.day<=day)cash+=s.treasure.award
   for(const r of s.intel.surveys)if(r.day<=day)cash-=15
   for(const c of s.intel.campaigns)if(c.day<=day&&c.outcome)cash-=15+c.fine
   let invested=0,debt=0
@@ -145,6 +147,7 @@ export function Report({s}:{s:Sheet}){
           'Deposit lost · '+money(t.bond!)+' · Fine paid '+money(t.paid!)+' · Carried forward '+money(t.fine-t.paid!)}</span>}
       </div>)}
     {!!receipt?.crown_paid&&<p>Unpaid Crown fine collected · −{money(receipt.crown_paid)}</p>}
+    {s.treasure?.day===day&&<HuntResult t={s.treasure}/>}
     {sale&&<AuctionResult lot={sale}/>}
     {survey&&<p><b>Private survey · −£15</b> {surveyNote(survey)}</p>}
     {campaign&&<p><b>Campaign fee · −£15</b> {campaignNote(campaign)}</p>}
