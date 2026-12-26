@@ -1,15 +1,17 @@
 import {Results} from './Results'
 import {FirstTurn} from './Welcome'
 import {fee,maxUnits,minimumQuote} from './trading'
-import {Hunt,HuntResult,type HuntSheet,type Treasure} from './Hunt'
+import {Hunt,HuntResult,type Treasure} from './Hunt'
 import {Contracts,ContractNotice,activeContract,deposit,needs,type Tender} from './Contracts'
-import {Auction,AuctionResult,type AuctionSheet,type Receipt} from './Auction'
+import {Auction,AuctionResult,type Receipt} from './Auction'
 import {campaignNote,type Intel} from './Intelligence'
 import {News} from './News'
 import {Change,opening,headline,type Edition} from './marketInfo'
 import {Businesses} from './Businesses'
 import {companies,sum,type BusinessBook} from './businessModel'
-import {useEffect,useState} from 'react'
+import {marketNotice,type Snapshot} from './events'
+import {useSignal} from './Soundscape'
+import {useEffect,useRef,useState} from 'react'
 import {ArrowDownLeft,ArrowUpRight,Scale,Trash2,Coins,Wheat,Trees,Pickaxe,Scroll,Gem,Flower2} from 'lucide-react'
 import {supabase} from './client'
 import type {Room} from './types'
@@ -42,7 +44,15 @@ const total=(list:Order[])=>list.reduce((n,o)=>n+reserve(o),0)
 const symbols=[Wheat,Trees,Pickaxe,Scroll,Flower2,Gem]
 type MarketProps={enter:(id:string)=>Promise<void>;room:Room;userId:string;home:()=>void;practice:()=>void;closeGuide:()=>void}
 export default function Market({room,userId,home,practice,closeGuide,enter}:MarketProps){
-  const [sheet,setSheet]=useState<Sheet|AuctionSheet|HuntSheet|null>(null)
+  const [sheet,setSheet]=useState<Snapshot|null>(null)
+  const signal=useSignal()
+  const previous=useRef<Snapshot|null>(null)
+  useEffect(()=>{
+    if(!sheet)return
+    const event=marketNotice(previous.current,sheet)
+    previous.current=sheet
+    if(event)signal(event)
+  },[sheet,signal])
   const [error,setError]=useState('')
   const [refresh,setRefresh]=useState(0)
   const [offline,setOffline]=useState(false)
@@ -118,6 +128,7 @@ export default function Market({room,userId,home,practice,closeGuide,enter}:Mark
 }
 
 function Exchange({s,room,userId,refresh,home,practice,enter}:{enter:MarketProps['enter'];s:Sheet;practice:()=>void;room:Room;userId:string;refresh:()=>void;home:()=>void}){
+  const signal=useSignal()
   const storage='valoria:draft:'+room.id+':'+userId
   const [{orders:draft,business:planned,campaign:queued,quote:offered},setDraft]=useState<{orders:Order[];business:number|null;campaign:number|null;quote:number|null}>(()=>{
 
@@ -191,6 +202,7 @@ function Exchange({s,room,userId,refresh,home,practice,enter}:{enter:MarketProps
     side==='sell'&&active?.good===good&&candidate.qty>s.stock[good-1]-active.qty?'Stock reserved for royal delivery.':
     !fits(candidate.qty)?'Insufficient cash after fees and reservations.':''
   function save(list:Order[],business=planned,campaign=queued,bid=quote){
+    signal({sound:'wood'})
     setConfirm(false);setDraft({orders:list,business,campaign,quote:bid})
     try{localStorage.setItem(storage,JSON.stringify({day:s.day,orders:list,business,campaign,quote:bid}))}
     catch{setError('Draft kept in this tab only. Reloading may lose your changes.')}
@@ -257,6 +269,7 @@ function Exchange({s,room,userId,refresh,home,practice,enter}:{enter:MarketProps
           <button key={tab} aria-pressed={panel===tab} onClick={()=>{setConfirm(false);setPanel(tab)}}>
             {tab==='Exchange'&&done?'Results':tab}</button>)}
       </nav>
+      <div key={panel} className="panel-change">
       {panel==='Exchange'&&s.day===1&&!done&&!s.ready&&<FirstTurn practice={practice} news={()=>{setConfirm(false);setPanel('News')}}/>}
       {panel==='Exchange'&&!done&&s.treasure&&s.treasure.day===s.day-1&&<HuntResult t={s.treasure}/>}
       {panel==='Exchange'&&!done&&<ContractNotice s={s} open={()=>{setConfirm(false);setPanel('Contracts')}}/>}
@@ -340,6 +353,7 @@ function Exchange({s,room,userId,refresh,home,practice,enter}:{enter:MarketProps
         {last.map(o=><div key={o.good} className="ledger-row"><span>{o.side} {goods[o.good-1]} · {o.filled}/{o.qty} filled</span>
           <span>{money(o.price!)} each · Fee {money(o.fee!)}</span></div>)}</section>}
     </>}
+      </div>
     </section>
   </>
 }

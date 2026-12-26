@@ -1,3 +1,4 @@
+import {SoundButton,useSignal} from './Soundscape';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {BookOpen, Check, ChevronDown, Ship, ArrowRight, Crown, Expand, LogOut, MessageCircle, Moon, Send, Shield, Sun, Users, Wifi, WifiOff, X} from 'lucide-react';
 import type {RealtimeChannel} from '@supabase/supabase-js';
@@ -21,6 +22,7 @@ function useStoredTheme(){
 function isActiveRoom(v:unknown):v is Room {return Boolean(v&&typeof v==='object'&&'id' in v&&'code' in v)}
 
 export default function App(){
+  const signal=useSignal();
   const [dark,setDark]=useStoredTheme();
   const [userId,setUserId]=useState<string|null>(null);
   const [booting,setBooting]=useState(true);
@@ -72,11 +74,14 @@ export default function App(){
     if(messagesLoaded.current&&newest<=lastMessageId.current)return;
     if(messagesLoaded.current && !chatOpenRef.current && !mutedRef.current){
       const missed=sorted.filter(m=>m.id>lastMessageId.current&&m.sender_id!==userRef.current).length;
-      if(missed)setUnread(v=>v+missed);
+      if(missed){
+        setUnread(v=>v+missed);
+        signal({sound:'wood',text:missed===1?'New room message':missed+' new room messages'});
+      }
     }
     lastMessageId.current=newest;messagesLoaded.current=true;
     setMessages(sorted);
-  },[]);
+  },[signal]);
   const attachRoom=useCallback(async(id:string)=>{
     currentRoomRef.current=id;localStorage.setItem(storageKey,id);
     lastMessageId.current=0;messagesLoaded.current=false;setMessages([]);setUnread(0);setError('');
@@ -184,12 +189,21 @@ export default function App(){
   const isHost=room?.host_id===userId;
   const myName=members.find(x=>x.user_id===userId)?.nickname??nickname;
   const roomTitle=room?.phase==='lobby'?'The Merchant’s Inn':'The Kingdom of Valoria';
+  const previous=useRef<{id:string;phase:string;count:number}|null>(null);
+  useEffect(()=>{
+    const old=previous.current;
+    previous.current=room?{id:room.id,phase:room.phase,count:members.length}:null;
+    if(!room||old?.id!==room.id||old.phase!=='lobby')return;
+    if(room.phase==='in_game')signal({sound:'bell',text:'The market is open · Day 1'});
+    else if(room.phase==='lobby'&&members.length>old.count)signal({sound:'wood',text:'A merchant joined the lobby'});
+  },[room?.id,room?.phase,members.length,signal]);
   const connected=connection==='SUBSCRIBED';
   const playerCount=members.length;
   const headerActions=<div className="top-actions">
       {room&&<span className="connection" title={`Realtime connection: ${connection}`}>{connected?<Wifi size={15}/>:<WifiOff size={15}/>}<span>{connected?'Connected':'Syncing'}</span></span>}
       {room&&<button className="icon-button pocket-chat" aria-label="Show room conversation" onClick={()=>{setChatView('expanded');setUnread(0)}}>
         <MessageCircle size={18}/>{unread>0&&<span className="unread-bubble">{Math.min(unread,99)}</span>}</button>}
+      <SoundButton/>
       <button className="icon-button" aria-label="Toggle light or dark theme" onClick={()=>setDark(!dark)} title="Change theme">{dark?<Sun size={19}/>:<Moon size={19}/>}</button>
       <button className="icon-button" onClick={()=>setGuide('rules')} aria-label="Help and controls" title="Help"><BookOpen size={19}/></button>
     </div>;

@@ -10,6 +10,10 @@ Use **Learn to play** at the inn or **Practice a trade** on Day 1. Try a £20 bu
 
 The book in the header opens the rules throughout a match. Dismiss the Day 1 tips with the cross to hide them on this browser.
 
+## Sound and alerts
+
+Tap the speaker in the header. The original **Moonlit Harbour** instrumental loop starts off. Effects and brief in-game alerts start on. Each can be switched independently, and this browser remembers your choices. Sound starts after interaction and pauses when the tab is hidden. Live timers keep running. Muting chat also silences its alerts.
+
 ## What you can play
 
 - Six commodities with daily clearing, limit orders, partial fills, fees and private drafts.
@@ -32,6 +36,7 @@ npm install --prefix tests/market
 npm test --prefix tests/market
 node --experimental-strip-types tests/market/balance.mjs
 node --experimental-strip-types tests/market/results.mjs
+node --experimental-strip-types tests/market/events.mjs
 ```
 
 The database suite uses an isolated PostgreSQL instance. Use the checklist below for physical devices. Cross-device recovery, account passwords and chat moderation remain outside this prototype.

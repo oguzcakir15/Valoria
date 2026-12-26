@@ -1,0 +1,102 @@
+import {createContext,useCallback,useContext,useEffect,useRef,useState,type ReactNode} from 'react'
+import {BellRing,Coins,Gavel,Music,Volume2,VolumeX,X} from 'lucide-react'
+import {Mixer,settings,type Options} from './sound'
+import type {Notice} from './events'
+
+const Signal=createContext<(notice:Notice)=>void>(()=>{})
+const Controls=createContext<{open:()=>void;silent:boolean}>({open:()=>{},silent:false})
+export const useSignal=()=>useContext(Signal)
+
+export function SoundButton(){
+  const {open,silent}=useContext(Controls)
+  const Icon=silent?VolumeX:Volume2
+  return <button className="icon-button" aria-label="Sound and alerts" title="Sound and alerts" onClick={open}>
+    <Icon size={18}/>
+  </button>
+}
+
+const icons={coins:Coins,bell:BellRing,wood:BellRing,gavel:Gavel}
+export function Soundscape({children}:{children:ReactNode}){
+  const [prefs,setPrefs]=useState(settings)
+  const [error,setError]=useState('')
+  const [mixer]=useState(()=>new Mixer(prefs,setError))
+  const [toast,setToast]=useState<(Notice&{id:number})|null>(null)
+  const dialog=useRef<HTMLDialogElement>(null)
+  const alerts=useRef(prefs.alerts)
+  const number=useRef(0)
+  const timer=useRef(0)
+  const signal=useCallback((notice:Notice)=>{
+    if(notice.timed)dialog.current?.close()
+    if(document.hidden)return
+    void mixer.play(notice.sound)
+    if(!alerts.current||!notice.text)return
+    setToast({...notice,id:++number.current})
+    window.clearTimeout(timer.current)
+    timer.current=window.setTimeout(()=>setToast(null),3200)
+  },[mixer])
+  useEffect(()=>{
+    const visibility=()=>{
+      if(document.hidden)setToast(null)
+      mixer.visibility()
+    }
+    window.addEventListener('click',mixer.activate,true)
+    window.addEventListener('keydown',mixer.activate,true)
+    document.addEventListener('visibilitychange',visibility)
+    return ()=>{
+      window.removeEventListener('click',mixer.activate,true)
+      window.removeEventListener('keydown',mixer.activate,true)
+      document.removeEventListener('visibilitychange',visibility)
+      window.clearTimeout(timer.current)
+      mixer.dispose()
+    }
+  },[mixer])
+  function change(part:Partial<Options>){
+    const next={...prefs,...part}
+    setError('')
+    setPrefs(next)
+    mixer.configure(next)
+    alerts.current=next.alerts
+    if(!next.alerts)setToast(null)
+    if(part.effects)void mixer.play('coins')
+  }
+  const silent=(!prefs.effects||!prefs.fxLevel)&&(!prefs.music||!prefs.scoreLevel)
+  const Icon=toast?icons[toast.sound]:BellRing
+  return <Signal.Provider value={signal}>
+    <Controls.Provider value={{open:()=>dialog.current?.showModal(),silent}}>
+      {children}
+    </Controls.Provider>
+    <div className="guild-alert" aria-live="polite" aria-atomic="true">
+      {toast&&<div key={toast.id}><Icon size={19} aria-hidden/>{toast.text}</div>}
+    </div>
+    <dialog className="sound-options" ref={dialog} aria-labelledby="sound-title"
+      onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
+      <div>
+        <header><h2 id="sound-title">Sound &amp; alerts</h2>
+          <button aria-label="Close sound settings" onClick={()=>dialog.current?.close()}><X size={20}/></button>
+        </header>
+        <section>
+          {(['music','effects','alerts'] as const).map(k=>{
+            const Symbol=k==='music'?Music:k==='effects'?Volume2:BellRing
+            const label=k==='music'?'Music':k==='effects'?'Sound effects':'In-game alerts'
+            const level=k==='music'?'scoreLevel':'fxLevel'
+            return <div className="sound-row" key={k}>
+              <label><Symbol size={19} aria-hidden/>{label}
+                <input type="checkbox" role="switch" checked={prefs[k]} onChange={e=>change({[k]:e.target.checked})}/>
+              </label>
+              {k==='music'&&<small>Valoria · Moonlit Harbour</small>}
+              {k==='alerts'?<small>Brief notices for turns, auctions, treasure and unread chat. Live timers keep running while settings are open.</small>:
+                <div className="level">
+                  <input type="range" min="0" max="100" aria-label={label+' volume'} value={prefs[level]}
+                    disabled={!prefs[k]} onChange={e=>change({[level]:Number(e.target.value)})}
+                    onPointerUp={()=>{if(k==='effects')void mixer.play('coins')}}/>
+                  <span>{prefs[level]}%</span>
+                </div>}
+            </div>
+          })}
+          {error&&<p role="alert">{error}</p>}
+          <button className="primary-action full" onClick={()=>dialog.current?.close()}>Done</button>
+        </section>
+      </div>
+    </dialog>
+  </Signal.Provider>
+}
