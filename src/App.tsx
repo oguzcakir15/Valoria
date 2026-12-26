@@ -6,6 +6,7 @@ import type {ChatMessage,ChatView,Member,Room} from './types';
 import {validCode,safeError,validNickname} from './types';
 
 import Market from './Market';
+import {recent} from './finish';
 import {Harbour,Invitation} from './Welcome';
 import {Guide,type GuideMode} from './Guide';
 
@@ -192,6 +193,7 @@ export default function App(){
       <button className="icon-button" aria-label="Toggle light or dark theme" onClick={()=>setDark(!dark)} title="Change theme">{dark?<Sun size={19}/>:<Moon size={19}/>}</button>
       <button className="icon-button" onClick={()=>setGuide('rules')} aria-label="Help and controls" title="Help"><BookOpen size={19}/></button>
     </div>;
+  const lastFinish=!room&&userId?recent(userId)[0]:null;
   const visibleNames=useMemo(()=>new Map(members.map(m=>[m.user_id,m.nickname])),[members]);
 
   return <div className={'app-shell '+(room?'inside':'arrival')}>
@@ -240,6 +242,8 @@ export default function App(){
           <button type="button" className="switch-code" onClick={()=>{setLegacy(!legacy);setRoomCode('');setError('')}}>{legacy?'Use a four-digit code':'Have a 10-character code?'}</button></>}
           <button type="submit" disabled={busy||!userId||!isConfigured||(!createMode&&!validCode(roomCode,legacy))} className="primary-action full">
             {busy?'Opening the gates…':createMode?'Create a Private Room':'Enter the Room'}<ArrowRight size={18}/></button>
+          {lastFinish&&<button type="button" className="last-finish" disabled={busy}
+            onClick={()=>void act(()=>attachRoom(lastFinish.id))}>View last results &amp; rematch</button>}
           <div className="security-note"><Shield size={15}/>Guest play · Use this browser to return.</div>
         </form>
       </main>:
@@ -255,7 +259,7 @@ export default function App(){
               <section className="parchment invite-card"><div className="card-title"><Shield size={19}/><h2>Room Charter</h2></div><span className="field-label">INVITATION CODE</span><Invitation key={room.code} code={room.code}/><div className="charter-line"><span>Campaign</span><strong>{room.game_days} days</strong></div><div className="charter-line"><span>Participation</span><strong>{playerCount} of 4 merchants</strong></div><div className="charter-line"><span>Room privacy</span><strong>Invitation only</strong></div><div className="charter-actions">{isHost?<button disabled={busy||!canStart} className="primary-action" onClick={start}>{busy?'Opening…':'Begin the Journey'}<ArrowRight size={16} aria-hidden/></button>:<div className="muted waiting-text">Waiting for the guild master to begin…</div>}<button disabled={busy} className="text-action" onClick={leave}><LogOut size={15}/> Leave the Inn</button></div></section>
             </div>
           </>:
-          <Market key={room.id} practice={practice} closeGuide={closeGuide} room={room} userId={userId!} home={()=>{
+          <Market key={room.id} enter={attachRoom} practice={practice} closeGuide={closeGuide} room={room} userId={userId!} home={()=>{
             currentRoomRef.current=null;localStorage.removeItem(storageKey);setRoom(null);
             setMessages([]);setMembers([]);setConnection('Disconnected');setUnread(0)
           }}/>}

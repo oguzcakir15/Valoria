@@ -1,6 +1,6 @@
 # Valoria · Merchant Exchange
 
-Run `supabase/migrations/202612250001_market.sql` after Milestone 1, once in the Valoria project's SQL editor. It is transactional and can be reapplied. Do not rerun the original setup. Existing matches begin on trading day 1 with their members and messages intact. Apply `202612250002_ledger.sql`, `202612250003_businesses.sql`, `202612250004_news.sql`, `202612250005_gazette.sql`, `202612250006_intelligence.sql`, `202612250007_auctions.sql`, `202612250008_contracts.sql`, `202612260001_treasure_hunt.sql` and `202612260002_market_review.sql` once each, in that order. Existing merchants start with no businesses. Refresh cached tabs. The ledger migration preserves the latest known close and records every future close, including days without trades.
+Run `supabase/migrations/202612250001_market.sql` after Milestone 1, once in the Valoria project's SQL editor. It is transactional and can be reapplied. Do not rerun the original setup. Existing matches begin on trading day 1 with their members and messages intact. Apply `202612250002_ledger.sql`, `202612250003_businesses.sql`, `202612250004_news.sql`, `202612250005_gazette.sql`, `202612250006_intelligence.sql`, `202612250007_auctions.sql`, `202612250008_contracts.sql`, `202612260001_treasure_hunt.sql`, `202612260002_market_review.sql` and `202612260003_rematches.sql` once each, in that order. Existing merchants start with no businesses. Refresh cached tabs. The ledger migration preserves the latest known close and records every future close, including days without trades.
 
 ## Invitations
 
@@ -120,3 +120,13 @@ Later work includes historical liquidity. The 80% auction floor remains provisio
 ## Verification
 
 From tests/market run `npm install` then `npm test`. The disposable PostgreSQL test stubs Supabase guest identity and Realtime schemas. It never connects to production. For a live check use two separate browser profiles, create and join a lobby, start, submit different orders, confirm only readiness is shared, check that orders cannot be edited after confirmation, and verify both clients advance once. Refresh both and compare balances and fills.
+
+## Finishing and playing again
+
+The results screen ranks the server's final scores. Equal scores share a place, so two joint winners are followed by third place. Abandoned games have no winner or personal record. Completed games show a private score breakdown alongside public ranks. The chart uses each day's closing quotes and held deposits until the last point, which uses the actual final score. The server computes the value of unsold stock using its existing liquidation function. Cash receipts already include trading fees and cash payments. Only outstanding liabilities are deducted from final assets.
+
+The browser stores up to 30 completed results viewed under the current guest identity. Entries contain a room ID, duration, score, place and whether first place was shared. The personal best and win counts only compare the selected duration. Reopening a result never adds a second record. Clearing browser storage removes this list and may also lose the guest session. The inn links to the last recorded result.
+
+Each finished or abandoned match can lead to one rematch. Anyone seated in the original can host. Choose 10, 15 or 30 days. Other players opt in from their results before the new host starts. The normal four-digit invitation also works. A new room gets its own chat, prices, budgets and orders. If everyone leaves the waiting lobby, the link expires and someone can host again. A started room stays linked, but new players can no longer join. Existing participants can return with the same guest session.
+
+The rematch RPC checks the original membership, serializes requests on the finished room and uses the normal room creation and join rules. The join request must reference the advertised lobby UUID. Previewing a rematch never joins a player. The original match, chat and balances stay intact.

@@ -17,6 +17,10 @@ The book in the header opens the rules throughout a match. Dismiss the Day 1 tip
 - Daily reports, price history, standings, final scoring and a vote to abandon after a ten-minute absence.
 - A persistent room chat, guest sessions and automatic reconnection in the original browser.
 
+## After the final day
+
+Review your rank, personal wealth chart and detailed receipts in **Results**. Select **Host rematch** to open a fresh lobby. Other merchants choose **Join rematch** on their results screen. Keep the lobby open until everyone is in. The next campaign starts with new funds and a separate conversation.
+
 ## Verification
 
 Use Node 22.6 or later for the following development checks after installing dependencies.
@@ -27,6 +31,7 @@ python3 tests/check_security.py
 npm install --prefix tests/market
 npm test --prefix tests/market
 node --experimental-strip-types tests/market/balance.mjs
+node --experimental-strip-types tests/market/results.mjs
 ```
 
 The database suite uses an isolated PostgreSQL instance. Use the checklist below for physical devices. Cross-device recovery, account passwords and chat moderation remain outside this prototype.

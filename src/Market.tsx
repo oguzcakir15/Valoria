@@ -1,3 +1,4 @@
+import {Results} from './Results'
 import {FirstTurn} from './Welcome'
 import {fee,maxUnits,minimumQuote} from './trading'
 import {Hunt,HuntResult,type HuntSheet,type Treasure} from './Hunt'
@@ -39,8 +40,8 @@ const reserve=(o:Order)=>{
 const total=(list:Order[])=>list.reduce((n,o)=>n+reserve(o),0)
 
 const symbols=[Wheat,Trees,Pickaxe,Scroll,Flower2,Gem]
-type MarketProps={room:Room;userId:string;home:()=>void;practice:()=>void;closeGuide:()=>void}
-export default function Market({room,userId,home,practice,closeGuide}:MarketProps){
+type MarketProps={enter:(id:string)=>Promise<void>;room:Room;userId:string;home:()=>void;practice:()=>void;closeGuide:()=>void}
+export default function Market({room,userId,home,practice,closeGuide,enter}:MarketProps){
   const [sheet,setSheet]=useState<Sheet|AuctionSheet|HuntSheet|null>(null)
   const [error,setError]=useState('')
   const [refresh,setRefresh]=useState(0)
@@ -111,12 +112,12 @@ export default function Market({room,userId,home,practice,closeGuide}:MarketProp
     {!sheet&&!error&&<p>Opening the exchange…</p>}
     {sheet&&('hunt' in sheet?<Hunt h={sheet.hunt} room={room.id} refresh={()=>setRefresh(n=>n+1)}/>:
       'auction' in sheet?<Auction key={'lot-'+sheet.day} lot={sheet.auction} room={room.id}
-      refresh={()=>setRefresh(n=>n+1)}/>:<Exchange practice={practice} key={sheet.day+'-'+sheet.phase} s={sheet} room={room} userId={userId}
+      refresh={()=>setRefresh(n=>n+1)}/>:<Exchange enter={enter} practice={practice} key={sheet.day+'-'+sheet.phase} s={sheet} room={room} userId={userId}
       refresh={()=>setRefresh(n=>n+1)} home={home}/>)}
   </div>
 }
 
-function Exchange({s,room,userId,refresh,home,practice}:{s:Sheet;practice:()=>void;room:Room;userId:string;refresh:()=>void;home:()=>void}){
+function Exchange({s,room,userId,refresh,home,practice,enter}:{enter:MarketProps['enter'];s:Sheet;practice:()=>void;room:Room;userId:string;refresh:()=>void;home:()=>void}){
   const storage='valoria:draft:'+room.id+':'+userId
   const [{orders:draft,business:planned,campaign:queued,quote:offered},setDraft]=useState<{orders:Order[];business:number|null;campaign:number|null;quote:number|null}>(()=>{
 
@@ -137,6 +138,11 @@ function Exchange({s,room,userId,refresh,home,practice}:{s:Sheet;practice:()=>vo
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const done=s.phase==='results'
+  useEffect(()=>{
+    if(!done)return
+    document.querySelector('.market-scroll')?.scrollTo(0,0)
+    window.scrollTo(0,0)
+  },[done])
   const locked=s.orders.filter(o=>o.filled===null)
   const [panel,setPanel]=useState('Exchange')
   const [confirm,setConfirm]=useState(false)
@@ -252,13 +258,13 @@ function Exchange({s,room,userId,refresh,home,practice}:{s:Sheet;practice:()=>vo
             {tab==='Exchange'&&done?'Results':tab}</button>)}
       </nav>
       {panel==='Exchange'&&s.day===1&&!done&&!s.ready&&<FirstTurn practice={practice} news={()=>{setConfirm(false);setPanel('News')}}/>}
-      {panel==='Exchange'&&s.treasure&&s.treasure.day===s.day-1&&<HuntResult t={s.treasure}/>}
+      {panel==='Exchange'&&!done&&s.treasure&&s.treasure.day===s.day-1&&<HuntResult t={s.treasure}/>}
       {panel==='Exchange'&&!done&&<ContractNotice s={s} open={()=>{setConfirm(false);setPanel('Contracts')}}/>}
       {panel==='Exchange'&&sale&&!done&&<AuctionResult lot={sale}/>}
       {panel==='Exchange'&&!done&&s.day===({10:5,15:8,30:15})[room.game_days]&&
         <p className="bulletin">Treasure Hunt tonight · Stay online after the close and any auction. You’ll have three minutes to solve the clues.</p>}
-      {panel==='Exchange'&&latest?.event&&<p className="bulletin">{headline(latest)}</p>}
-      {panel==='Exchange'&&campaign?.outcome&&campaign.day===s.day-1&&<p className="bulletin">{campaignNote(campaign)}</p>}
+      {panel==='Exchange'&&!done&&latest?.event&&<p className="bulletin">{headline(latest)}</p>}
+      {panel==='Exchange'&&!done&&campaign?.outcome&&campaign.day===s.day-1&&<p className="bulletin">{campaignNote(campaign)}</p>}
       {panel==='News'?<News s={s} open={openQuote} desk={{days:room.game_days,available,target,busy,error,
         investigate,queue:id=>save(draft,planned,id),review:()=>setPanel('Exchange')}}/>:
         panel==='Businesses'?<Businesses book={s.business} day={s.day} days={room.game_days}
@@ -268,12 +274,7 @@ function Exchange({s,room,userId,refresh,home,practice}:{s:Sheet;practice:()=>vo
           locked={s.ready||busy} save={v=>save(draft,planned,queued,v)} review={()=>setPanel('Exchange')} trade={openQuote}/>:
         panel==='History'?<History s={s} initial={good-1}/>:panel==='Report'?<Report s={s}/>:
         panel==='Standings'?<Standings s={s}/>:<>
-      {s.abandoned?<><p>The remaining merchants voted to abandon the match. No winner was declared. Unsettled trades, purchases, royal contracts and rumour campaigns were cancelled.</p>
-        <button className="primary-action" onClick={home}>Return to the inn</button></>:
-      done?<><p>Scores include cash, stock sold at independent closing values and 85% of business costs, less unpaid maintenance and Crown fines. Large lots earn less per unit.</p>
-        <p>Your businesses contributed {money(s.business.value)} before {money(s.business.debt)} in unpaid maintenance. Outstanding Crown fines · {money(s.crownDebt)}.</p>
-        {s.players.map(p=><div className="ledger-row" key={p.name}><strong>{p.score===s.players[0].score?'♛ ':''}{p.name}</strong><b>{money(p.score!)}</b></div>)}
-        <button className="primary-action" onClick={home}>Return to the inn</button></>:
+      {done?<Results s={s} room={room} guest={userId} enter={enter} home={home}/>:
       <div className="exchange-grid">
         <div>
           <div className="quotes"><span>Commodity</span><span>Quote</span><span>Change</span><span>Owned</span></div>

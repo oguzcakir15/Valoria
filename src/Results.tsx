@@ -1,0 +1,196 @@
+import {useEffect,useRef,useState} from 'react'
+import {Award,ChevronRight,Crown,Flag,RotateCcw,Trophy} from 'lucide-react'
+import type {Sheet} from './Market'
+import type {Room} from './types'
+import {accounts} from './Ledger'
+import {Change,money} from './marketInfo'
+import {performanceOf,podium,remember,type RecordEntry} from './finish'
+import {supabase} from './client'
+import './results.css'
+
+type Invitation={target:string|null;days:number|null;phase:Room['phase']|null;count:number;seated:boolean;liquidation:number|null}
+type Enter=(id:string)=>Promise<void>
+type Props={s:Sheet;room:Room;guest:string;enter:Enter;home:()=>void}
+
+function Rematch({room,enter,home,offer,update}:{room:Room;enter:Enter;home:()=>void;offer:Invitation|null;update:(info:Invitation)=>void}){
+  const [days,setDays]=useState<number>(room.game_days)
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState('')
+  const pending=useRef(false)
+  const current=useRef(0)
+  const alive=useRef(false)
+
+  async function request(action:'preview'|'open'|'join'){
+    if(pending.current)return
+    const sequence=++current.current
+    if(action!=='preview'){pending.current=true;setBusy(true)}
+    try{
+      const {data,error}=await supabase!.rpc('valoria_rematch',{
+        p_room:room.id,p_days:action==='open'?days:null,p_join:action==='join'?offer?.target:null
+      })
+      if(!alive.current||current.current!==sequence)return
+      if(error)throw error
+      const info=data as Invitation
+      update(info)
+      setError('')
+      if(action!=='preview'&&info.target&&info.seated)await enter(info.target)
+      else if(action==='open')setError('Someone opened a rematch first. Check the length before joining.')
+    }catch(e){
+      if(alive.current&&current.current===sequence)setError((e as Error).message||'Unable to reach the inn. Please retry.')
+    }finally{
+      if(action!=='preview'){pending.current=false;if(alive.current)setBusy(false)}
+    }
+  }
+  useEffect(()=>{
+    alive.current=true
+    const check=()=>{if(!document.hidden)void request('preview')}
+    check()
+    const timer=window.setInterval(check,12000)
+    window.addEventListener('focus',check)
+    document.addEventListener('visibilitychange',check)
+    return ()=>{
+      alive.current=false
+      window.clearInterval(timer)
+      window.removeEventListener('focus',check)
+      document.removeEventListener('visibilitychange',check)
+    }
+  },[room.id])
+
+  const available=offer?.phase==='lobby'&&offer.count<4
+  return <section className="replay">
+    <div className="replay-title"><RotateCcw size={18}/><b>Rematch</b>
+      <button className="return-link" disabled={busy} onClick={home}>Return to the inn</button></div>
+    {!offer&&!error&&<p role="status">Checking for a new lobby…</p>}
+    {offer&&(offer.target?<div className="replay-choice">
+      <b>{offer.days} days · {offer.phase==='lobby'?offer.count+' / 4 joined':offer.phase==='results'?'Finished':'Under way'}</b>
+      {offer.seated||available?<button disabled={busy} className="primary-action" onClick={()=>void request('join')}>
+        {busy?'Opening…':offer.seated?'Reopen rematch':'Join rematch'}<ChevronRight size={16}/></button>:
+        <span>{offer.phase==='lobby'?'Lobby full':'Lobby closed'}</span>}
+    </div>:<>
+      <div className="replay-choice">
+        <select aria-label="Rematch length" disabled={busy} value={days} onChange={e=>setDays(Number(e.target.value))}>
+          {[10,15,30].map(d=><option value={d} key={d}>{d} days</option>)}
+        </select>
+        <button className="primary-action" disabled={busy} onClick={()=>void request('open')}>
+          {busy?'Opening…':'Host rematch'}<ChevronRight size={16}/></button>
+      </div>
+      <p>Open a fresh lobby with £2,000 each. Other players can join here. Wait for them before starting.</p>
+    </>)}
+    {error&&<p role="alert">{error} <button disabled={busy} onClick={()=>void request('preview')}>Refresh</button></p>}
+  </section>
+}
+
+function Journey({s}:{s:Sheet}){
+  const [day,setDay]=useState(s.day)
+  const series=Array.from({length:s.day+1},(_,d)=>accounts(s,d).wealth)
+  if(series.some(n=>n==null||!Number.isFinite(n)))return null
+  const values=series as number[]
+  const high=Math.max(...values),low=Math.min(...values)
+  const x=(d:number)=>8+344*d/s.day
+  const y=(n:number)=>high===low?47:83-72*(n-low)/(high-low)
+  const points=values.map((n,d)=>x(d)+','+y(n)).join(' ')
+  const changes=values.slice(1).map((v,i)=>v-values[i])
+  const best=Math.max(...changes)
+  return <div className="campaign-graph">
+    <div><label htmlFor="score-day">{day===0?'Opening':day===s.day?'Finish':'Day '+day}</label>
+      <span aria-live="polite">{money(values[day])} {day>0&&<Change value={changes[day-1]}/>}</span></div>
+    <svg viewBox="0 0 360 94" role="img" aria-label={'Wealth from £2,000 to '+money(values[s.day])+'. Peak '+money(high)}>
+      <defs><linearGradient id="fortune" x2="0" y2="1"><stop stopColor="#f7d27d" stopOpacity=".42"/><stop offset="1" stopColor="#f7d27d" stopOpacity="0"/></linearGradient></defs>
+      <polygon fill="url(#fortune)" points={'8,94 '+points+' 352,94'}/>
+      <path d={'M8 '+y(2000)+'H352'} stroke="#ffebbc88" strokeDasharray="3 4"/>
+      <polyline points={points} fill="none" stroke="#f8d482" strokeWidth="2.4" strokeLinejoin="round"/>
+      <path d={'M'+x(day)+' 4V91'} stroke="#ffe7ad99"/>
+      <circle cx={x(day)} cy={y(values[day])} r="4.5" fill="#fff5c8" stroke="#8d5826" strokeWidth="2"/>
+    </svg>
+    <input id="score-day" type="range" min={0} max={s.day} value={day} aria-label="Review campaign day" onChange={e=>setDay(Number(e.target.value))}/>
+    <div><small>Opening</small><small>Day {s.day}</small></div>
+    <p>{best>0?'Best gain · Day '+(changes.indexOf(best)+1)+' · +'+money(best):'Peak wealth · '+money(high)}</p>
+    <small>Earlier days use closing quotes. The final point uses the settled score.</small>
+  </div>
+}
+
+function Stat({label,value}:{label:string;value:string}){
+  return <div className="finish-stat"><span>{label}</span><b>{value}</b></div>
+}
+
+const deduction=(n:number)=>(n>0?'−':'')+money(n)
+
+function Breakdown({s,score,stock}:{s:Sheet;score:number;stock:number|null}){
+  const v=performanceOf(s)
+  const debt=s.business.debt+s.crownDebt
+  const adjustment=stock==null?0:score-s.cash-stock-s.business.value+debt
+  return <div className="finish-grid">
+    <section><h3>Your final wealth</h3>
+      <Stat label="Cash" value={money(s.cash)}/>
+      <Stat label="Stock liquidation" value={stock==null?'—':money(stock)}/>
+      <Stat label="Business value" value={money(s.business.value)}/>
+      <Stat label="Unpaid maintenance" value={deduction(s.business.debt)}/>
+      <Stat label="Unpaid Crown fines" value={deduction(s.crownDebt)}/>
+      {adjustment!==0&&<Stat label="Settlement adjustment" value={money(adjustment)}/>}
+      <Stat label="Final score" value={money(score)}/>
+      <p className="market-note">Stock sells at independent prices with a discount on large lots. Businesses retain 85% of their combined cost, rounded to £5.</p>
+    </section>
+    <section><h3>Your wealth by day</h3><Journey s={s}/></section>
+    <section><h3>Trade ledger</h3>
+      <Stat label="Units filled / ordered" value={v.requested?v.filled+' / '+v.requested:'No orders'}/>
+      <Stat label="Goods bought" value={money(v.buys)}/>
+      <Stat label="Goods sold" value={money(v.sales)}/>
+      <Stat label="Trading fees" value={money(v.fees)}/>
+      <Stat label="Auctions won" value={String(v.lots)}/>
+      <Stat label="Auction spend" value={money(v.spent)}/>
+    </section>
+    <section><h3>Other ventures</h3>
+      <Stat label="Business investment" value={money(v.invested)}/>
+      <Stat label="Business income" value={money(v.income)}/>
+      <Stat label="Maintenance paid" value={money(v.maintenance)}/>
+      <Stat label="Contracts delivered / won" value={v.delivered+' / '+v.won}/>
+      <Stat label="Delivery payments" value={money(v.payment)}/>
+      <Stat label="Lost deposits and fines" value={money(v.penalties)}/>
+      <Stat label="Intelligence and rumour costs" value={money(v.intelligence)}/>
+      <Stat label="Hunt winnings" value={money(v.prize)}/>
+    </section>
+  </div>
+}
+
+export function Results({s,room,guest,enter,home}:Props){
+  const [offer,setOffer]=useState<Invitation|null>(null)
+  const [records,setRecords]=useState<RecordEntry[]>([])
+  const players=podium(s),me=players.find(p=>p.mine)
+  const winners=players.filter(p=>p.rank===1)
+  const shared=winners.length>1
+  const score=me?.score,rank=me?.rank
+  useEffect(()=>{
+    if(score==null||!rank)return
+    setRecords(remember(guest,{id:room.id,days:room.game_days,score,rank,shared}))
+  },[room.id,room.game_days,guest,score,rank,shared])
+  const sameLength=records.filter(r=>r.days===room.game_days)
+  const winner=me?.rank===1
+  const title=s.abandoned?'Campaign abandoned':!me?'Campaign complete':shared?
+    winner?'You share the crown':'Joint victors':winner?'The crown is yours':winners[0].name+' wins'
+  const Icon=s.abandoned?Flag:winner?Trophy:Crown
+  return <div className="finish">
+    <section className={'victory'+(winner?' triumph':'')}>
+      <Icon aria-hidden size={36}/>
+      <h2>{title}</h2>
+      {s.abandoned?<p>No winner. Unsettled orders, purchases, royal contracts and rumours were cancelled.</p>:
+        me&&<><p>{shared?winners.map(p=>p.name).join(' · '):room.game_days+' days · '+players.length+' merchants'}</p>
+          <div><strong>Your score · {money(me.score)}</strong><span>Rank {me.rank} of {players.length} · {me.score===2000?'Broke even':(me.score>2000?'+':'−')+money(Math.abs(me.score-2000))+' since opening'}</span></div>
+        </>}
+    </section>
+    {me&&<ol className="finish-ranks" aria-label="Final standings">
+      {players.map(p=><li key={p.name} className={p.mine?'self':''}>
+        <b>{p.rank===1?<Crown size={19} aria-label="First"/>:'#'+p.rank}</b>
+        <span>{p.name}{p.mine?' (you)':''}</span>
+        <Change value={p.score-2000}/><strong>{money(p.score)}</strong>
+      </li>)}
+    </ol>}
+    <Rematch room={room} home={home} enter={enter} offer={offer} update={setOffer}/>
+    {me&&<>
+      {sameLength.length>0&&<div className="honours"><Award size={20}/>
+        <span>{room.game_days}-day record · Best {money(Math.max(...sameLength.map(r=>r.score)))} · Solo wins {sameLength.filter(r=>r.rank===1&&!r.shared).length} · Shared wins {sameLength.filter(r=>r.rank===1&&r.shared).length}
+        <small>From {sameLength.length} matching {sameLength.length===1?'game':'games'} in the last 30 finishes viewed in this browser.</small></span>
+      </div>}
+      <Breakdown s={s} score={me.score} stock={offer?.liquidation??null}/>
+    </>}
+  </div>
+}
