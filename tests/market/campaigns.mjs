@@ -1,4 +1,5 @@
 // Run with Node 22.6+ and --experimental-strip-types. No production credentials.
+import {compareEconomies} from './economy.mjs'
 import {lineups,policies,pairWorlds,contractPrice,auditContracts,compare} from './competition.mjs'
 import {timings,deadlines,waits,exposure,compareTiming,installBudgetTest,checkBudgets} from './sourcing.mjs'
 import {PGlite} from '@electric-sql/pglite'
@@ -14,9 +15,15 @@ const strategies=['Business','News','Crown','Mixed']
 // All six pairs, all four triples and two four-seat games. Eight seats per policy.
 const games=['01','23','02','13','03','12','012','123','230','301','0123','3210']
 const mode=process.argv[2]??'wide'
-assert.ok(['wide','tight','competition','sourcing','payouts','deadlines'].includes(mode))
+assert.ok(['wide','tight','competition','sourcing','payouts','deadlines','economy'].includes(mode))
+const economy=mode==='economy'
+const duration=Number(process.argv[4]??30)
+const limits=process.argv[5]??'tight'
+if(economy)assert.ok([10,15,30].includes(duration)&&['tight','wide'].includes(limits))
+
 const sourcing=['sourcing','payouts','deadlines'].includes(mode)
-const paired=mode==='competition'||sourcing
+const contest=economy&&process.argv[6]==='contest'
+const paired=mode==='competition'||sourcing||contest
 const rounds=Number(process.argv[3]??1)
 assert.ok(Number.isSafeInteger(rounds)&&rounds>=1)
 async function setup(){
@@ -77,7 +84,7 @@ function plan(s,days,style,rate,timing){
   }
   if(style==='News'||style==='Mixed'){
     // Change only News's discretionary limits in the comparison run.
-    const tight=style==='News'&&mode==='tight'
+    const tight=style==='News'&&(mode==='tight'||(economy&&limits==='tight'))
     const signals=s.news[0].reports.map(pair=>sum(pair.map(r=>(r.direction??0)*(r.tier==='credible'?2:1))))
     for(const [i,n] of s.stock.entries()){
       if(orders.length===slots)break
@@ -114,10 +121,10 @@ async function campaign(days,index,round,policy,timing,percent=100){
   for(const _ of styles)ids.push(await q('insert into auth.users values(gen_random_uuid()) returning id v'))
   await db.exec('set local role authenticated')
   const seat=i=>q("select set_config('app.uid',$1,true)",[ids[i]])
-  const start={competition:42000,sourcing:53000,payouts:54000,deadlines:55000}[mode]??days*1000
+  const start={economy:(contest?70000:60000)+days*100,competition:42000,sourcing:53000,payouts:54000,deadlines:55000}[mode]??days*1000
   const seed=start+round*(policy?lineups:games).length+index
   if(mode==='payouts')await q("select set_config('test.percent',$1,true)",[String(percent)])
-  if(policy)await q("select set_config('test.world',$1,true)",[String(seed)])
+  if(policy||economy)await q("select set_config('test.world',$1,true)",[String(seed)])
   await q('select setseed($1)',[(seed%1000000)/1000000])
   await seat(0)
   const id=await q('select valoria_create_room($1,$2) v',[styles[0],days])
@@ -131,7 +138,7 @@ async function campaign(days,index,round,policy,timing,percent=100){
   const view=()=>q('select valoria_market($1) v',[id])
   let hunts=0
   for(let day=1;day<=days;day++){
-    if(policy)await q('select setseed($1)',[-(seed*64+day)/10000000])
+    if(policy||economy)await q('select setseed($1)',[-(seed*64+day)/10000000])
     for(const [i,style] of styles.entries()){
       await seat(i)
       const s=await view()
@@ -209,7 +216,7 @@ async function campaign(days,index,round,policy,timing,percent=100){
     await seat(i)
     const s=await view()
     assert.deepEqual(s.history,final.history)
-    if(policy)sheets.push(s)
+    if(policy||economy)sheets.push(s)
     assert.deepEqual(s.players.map(p=>p.score),final.players.map(p=>p.score))
     const score=s.players.find(p=>p.mine).score
     assert.ok(Number.isInteger(score)&&score>=0&&s.cash>=0&&s.stock.every(n=>n>=0))
@@ -243,7 +250,12 @@ async function campaign(days,index,round,policy,timing,percent=100){
   const result={mode,days,seed,scores,lots:final.auctions.length,sold:final.auctions.filter(a=>a.bids).length,
     issued:final.contracts.length,delivered:final.contracts.filter(t=>t.status==='delivered').length,
     failed:final.contracts.filter(t=>t.status==='defaulted').length,events:final.news.filter(n=>n.event).length}
-  if(policy){
+  if(economy){
+    result.world=news.map(n=>[n.trend,n.event])
+    result.benchmark=benchmark
+    result.tenders=auditContracts(final,sheets,days)
+  }
+  if(policy&&!economy){
     if(timing)Object.assign(result,{timing,percent})
     result.policy=policy
     result.tenders=auditContracts(final,sheets,days)
@@ -253,7 +265,21 @@ async function campaign(days,index,round,policy,timing,percent=100){
 }
 try{
   await setup()
-  if(paired){
+  if(economy){
+    const revision=fs.readFileSync(new URL('./premium-experiment.sql',import.meta.url),'utf8')
+    await pairWorlds(db)
+    const run=async()=>{
+      const results=[]
+      for(let round=0;round<rounds;round++)for(const index of (contest?lineups:games).keys()){
+        results.push(await campaign(duration,index,round,contest?'discount':undefined))
+      }
+      return results
+    }
+    const before=await run()
+    await db.exec(revision)
+    const after=await run()
+    console.log(JSON.stringify({limits,contest,...compareEconomies(before,after)}))
+  }else if(paired){
     await pairWorlds(db)
     const results=[]
     if(mode==='payouts')await installBudgetTest(db)

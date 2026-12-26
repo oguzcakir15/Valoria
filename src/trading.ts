@@ -31,3 +31,12 @@ export function breakEvenSale(qty:number,cost:number){
   }
   return lo*5
 }
+
+// Full-fill cash difference relative to the displayed quote, including the
+// change in rounded fee. A stricter limit requires a move before it can fill.
+export function limitComparison(side:'buy'|'sell',qty:number,limit:number,quote:number){
+  const perUnit=side==='buy'?limit-quote:quote-limit
+  if(!perUnit)return null
+  if(perUnit<0)return {move:-perUnit}
+  return {cost:qty*perUnit+fee(qty*limit)-fee(qty*quote)}
+}

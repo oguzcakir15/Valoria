@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {deposit,fine,needs,estimate} from '../../src/contractPlan.ts'
+import {bidOptions,deposit,fine,needs,estimate} from '../../src/contractPlan.ts'
 
 const s={prices:[25,40],stock:[4,0]}
 const book={stock:[4,0],basis:[75,0]}
@@ -46,3 +46,21 @@ for(let n=0;n<=12;n++)for(let p=5;p<=500;p+=5){
   assert.ok(x.breakEven>=x.cost&&x.breakEven<x.cost+5)
 }
 console.log('Contract estimates passed including 1,300 buy quantity and limit combinations.')
+
+let comparisons=0
+for(let cap=10;cap<=1500;cap+=5)for(const funds of [-5,0,5,20,70,95,145,300])
+for(const cost of [0,cap/2+0.75,cap-5,cap+10]){
+  const bids=bidOptions(cap,cost,funds)
+  const allowed=[]
+  for(let p=5*Math.ceil(cap/10);p<=cap;p+=5)if(deposit(p)<=funds)allowed.push(p)
+  assert.equal(bids[0]?.price,allowed.at(-1))
+  assert.equal(bids.at(-1)?.price,allowed.find(p=>p>=cost)??allowed.at(-1))
+  assert.ok(bids.length<=3)
+  for(const [i,b] of bids.entries()){
+    assert.ok(allowed.includes(b.price)&&(!i||b.price<bids[i-1].price))
+    assert.equal(b.profit,b.price-cost)
+    assert.equal(b.bond,deposit(b.price))
+  }
+  comparisons++
+}
+console.log(comparisons,'quote comparisons match exhaustive deposit and profit checks.')

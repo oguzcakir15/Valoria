@@ -54,6 +54,7 @@ node --experimental-strip-types tests/market/sourcing-test.mjs
 node --experimental-strip-types tests/market/campaigns.mjs sourcing
 node --experimental-strip-types tests/market/campaigns.mjs payouts 2
 node --experimental-strip-types tests/market/campaigns.mjs deadlines
+node --experimental-strip-types tests/market/campaigns.mjs economy 2 30 tight contest
 ```
 
 The database suite uses an isolated PostgreSQL instance. Use the checklist below for physical devices. Cross-device recovery, account passwords and chat moderation remain outside this prototype.

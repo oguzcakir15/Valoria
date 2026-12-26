@@ -1,6 +1,6 @@
 import {Results} from './Results'
 import {FirstTurn} from './Welcome'
-import {breakEvenSale,fee,maxUnits,minimumQuote} from './trading'
+import {breakEvenSale,limitComparison,fee,maxUnits,minimumQuote} from './trading'
 import {Hunt,HuntResult,type Treasure} from './Hunt'
 import {Contracts,ContractNotice,activeContract,type Tender} from './Contracts'
 import {deposit,needs,estimate} from './contractPlan'
@@ -229,6 +229,7 @@ function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,che
     side==='sell'&&candidate.qty>s.stock[good-1]?'You do not own enough units.':
     side==='sell'&&active?.good===good&&candidate.qty>s.stock[good-1]-active.qty?'Stock reserved for royal delivery.':
     !fits(candidate.qty)?'Insufficient cash after fees and reservations.':''
+  const comparison=problem?null:limitComparison(side,candidate.qty,candidate.price_limit,s.prices[good-1])
   const lotCost=side==='buy'?reserve(candidate):average===null?null:average*candidate.qty
   const floor=problem||lotCost===null||(side==='buy'&&s.day===room.game_days)?null:
     breakEvenSale(candidate.qty,lotCost)
@@ -302,7 +303,7 @@ function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,che
       <div key={panel} className="panel-change">
       {panel==='Exchange'&&s.day===1&&!done&&!s.ready&&<FirstTurn practice={practice} news={()=>{setConfirm(false);setPanel('News')}}/>}
       {panel==='Exchange'&&!done&&s.treasure&&s.treasure.day===s.day-1&&<HuntResult t={s.treasure}/>}
-      {panel==='Exchange'&&!done&&<ContractNotice s={s} open={()=>{setConfirm(false);setPanel('Contracts')}}/>}
+      {panel==='Exchange'&&!done&&<ContractNotice s={s} orders={orders} ledger={ledger} funds={available+commitment} quote={quote} open={()=>{setConfirm(false);setPanel('Contracts')}}/>}
       {panel==='Exchange'&&sale&&!done&&<AuctionResult lot={sale}/>}
       {panel==='Exchange'&&!done&&s.day===({10:5,15:8,30:15})[room.game_days]&&
         <p className="bulletin">Treasure Hunt tonight · Stay online after the close and any auction. You’ll have three minutes to solve the clues.</p>}
@@ -346,6 +347,12 @@ function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,che
             {problem?<p role="alert">{problem}</p>:<div className="trade-preview">
               <div><span>{side==='buy'?'Cash reserved':'Net at minimum'}</span><b>{money(side==='buy'?reserve(candidate):gross-fee(gross))}</b></div>
               <div><span>Fee at limit · 0.5% rounded to £5</span><b>{money(fee(gross))}</b></div>
+              {comparison&&<div className="limit-impact" aria-live="polite">
+                {comparison.move!==undefined?
+                  <>Price must {side==='buy'?'fall':'rise'} by at least {money(comparison.move)} per unit for this order to qualify.</>:
+                  comparison.cost===0?'At this limit, the lower fee offsets the price difference for a full sale.':
+                  <>For a full order at your limit, you {side==='buy'?'pay':'receive'} {money(comparison.cost)} {side==='buy'?'more':'less'} than at the quote, including fees.</>}
+              </div>}
               {side==='sell'&&average!==null&&<div><span>Profit if all sell at minimum</span><Change value={Math.round((gross-fee(gross)-average*candidate.qty)*100)/100}/></div>}
               {floor!==null&&<div className="sale-floor">
                 <span>{side==='buy'?'Resale to break even':'Break-even minimum'}</span>

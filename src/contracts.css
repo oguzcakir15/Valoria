@@ -48,3 +48,9 @@
  .forecast-line{font-size:15px}
  .forecast-line strong{font-size:18px}
 }
+.quote-options {margin:7px 0;font-size:14px}
+.quote-options>div,.quote-options>button {display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:4px;align-items:center;padding:7px;width:100%;text-align:left}
+.quote-options>button {min-height:40px;background:#fff6dc77;color:inherit;border:1px solid #99734688;margin-top:3px;font-size:15px}
+.quote-options>button[aria-pressed=true] .delta {color:inherit}
+.quote-options .delta,.quote-options>div>:last-child {justify-self:end}
+@container(max-width:360px){.quote-options>button{font-size:14px}.quote-options .delta svg{display:none}}

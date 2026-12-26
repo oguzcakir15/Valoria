@@ -1,5 +1,31 @@
 # Valoria campaign balance · 26 December 2026
 
+## Strategy balance after dynamic supply
+
+**Keep the current budgets for now.** A ceiling on high-value royal commissions reduced the specialist’s lead in average wealth. Mixed merchants won more games, and the trading specialist won no extra games. Trading remains the weakest standalone strategy in these tests. We added fee-aware comparisons of trading limits and affordable quotes so players can see their options before committing.
+
+The final check covered 168 paired scenarios (336 completed games). The standard schedule used 24 starting scenarios for each duration and repeated each with tight and wide trading limits. Another 24 long games per rule set let all merchants compete for contracts. These are repeated simulations with 96 distinct starting scenarios. The candidate capped the premium above benchmark cost at the larger of £300 or 40% of cost, only on 30-day games. It changed 68 of 293 invitations on the standard long schedule and 70 of 253 on the competitive one. No caps changed in the shorter controls.
+
+| 30-day setting | Business wins | News wins | Crown wins | Mixed wins |
+| --- | ---: | ---: | ---: | ---: |
+| Tight limits, current | 3 | 0 | 8 | 13 |
+| Tight limits, ceiling | 3 | 0 | 7 | 14 |
+| Wide limits, current | 3 | 1 | 9 | 11 |
+| Wide limits, ceiling | 3 | 1 | 5 | 15 |
+| All bidding, current | 6 | 2 | 8 | 8 |
+| All bidding, ceiling | 8 | 2 | 4 | 10 |
+
+Each row covers 24 games. Each strategy appeared 16 times per standard row. In the all-bidding comparison the Crown specialist appeared 24 times, the other three 18 times each. Compare each rule set against its own control. Under competitive bidding, loss-making awards rose from 6 of 230 to 9 of 229. There were no defaults in either group.
+
+With current rules, the trading specialist’s mean final wealth at tight versus wide limits was £2,008 vs £1,913 over 10 days, £2,050 vs £1,932 over 15, and £2,095 vs £2,077 over 30. Tighter limits can miss trades. Whether showing the cost difference helps people make better decisions needs playtesting.
+
+The test checks each pair for matching private trends, surprise events, final benchmarks, auction counts and tender dates, goods, quantities and deadlines. Random fill ties remain independent. The test SQL lives outside the migration directory and runs only in disposable PostgreSQL. For each duration, repeat the first command with both limit settings. The final argument on the second command enables competitive bidding.
+
+```bash
+node --experimental-strip-types tests/market/campaigns.mjs economy 2 10 tight
+node --experimental-strip-types tests/market/campaigns.mjs economy 2 30 tight contest
+```
+
 ## Dynamic supply check
 
 The first comparison used the same 36 starting seeds and wide limits before and after the supply migration. Each group covered 660 trading days across 10-, 15- and 30-day games with two to four merchants.

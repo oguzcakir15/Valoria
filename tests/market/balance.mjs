@@ -1,6 +1,6 @@
 // node --experimental-strip-types tests/market/balance.mjs (Node 22.6+)
 import assert from 'node:assert/strict'
-import {fee,maxUnits,minimumQuote} from '../../src/trading.ts'
+import {fee,maxUnits,minimumQuote,limitComparison} from '../../src/trading.ts'
 import {purchaseGain} from '../../src/businessModel.ts'
 
 let cases=0,belowCost=0
@@ -50,3 +50,16 @@ for(const cover of [0,100,500])for(const side of ['buy','sell']){
   assert.equal(maxUnits(limit,fits),expected)
 }
 console.log('Maximum quantities match exhaustive search including fees and supply cover.')
+
+// Use the actual net cash flows on either side of each rounding boundary.
+let limitCases=0
+for(const side of ['buy','sell'])for(const qty of [1,5,10,19,20,100,1000]){
+  const cash=p=>(side==='buy'?-1:1)*qty*p-5*Math.round(qty*p/1000)
+  for(const quote of [5,20,25,50,100,150,500,100000])for(const limit of [5,20,25,50,100,150,500,100000]){
+    const qualifies=side==='buy'?quote<=limit:quote>=limit
+    const expected=quote===limit?null:qualifies?{cost:cash(quote)-cash(limit)}:{move:Math.abs(quote-limit)}
+    assert.deepEqual(limitComparison(side,qty,limit,quote),expected)
+    limitCases++
+  }
+}
+console.log(limitCases,'limit comparisons match full cash flows and tick changes.')

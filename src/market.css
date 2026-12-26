@@ -165,3 +165,4 @@ div.quotes,.market-fields label {font-size:13px;color:#5b4a31;font-weight:bold}
 .supply-label.tight {background:#f7dcc2;color:#802f19}
 .supply-label.ample {background:#d7e6cb;color:#214e39}
 .report-line .supply-label {display:block;margin-top:3px}
+.trade-preview .limit-impact {display:block;margin:4px 0;background:#fff4db77;border-left:3px solid #947343;padding:6px 9px;line-height:1.35;color:#513b1f}

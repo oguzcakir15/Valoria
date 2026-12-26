@@ -18,9 +18,11 @@ Select a commodity in the Exchange to compare today’s merchant and supplier re
 
 For a buy, the resale figure assumes the whole lot fills at your maximum and you later sell the same quantity in one order. It includes both rounded fees and treats the lot separately from existing inventory. For a sale, the break-even figure uses your weighted average cost including purchase fees and auction stock, plus the sale fee. Both figures use the first £5 price step that covers the cost. Partial fills can change the fee per unit. The final day has no later trading session, so new buys show a liquidation reminder instead. These estimates never set a limit or submit a trade.
 
+When you move the limit away from the quote, the Exchange shows the extra cost of a higher buy limit or the proceeds forgone at a lower sell limit. Both assume full fills and compare rounded fees at each price. A stricter limit shows how far the price must move before the order qualifies. **Use quote** resets just the limit field.
+
 ## Reading market volume
 
-The Exchange compares a limit against up to five recent closes. A buy qualifies at or below the maximum and a sale at or above the minimum. This count describes previous prices only. Your fills count units received or sold against units requested for the same good and side over those days. **Use quote** resets just the limit field. Add or update the order to save it.
+The Exchange compares a limit against up to five recent closes. A buy qualifies at or below the maximum and a sale at or above the minimum. This count describes previous prices only. Your fills count units received or sold against units requested for the same good and side over those days. Add or update the order to save it.
 
 History shows matched units per good at each close, counting each transaction once and including background merchants. Auctions and contract deliveries are separate. Older closes retain prices only and are excluded from volume averages and size warnings. No live orders or individual rival fills are shared. In History and Report, compare the closing price with your own limit to distinguish an ineligible order from a shortage of units.
 
@@ -89,6 +91,8 @@ Each trading close before the final day has a 20% chance of an English auction. 
 - If all clients disconnect, the deadline still applies. The first subsequent market read or auction action completes an expired sale before revealing the new day. The next morning's purchases, income and maintenance post once. The Exchange displays the result and Report retains it on the day the auction opened. Stock and cost basis include wins after that day's trades.
 
 ## Royal contracts
+
+For an open tender, the Exchange previews estimated profit at the highest affordable quote until you save a bid. Under **Compare affordable quotes**, the top amount fits your available cash after the supply reserve and deposit. The low amount is the first permitted £5 step covering estimated cost. A middle option appears when there is space. If no affordable quote covers costs, only the highest affordable amount appears with a loss warning. Selecting a row edits the input only. You can still enter your own price.
 
 Enter a total quote and expand **Estimated cost** for the break-even quote and assumptions. The delivery estimate uses the average cost of stock remaining after planned sales. It uses the limit for a saved buy order, today's price for any remaining gap and the estimated fee for each purchase. It allocates the blended cost only to the units delivered. If the stock ledger is incomplete, the preview flags its use of today's price. The returned deposit adds no profit. Prices, partial fills and subsequent trades can change the outcome.
 

@@ -1,3 +1,4 @@
+import {checkPremium} from './economy.mjs'
 import {checkSupply} from './supply.mjs'
 import {PGlite} from '@electric-sql/pglite'
 import fs from 'node:fs'
@@ -776,5 +777,6 @@ for(const [days,count,mode] of [[10,4,'rank'],[15,3,'split'],[30,4,'split'],[10,
   console.log(days+' days: treasure hunt '+mode+' with '+count+' players, private clues and final scores OK')
 }
 await checkSupply(db,supply)
+await checkPremium(db,fs.readFileSync(new URL('./premium-experiment.sql',import.meta.url),'utf8'))
 }catch(e){console.error(e.stack,e.where,e.hint,e.position);process.exitCode=1}
 await db.close()

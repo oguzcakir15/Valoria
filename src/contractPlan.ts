@@ -1,4 +1,4 @@
-import {fee} from './trading.ts'
+import {fee,minimumQuote} from './trading.ts'
 
 export type Draft={good:number;side:string;qty:number;price_limit:number}
 type Lot={good:number;qty:number}
@@ -37,4 +37,22 @@ export function estimate(s:Market,t:Lot,orders:Draft[],ledger:Ledger,payment:num
   const profit=Math.round(100*(payment-cost))/100
   return {cost,profit,short,pending,fees,fallback,average,orderValue,gapValue,
     belowMarket:!!buy&&buy.price_limit<price,breakEven:5*Math.ceil(cost/5)}
+}
+
+// After reserving the missing stock, find the largest permitted quote the
+// deposit can support. The £5 deposit steps leave several quotes at each step.
+export function bidOptions(cap:number,cost:number,freeForDeposit:number){
+  let low=minimumQuote(cap)/5,high=cap/5
+  if(deposit(low*5)>freeForDeposit)return []
+  while(low<high){
+    const mid=Math.ceil((low+high)/2)
+    if(deposit(mid*5)<=freeForDeposit)low=mid
+    else high=mid-1
+  }
+  const top=low*5
+  const floor=Math.min(top,Math.max(minimumQuote(cap),5*Math.ceil(cost/5)))
+  const middle=floor+5*Math.floor((top-floor)/10)
+  return [...new Set([top,middle,floor])].map(price=>({
+    price,bond:deposit(price),profit:Math.round(100*(price-cost))/100
+  }))
 }

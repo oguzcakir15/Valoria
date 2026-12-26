@@ -1,8 +1,8 @@
 import {minimumQuote} from './trading'
-import {deposit,estimate,fine,needs,type Draft} from './contractPlan'
+import {bidOptions,deposit,estimate,fine,needs,type Draft} from './contractPlan'
 import {Crown,ArrowRight,LockKeyhole,TriangleAlert,PackageCheck,Clock3} from 'lucide-react'
 import type {Sheet} from './Market'
-import {goods,money} from './marketInfo'
+import {Change,goods,money} from './marketInfo'
 import './contracts.css'
 
 export type Tender={
@@ -21,13 +21,15 @@ export function result(t:Tender,day:number){
   return who+' missed delivery. Deposit lost and '+money(t.fine)+' fine.'
 }
 
-export function ContractNotice({s,open}:{s:Sheet;open:()=>void}){
+export function ContractNotice({s,open,orders,ledger,funds,quote}:Pick<Details,'s'|'orders'|'ledger'|'funds'|'quote'>&{open:()=>void}){
   const active=activeContract(s)
   const tender=s.contracts.find(t=>t.status==='open')
   const previous=s.contracts.find(t=>t.mine&&t.due===s.day-1)
   const lost=s.contracts.find(t=>!t.mine&&t.quote&&t.day===s.day-1)
   const missing=active?Math.max(0,active.qty-s.stock[active.good-1]):0
   if(!active&&!previous&&!lost&&!tender&&!s.crownDebt)return null
+  const preview=tender&&!active&&!s.ready&&!quote?
+    bidOptions(tender.cap,estimate(s,tender,orders,ledger,0).cost,funds-needs(s,tender,orders).cover)[0]:null
   return <button className="contract-notice" onClick={open}><Crown size={22}/>
     <span>
       {previous&&<span>{result(previous,s.day)}</span>}
@@ -35,6 +37,7 @@ export function ContractNotice({s,open}:{s:Sheet;open:()=>void}){
       {s.crownDebt>0&&<span>Unpaid Crown fine · {money(s.crownDebt)}</span>}
       {active?<b>{lot(active)} due {active.due===s.day?'today':'Day '+active.due} · {missing?missing+' still needed':'Ready to deliver'}</b>:
         tender&&<b>Royal contract · {lot(tender)} · Up to {money(tender.cap)}</b>}
+      {preview&&<span>At {money(preview.price)} · Est. {preview.profit<0?'loss':'profit'} {money(Math.abs(preview.profit))} if delivered</span>}
     </span><ArrowRight size={18}/></button>
 }
 
@@ -107,6 +110,8 @@ export function Contracts({s,orders,quote,funds,locked,save,review,trade,ledger,
     tender&&!s.ready&&value<minimumQuote(tender.cap)?'Minimum quote is '+money(minimumQuote(tender.cap))+'.':
     tender&&value>tender.cap?'Above the Crown budget.':
     deposit(value)+cover>funds?'Not enough cash for the deposit and supply reserve.':''
+  const options=tender&&!active&&!s.ready?
+    bidOptions(tender.cap,estimate(s,tender,orders,ledger,0).cost,funds-cover):[]
   const payment=active?.payment??(!problem?value:null)
   const bond=active?.bond??deposit(value)
   return <section className="contracts">
@@ -136,6 +141,16 @@ export function Contracts({s,orders,quote,funds,locked,save,review,trade,ledger,
           <div>Supply reserve<b>{money(cover)}</b></div>
         </div>}
         {!active&&problem&&<p role="alert">{problem}</p>}
+        {options.length>0&&<details className="quote-options">
+          <summary>Compare affordable quotes</summary>
+          <p>Lower quotes can win more often. Estimates assume delivery. Select a row to edit your quote, then save it separately.</p>
+          <div><span>Quote</span><span>Deposit</span><span>Est. profit</span></div>
+          {options.map(o=><button key={o.price} type="button" disabled={locked}
+            aria-pressed={value===o.price} onClick={()=>edit(String(o.price))}>
+            <b>{money(o.price)}</b><span>{money(o.bond)}</span><Change value={o.profit}/>
+          </button>)}
+          {options[0].profit<0&&<p className="caution">Even the highest affordable quote leaves an estimated loss.</p>}
+        </details>}
         <Forecast {...{s,orders,ledger,payment,locked,trade}} t={current}/>
         {payment!=null&&<p className="market-note"><b>Missed delivery costs {money(bond+fine(payment))}</b> · {money(bond)} deposit + {money(fine(payment))} fine. Deliver to recover the deposit.</p>}
         {!active&&missing>0&&<details className="reserve-help"><summary>How the reserve works</summary>
