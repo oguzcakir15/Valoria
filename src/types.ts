@@ -1,5 +1,5 @@
 export type RoomPhase = 'lobby' | 'in_game' | 'results';
-export interface Room { id: string; code: string; host_id: string; phase: RoomPhase; game_days: 10 | 15 | 30; created_at: string; }
+export interface Room { id: string; market_revision: number; code: string; host_id: string; phase: RoomPhase; game_days: 10 | 15 | 30; created_at: string; }
 export interface Member { room_id: string; user_id: string; nickname: string; joined_at: string; }
 export interface ChatMessage { id: number; room_id: string; sender_id: string; body: string; created_at: string; client_nonce: string; }
 export type ChatView = 'compact'|'expanded'|'closed';

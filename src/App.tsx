@@ -1,3 +1,4 @@
+import {queueReads} from './sync';
 import {SoundButton,useSignal} from './Soundscape';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {BookOpen, Check, ChevronDown, Ship, ArrowRight, Crown, Expand, LogOut, MessageCircle, Moon, Send, Shield, Sun, Users, Wifi, WifiOff, X} from 'lucide-react';
@@ -68,16 +69,20 @@ export default function App(){
     }
   },[restoreFailed,online,room,userId]);
   const messagesLoaded=useRef(false);
+  const roomRead=useRef(0);
 
   const loadRoom=useCallback(async(roomId:string)=>{
-    if(!supabase)return;
+    if(!supabase||currentRoomRef.current!==roomId)return;
+    const read=++roomRead.current;
     const [r,m]=await Promise.all([
-      supabase.from('valoria_rooms').select('id,code,host_id,phase,game_days,created_at').eq('id',roomId).maybeSingle(),
+      supabase.from('valoria_rooms').select('id,code,host_id,phase,game_days,created_at,market_revision').eq('id',roomId).maybeSingle(),
       supabase.from('valoria_members').select('room_id,user_id,nickname,joined_at').eq('room_id',roomId).order('joined_at',{ascending:true})
     ]);
+    if(read!==roomRead.current||currentRoomRef.current!==roomId)return;
     if(r.error)throw r.error;if(m.error)throw m.error;
-    if(!isActiveRoom(r.data)){if(currentRoomRef.current===roomId){currentRoomRef.current=null;setRoom(null);localStorage.removeItem(storageKey)}return;}
-    if(currentRoomRef.current!==roomId)return;
+    if(!isActiveRoom(r.data)){
+      currentRoomRef.current=null;setRoom(null);localStorage.removeItem(storageKey);return;
+    }
     setRoom(r.data as Room);setMembers((m.data??[]) as Member[]);
   },[]);
   const loadMessages=useCallback(async(roomId:string)=>{
@@ -103,8 +108,13 @@ export default function App(){
   const attachRoom=useCallback(async(id:string)=>{
     setSyncFailed(false);currentRoomRef.current=id;localStorage.setItem(storageKey,id);
     lastMessageId.current=0;messagesLoaded.current=false;setMessages([]);setUnread(0);setError('');
-    await loadRoom(id);
-  },[loadRoom,loadMessages]);
+    try{await loadRoom(id)}
+    catch(err){
+      // Create/join succeeded. Keep the returned ID and retry the read only.
+      if(currentRoomRef.current===id){setRoom(null);setMembers([]);setRestoreFailed(true)}
+      throw err;
+    }
+  },[loadRoom]);
 
   useEffect(()=>{
     let live=true;
@@ -147,37 +157,44 @@ export default function App(){
     const client=supabase;
     const id=room.id;
     let alive=true;
-    let refreshing=false,again=false;
-    const onChange=()=>{
-      if(!alive||document.hidden||!navigator.onLine)return;
-      if(refreshing){again=true;return}
-      refreshing=true;
-      void Promise.all([loadRoom(id),loadMessages(id)])
-        .then(()=>{if(alive)setSyncFailed(false)})
-        .catch(()=>{if(alive)setSyncFailed(true)})
-        .finally(()=>{
-          refreshing=false;
-          if(again){again=false;onChange()}
-        });
+    const canRead=()=>alive&&currentRoomRef.current===id&&!document.hidden&&navigator.onLine;
+    const failures=new Set<string>();
+    function reader(key:string,load:(id:string)=>Promise<void>){
+      return queueReads(async()=>{
+        try{await load(id);failures.delete(key)}
+        catch{failures.add(key)}
+        if(alive&&currentRoomRef.current===id)setSyncFailed(failures.size>0);
+      },canRead);
+    }
+    const syncRoom=reader('room',loadRoom);
+    const syncChat=reader('chat',loadMessages);
+    let chatTimer=0;
+    const onMessage=()=>{
+      if(!canRead()||chatTimer)return;
+      chatTimer=window.setTimeout(()=>{chatTimer=0;void syncChat()},200);
+    };
+    const wake=()=>{
+      window.clearTimeout(chatTimer);chatTimer=0;
+      void syncRoom();void syncChat();
     };
     const channel:RealtimeChannel=client.channel('valoria-room:'+id,{config:{private:true}})
-      .on('postgres_changes',{event:'*',schema:'public',table:'valoria_members',filter:`room_id=eq.${id}`},onChange)
-      .on('postgres_changes',{event:'INSERT',schema:'public',table:'valoria_messages',filter:`room_id=eq.${id}`},onChange)
-      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'valoria_rooms',filter:`id=eq.${id}`},onChange)
+      .on('postgres_changes',{event:'*',schema:'public',table:'valoria_members',filter:`room_id=eq.${id}`},syncRoom)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'valoria_messages',filter:`room_id=eq.${id}`},onMessage)
+      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'valoria_rooms',filter:`id=eq.${id}`},syncRoom)
       .subscribe(status=>{
         if(!alive)return;
         setConnection(status);
-        if(status==='SUBSCRIBED')onChange();
+        if(status==='SUBSCRIBED')wake();
       });
-    if(!refreshing)onChange();
-    const poll=window.setInterval(onChange,15000);
-    const wake=()=>onChange();
+    void syncChat();
+    const poll=window.setInterval(wake,15000);
     window.addEventListener('online',wake);
     window.addEventListener('focus',wake);
     document.addEventListener('visibilitychange',wake);
     return()=>{
       alive=false;
       window.clearInterval(poll);
+      window.clearTimeout(chatTimer);
       window.removeEventListener('online',wake);
       window.removeEventListener('focus',wake);
       document.removeEventListener('visibilitychange',wake);

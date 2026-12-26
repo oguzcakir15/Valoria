@@ -1,3 +1,4 @@
+import {queueReads} from './sync'
 import {Results} from './Results'
 import {FirstTurn} from './Welcome'
 import {breakEvenSale,limitComparison,fee,maxUnits,minimumQuote} from './trading'
@@ -64,7 +65,7 @@ export default function Market({online,room,userId,home,practice,closeGuide,ente
     if(event)signal(event)
   },[sheet,signal])
   const [error,setError]=useState('')
-  const [refresh,setRefresh]=useState(0)
+  const wakeMarket=useRef<()=>void>(()=>{})
   const [presenceFailed,setPresenceFailed]=useState(false)
   const [checking,setChecking]=useState(false)
   const submitted=useRef(0)
@@ -77,10 +78,7 @@ export default function Market({online,room,userId,home,practice,closeGuide,ente
       active=true
       try{
         const {error}=await supabase!.rpc('valoria_presence',{p_room:room.id})
-        if(live){
-          setPresenceFailed(!!error)
-          if(!error)setRefresh(n=>n+1)
-        }
+        if(live)setPresenceFailed(!!error)
       }catch{if(live)setPresenceFailed(true)}finally{active=false}
     }
     void pulse()
@@ -91,22 +89,19 @@ export default function Market({online,room,userId,home,practice,closeGuide,ente
   const bidding=sheet!=null&&'auction' in sheet
   const hunting=sheet!=null&&'hunt' in sheet
   useEffect(()=>{if(bidding||hunting)closeGuide()},[bidding,hunting,closeGuide])
-  const waiting=sheet!=null&&'ready' in sheet&&sheet.ready
   useEffect(()=>{
     if(!online){setReturning(true);return}
-    let live=true,loading=false,timer=0
-    async function load(){
-      if(!live||loading||document.hidden)return
+    let live=true,timer=0
+    const visible=()=>live&&!document.hidden&&navigator.onLine
+    const load=queueReads(async()=>{
       window.clearTimeout(timer)
-      loading=true
-      let pause=bidding?1300:hunting||waiting?3000:0
+      let pause=3000
+      const turn=submitted.current
       try{
-        const turn=submitted.current
         const start=Date.now()
         const {data,error}=await supabase!.rpc('valoria_market',{p_room:room.id})
-        if(!live||turn!==submitted.current)return
+        if(!visible()||turn!==submitted.current)return
         if(error){
-          pause=3000
           setError(error.code==='PGRST202'?'The market is awaiting its database update. Room chat is available.':error.message)
           return
         }
@@ -116,36 +111,51 @@ export default function Market({online,room,userId,home,practice,closeGuide,ente
           event.endsAt=received+event.remaining-Math.min(1000,(received-start)/2)
           pause=Math.max(150,Math.min(data.hunt?3000:1300,event.remaining+50))
         }else if(!data.history||!data.business||!data.news||!data.intel||!data.auctions||!data.contracts){
-          pause=3000;setError('Updating market records…');return
+          setError('Updating market records…');return
+        }else{
+          pause=data.phase==='results'?0:data.ready?3000:15000
         }
         if(previous.current&&previous.current.revision>data.revision){pause=1500;return}
         setError('')
         setSheet(data)
         setReturning(false)
         setChecking(false)
-      }catch{pause=3000;if(live)setError('Market connection interrupted.')}
+      }catch{if(visible()&&turn===submitted.current)setError('Market connection interrupted.')}
       finally{
-        loading=false
-        if(live&&pause&&!document.hidden)timer=window.setTimeout(load,pause)
+        if(visible()&&pause)timer=window.setTimeout(load,pause)
       }
+    },visible)
+    const wake=()=>{void load()}
+    const visibility=()=>{
+      if(document.hidden){
+        submitted.current++
+        setReturning(true)
+        window.clearTimeout(timer)
+      }else wake()
     }
-    const wake=()=>{if(!document.hidden)void load()}
-    void load()
+    wakeMarket.current=wake
     window.addEventListener('focus',wake)
-    document.addEventListener('visibilitychange',wake)
-    return ()=>{live=false;window.clearTimeout(timer);window.removeEventListener('focus',wake);document.removeEventListener('visibilitychange',wake)}
-  },[room,refresh,bidding,hunting,waiting,online])
-  const blocked=!online||returning||!!error
-  const reload=()=>setRefresh(n=>n+1)
-  // Only a read started after the submission can release the order sheet.
+    document.addEventListener('visibilitychange',visibility)
+    return ()=>{
+      live=false;window.clearTimeout(timer)
+      wakeMarket.current=()=>{}
+      window.removeEventListener('focus',wake)
+      document.removeEventListener('visibilitychange',visibility)
+    }
+  },[room.id,online])
+  // Room revisions trigger market reads. Unrelated chat or member changes do not.
+  useEffect(()=>{wakeMarket.current()},[room.id,room.phase,room.market_revision,online])
+  const blocked=!online||returning||!!error||checking
+  const reload=()=>wakeMarket.current()
+  // Only a read started after the action can release its controls.
   const verify=()=>{submitted.current++;setChecking(true);reload()}
   return <div className="market-scroll">
     {online&&presenceFailed&&!error&&room.phase==='in_game'&&<p role="status">Checking your connection to the room…</p>}
     {online&&error&&<p role="alert">{error} <button onClick={reload}>Retry</button></p>}
     {online&&!sheet&&!error&&<p>Opening the exchange…</p>}
-    {sheet&&('hunt' in sheet?<Hunt blocked={blocked} h={sheet.hunt} room={room.id} refresh={reload}/>:
+    {sheet&&('hunt' in sheet?<Hunt blocked={blocked} h={sheet.hunt} room={room.id} refresh={verify}/>:
       'auction' in sheet?<Auction blocked={blocked} key={'lot-'+sheet.day} lot={sheet.auction} room={room.id}
-      refresh={reload}/>:<Exchange storage={storage} blocked={blocked} checking={checking} verify={verify} enter={enter} practice={practice} key={sheet.day+'-'+sheet.phase} s={sheet} room={room} userId={userId}
+      refresh={verify}/>:<Exchange storage={storage} blocked={blocked} checking={checking} verify={verify} enter={enter} practice={practice} key={sheet.day+'-'+sheet.phase} s={sheet} room={room} userId={userId}
       refresh={reload} home={home}/>)}
   </div>
 }

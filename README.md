@@ -16,9 +16,11 @@ Tap the speaker in the header. The original **Moonlit Harbour** instrumental loo
 
 ## If the connection drops
 
-Keep the same tab and browser. A banner shows when the browser is offline. You can still edit your local trading draft. Live timers continue. Valoria checks the room, chat and prices when the connection returns. If reopening a saved room fails, select **Retry connection**.
+Keep the same tab and browser. A banner shows when the browser is offline. You can still edit your local trading draft. Live timers continue. Valoria checks the room, chat and prices when the connection returns. If opening a saved room fails, select **Retry connection**. Once the server returns a room ID, Valoria saves it so a failed first load can reopen the same seat.
 
 If **Confirm End Day** loses its reply, wait for the exchange to check the server. A locked day stays locked. If the server still shows an open day, review the draft and confirm again. The game never submits a turn automatically. Chat checks a message’s ID against the room history so it can recognise a successful send even when the reply was lost.
+
+Room chat and the market refresh separately. A chat burst triggers a batched message check. Only one market read runs at a time while connected. Changes arriving during that read request one follow-up. Supabase database requests have a 10-second timeout. After a timeout, check the latest state before trying an action again because the server may already have accepted it.
 
 ## What you can play
 
@@ -51,6 +53,8 @@ node --experimental-strip-types tests/market/liquidity.mjs
 node --experimental-strip-types tests/market/signals.mjs
 node --experimental-strip-types tests/market/results.mjs
 node --experimental-strip-types tests/market/events.mjs
+node --experimental-strip-types tests/market/sync.mjs
+node --experimental-strip-types tests/market/campaigns.mjs replay 1
 node --experimental-strip-types tests/market/campaigns.mjs wide
 node --experimental-strip-types tests/market/campaigns.mjs tight
 node --experimental-strip-types tests/market/competition-test.mjs
@@ -65,7 +69,7 @@ node --experimental-strip-types tests/market/campaigns.mjs race 3 30 wide
 node --experimental-strip-types tests/market/campaigns.mjs race 3 30 tight contest
 ```
 
-The database suite uses an isolated PostgreSQL instance. Use the checklist below for physical devices. Cross-device recovery, account passwords and chat moderation remain outside this prototype.
+The database suite uses an isolated PostgreSQL instance. The replay test runs 36 campaigns with two to four players, resubmits each turn, repeats auction and hunt actions, and retries chat with the same message ID. It checks server revisions, reconnect snapshots and final accounts. This exercises serialised requests in PGlite. Real network concurrency and device suspension need separate tests. Use the checklist below for physical devices. Cross-device recovery, account passwords and chat moderation remain outside this prototype.
 
 ## Setup (in your test Supabase project)
 1. Create a separate *test* Supabase project, or carefully plan a safe migration for your existing one. **Never share service-role or database credentials in a chat or frontend file.**
@@ -101,6 +105,7 @@ The migration adds the 3 Valoria tables to `supabase_realtime`, with RLS per-mem
 
 ### Connection regression checks in a test room
 
+- With four players, keep chat active while three players lock their turns. Check the fourth player sees three ready before the chat stops.
 - Take one client offline, save an order and type a message. Check that End Day and Send are unavailable. Reconnect and check that both drafts remain.
 - Interrupt the lock request before delivery, then interrupt a second attempt after the server commits. Block market reads temporarily in each case. The order sheet must stay locked for editing until a fresh snapshot arrives. Only the first case should allow a manual resubmission.
 - Drop the reply to a delivered chat message. Refresh the room state. Check that the message appears once and any newer text in the composer remains.

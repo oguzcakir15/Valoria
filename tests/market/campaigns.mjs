@@ -1,3 +1,4 @@
+import {replayChecks} from './multiplayer.mjs'
 // Run with Node 22.6+ and --experimental-strip-types. No production credentials.
 import {compareEconomies} from './economy.mjs'
 import {lineups,policies,pairWorlds,contractPrice,auditContracts,compare} from './competition.mjs'
@@ -15,7 +16,7 @@ const strategies=['Business','News','Crown','Mixed']
 // All six pairs, all four triples and two four-seat games. Eight seats per policy.
 const games=['01','23','02','13','03','12','012','123','230','301','0123','3210']
 const mode=process.argv[2]??'wide'
-assert.ok(['wide','tight','competition','sourcing','payouts','deadlines','economy','race'].includes(mode))
+assert.ok(['wide','tight','competition','sourcing','payouts','deadlines','economy','race','replay'].includes(mode))
 const race=mode==='race'
 const economy=mode==='economy'||race
 const commissions='202612260007_commissions.sql'
@@ -140,6 +141,7 @@ async function campaign(days,index,round,policy,timing,percent=100){
   await seat(0)
   await q('select valoria_start_room($1)',[id])
   const view=()=>q('select valoria_market($1) v',[id])
+  const replay=mode==='replay'?replayChecks(db,q,id,view):null
   const checkpoints=[]
   let hunts=0
   for(let day=1;day<=days;day++){
@@ -158,7 +160,11 @@ async function campaign(days,index,round,policy,timing,percent=100){
       assert.deepEqual(Object.keys(s.news[0]).sort(),['day','event','outlook','reports'])
       assert.ok(!s.ready&&s.cash>=0&&s.stock.every(n=>n>=0))
       const rate=policy?contractPrice(policy,style,index,day,i):({Crown:100,Mixed:90}[style]??null)
-      await q('select valoria_lock_day($1,$2,$3,$4,null,$5)',[id,day,...plan(s,days,style,rate,timing)])
+      if(replay&&day===1)await replay.chat()
+      const args=[id,day,...plan(s,days,style,rate,timing)]
+      const submit=()=>q('select valoria_lock_day($1,$2,$3,$4,null,$5)',args)
+      await submit()
+      if(replay)await replay.turn(submit,day,i,styles.length)
     }
     let state=await view()
     if(state.auction){
@@ -170,7 +176,9 @@ async function campaign(days,index,round,policy,timing,percent=100){
         const {auction:a}=await view()
         const price=Math.max(a.reserve,a.price+5)
         const bid=['News','Mixed'].includes(styles[i])&&price<=a.budget&&price<=.9*a.quantity*a.quote
-        await q('select valoria_auction($1,$2,$3,$4)',[id,day,bid?'bid':'pass',bid?price:null])
+        const offer=()=>q('select valoria_auction($1,$2,$3,$4)',[id,day,bid?'bid':'pass',bid?price:null])
+        await offer()
+        if(replay)await replay.offer(offer)
         if(bid){
           if(leader!==-1){
             await seat(leader)
@@ -187,7 +195,9 @@ async function campaign(days,index,round,policy,timing,percent=100){
       hunts++
       for(const i of styles.keys()){
         await seat(i)
-        await q("select valoria_hunt($1,0,'leave',null)",[id])
+        const leave=()=>q("select valoria_hunt($1,0,'leave',null)",[id])
+        await leave()
+        if(replay)await replay.leave(leave)
       }
     }
   }
@@ -275,6 +285,7 @@ async function campaign(days,index,round,policy,timing,percent=100){
     result.policy=policy
     result.tenders=auditContracts(final,sheets,days)
   }
+  if(replay)result.replays=replay.counts
   await db.exec('rollback')
   return result
 }
