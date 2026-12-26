@@ -1,4 +1,18 @@
-export type Close={day:number;prices:number[];volume?:number[]}
+export type Supply='tight'|'normal'|'ample'
+export type Close={day:number;prices:number[];volume?:number[];supply?:Supply[]}
+
+// Count only consecutive recorded closes. Missing records break the run.
+export function supplyRun(history:Close[],good:number){
+  const last=history.at(-1)
+  const level=last?.supply?.[good-1]
+  if(!last||!level)return null
+  let days=1
+  for(let i=history.length-2;i>=0;i--){
+    if(history[i].day!==last.day-days||history[i].supply?.[good-1]!==level)break
+    days++
+  }
+  return {day:last.day,level,days}
+}
 export type Side='buy'|'sell'
 export type Order={good:number;side:Side;qty:number;price_limit:number}
 export type Trade=Order & {day:number;filled:number|null;price:number|null;fee:number|null}

@@ -1,6 +1,6 @@
 # Valoria · Merchant Exchange
 
-Run `supabase/migrations/202612250001_market.sql` after Milestone 1, once in the Valoria project's SQL editor. It is transactional and can be reapplied. Do not rerun the original setup. Existing matches begin on trading day 1 with their members and messages intact. Apply `202612250002_ledger.sql`, `202612250003_businesses.sql`, `202612250004_news.sql`, `202612250005_gazette.sql`, `202612250006_intelligence.sql`, `202612250007_auctions.sql`, `202612250008_contracts.sql`, `202612260001_treasure_hunt.sql`, `202612260002_market_review.sql`, `202612260003_rematches.sql` and `202612260004_liquidity.sql` once each, in that order. Existing merchants start with no businesses. Refresh cached tabs. The ledger migration preserves the latest known close and records every future close, including days without trades.
+Run `supabase/migrations/202612250001_market.sql` after Milestone 1, once in the Valoria project's SQL editor. It is transactional and can be reapplied. Do not rerun the original setup. Existing matches begin on trading day 1 with their members and messages intact. Apply `202612250002_ledger.sql`, `202612250003_businesses.sql`, `202612250004_news.sql`, `202612250005_gazette.sql`, `202612250006_intelligence.sql`, `202612250007_auctions.sql`, `202612250008_contracts.sql`, `202612260001_treasure_hunt.sql`, `202612260002_market_review.sql`, `202612260003_rematches.sql`, `202612260004_liquidity.sql` and `202612260005_supply.sql` once each, in that order. Existing merchants start with no businesses. Refresh cached tabs. The ledger migration preserves the latest known close and records every future close, including days without trades.
 
 ## Invitations
 
@@ -23,6 +23,14 @@ For a buy, the resale figure assumes the whole lot fills at your maximum and you
 The Exchange compares a limit against up to five recent closes. A buy qualifies at or below the maximum and a sale at or above the minimum. This count describes previous prices only. Your fills count units received or sold against units requested for the same good and side over those days. **Use quote** resets just the limit field. Add or update the order to save it.
 
 History shows matched units per good at each close, counting each transaction once and including background merchants. Auctions and contract deliveries are separate. Older closes retain prices only and are excluded from volume averages and size warnings. No live orders or individual rival fills are shared. In History and Report, compare the closing price with your own limit to distinguish an ineligible order from a shortage of units.
+
+## Commodity supply
+
+New campaigns track production separately for all six goods. In History, inspect a settled day or check Report for the full market. Tight means background merchants offered fewer units than usual at a given relative price. Ample means more. The number actually traded also depends on demand, competing orders and the closing price. A tight market can still see a price fall. The Exchange shows the most recent run of days in the same band. The current band is hidden until settlement. A survey is an estimate and can disagree with the outcome.
+
+The morning edition sets a private index before any orders. Start at 100. Carry 45% of the previous deviation from 100 and subtract 120 times the current fractional trend. For the affected good only, subtract 12 after a positive price shock or add 12 after a negative one. Round to the nearest integer and clamp to 70–130. Wheat weather already contributes to its trend. No player order, rumour, displayed quote or additional random draw enters the index.
+
+Scale only the background sellers’ offer curve by the index divided by 100, before rounding quantities. Buyer demand, player quantities, fees, price guards and the independent valuation benchmark retain their rules. A settled index at or below 90 is tight, 110 or above is ample, and the rest is normal. Only these labels are public to members. Matches with a first edition published before the migration retain fixed supply throughout, including partially submitted days. Rematches start fresh.
 
 ## Prototype rules
 
@@ -129,7 +137,7 @@ For each duration, use v33 defaults with trial index i from 0 through 89, seed 6
 
 ## Design and scope
 
-Based on the v33 simulation. This prototype uses simplified persistent trends and fixed background depth. Persistent sector supply changes remain deferred. Price steps, volume/imbalance scoring, daily price guards, proportional fills and independent liquidation follow the simulator design. Ties use a fresh server seed. The 1,000-unit and £100,000 limit bounds protect arithmetic. See the [campaign comparison](BALANCE.md) for simulated results at each duration. Human playtests are still needed. No automated exit predictor.
+Based on the v33 simulation. This prototype uses persistent trends and variable background supply. The supply response and recovery rates are provisional. Price steps, volume/imbalance scoring, daily price guards, proportional fills and independent liquidation follow the simulator design. Ties use a fresh server seed. The 1,000-unit and £100,000 limit bounds protect arithmetic. See the [campaign comparison](BALANCE.md) for simulated results at each duration. Human playtests are still needed. No automated exit predictor.
 
 The 80% auction floor remains provisional.
 

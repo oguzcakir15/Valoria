@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {recentMarket,outcome} from '../../src/liquidity.ts'
+import {recentMarket,outcome,supplyRun} from '../../src/liquidity.ts'
 
 const buy={good:2,side:'buy',price_limit:40,qty:11}
 const sell={...buy,side:'sell'}
@@ -26,3 +26,12 @@ for(const side of ['buy','sell']){
   assert.equal(outcome({...order,side,filled:0,price:side==='buy'?45:35}),'limit')
 }
 console.log('Market volume, price limits, partial fills and old history OK')
+
+const levels=['tight','normal','ample','ample'].map((level,i)=>({day:i+1,supply:[level,'normal']}))
+assert.deepEqual(supplyRun(levels,1),{day:4,level:'ample',days:2})
+assert.deepEqual(supplyRun(levels,2),{day:4,level:'normal',days:4})
+assert.equal(supplyRun([levels[0],levels[3]],2).days,1)
+assert.equal(supplyRun([levels[0],{day:2},levels[2]],2).days,1)
+assert.equal(supplyRun([{day:1}],1),null)
+assert.equal(supplyRun([],1),null)
+console.log('Supply history, gaps and legacy games OK')

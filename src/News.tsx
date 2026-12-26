@@ -1,8 +1,9 @@
+import {supplyRun} from './liquidity'
 import {DeskPanel,Tips,campaignNote,surveyNote,type Desk} from './Intelligence'
 import {comparison,direction,review} from './marketSignals'
 import {useState} from 'react'
 import {CloudSun, Newspaper, Wheat, Trees, Pickaxe, Scroll, Gem, Flower2} from 'lucide-react'
-import {Change,goods,headline,money,opening,type Report} from './marketInfo'
+import {SupplyLabel,Change,goods,headline,money,opening,type Report} from './marketInfo'
 import type {Sheet} from './Market'
 
 const symbols=[Wheat,Trees,Pickaxe,Scroll,Flower2,Gem]
@@ -33,10 +34,11 @@ function Source({report:r,label,previous,from,to}:{report:Report;label:string;pr
 export function MarketSignals({s,good,previous}:{s:Sheet;good:number;previous?:number}){
   const edition=s.news.find(e=>e.day===s.day)
   const pair=edition?.reports[good-1]
+  const run=supplyRun(s.history,good)
   const survey=s.intel.surveys.find(r=>r.day===s.day&&r.good===good)
   const story=s.intel.tips.find(t=>t.day===s.day)?.stories.find(t=>t.good===good)
   const outlook=good===1&&edition?.outlook
-  if(!pair&&!survey&&!story)return null
+  if(!pair&&!survey&&!story&&!run)return null
   return <section className="market-signals" aria-label={goods[good-1]+' market signals'}>
     <div className="signal-heading">
       <b>{goods[good-1]} · Day {s.day}</b>
@@ -48,6 +50,10 @@ export function MarketSignals({s,good,previous}:{s:Sheet;good:number;previous?:n
     </div>}
     {outlook&&<p>{forecasts[outlook]}</p>}
     {story&&<p><b>Unverified</b> · {story.wide?'Widespread':'Local'} shortage rumour.</p>}
+    {run&&<p className="supply-history">
+      <span>{run.days===1?'Day '+run.day+' close':'Days '+(run.day-run.days+1)+'–'+run.day+' closes'}</span>
+      <SupplyLabel level={run.level}/>
+    </p>}
     {survey&&<p className="private-signal"><b>Your survey</b> · {surveyNote(survey)}</p>}
   </section>
 }
@@ -97,6 +103,7 @@ export function News({s,open,desk}:{s:Sheet;desk:Desk;open:(good:number)=>void})
           {from!=null&&<span>Open <b>{money(from)}</b></span>}
           {to!=null&&<><span>Close <b>{money(to)}</b></span>
             {from!=null&&(to===from?<b>Unchanged</b>:<Change value={to-from}/>)}</>}
+          <SupplyLabel level={close?.supply?.[i]}/>
           {live&&<button aria-label={'View '+name+' quote'} onClick={()=>open(i+1)}>View quote →</button>}
         </div>
       </article>

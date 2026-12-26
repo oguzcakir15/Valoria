@@ -22,7 +22,7 @@ If **Confirm End Day** loses its reply, wait for the exchange to check the serve
 
 ## What you can play
 
-- Six commodities with daily clearing, limit orders, partial fills, fees and private drafts.
+- Six commodities with changing supply, daily clearing, limit orders, partial fills, fees and private drafts.
 - Businesses, market news, investigations, rumours, timed auctions, royal deliveries and a midgame treasure hunt.
 - Daily market signals, break-even estimates, private fill reports, price and volume history, standings, final scoring and a vote to abandon after a ten-minute absence.
 - A persistent room chat, guest sessions and automatic reconnection in the original browser.
@@ -87,7 +87,8 @@ The migration adds the 3 Valoria tables to `supabase_realtime`, with RLS per-mem
 7. On two phones, test both orientations, open the keyboard, expand and collapse chat and check the copy button and manual room code entry. Complete practice on one phone and verify the other sees no new order or ready status.
 8. Refresh each iPhone, background the app, toggle connectivity off/on; verify history restores and membership remains.
 9. Host leaves lobby with 2+ players; next member becomes host; the last player leaving deletes the empty room.
-10. Add an order, reload to check the draft, then confirm the day on both devices. Compare prices and private fills and verify both reach the same final rankings.
+10. Compare yesterday’s supply labels across players and check that today’s labels appear only after settlement.
+11. Add an order, reload to check the draft, then confirm the day on both devices. Compare prices and private fills and verify both reach the same final rankings.
 
 ### Connection regression checks in a test room
 

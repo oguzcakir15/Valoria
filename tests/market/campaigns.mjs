@@ -137,6 +137,9 @@ async function campaign(days,index,round,policy,timing,percent=100){
       const s=await view()
       assert.equal(s.day,day)
       assert.equal(s.phase,'in_game')
+      assert.equal(s.history.length,day-1)
+      assert.equal(s.news[0].day,day)
+      assert.deepEqual(Object.keys(s.news[0]).sort(),['day','event','outlook','reports'])
       assert.ok(!s.ready&&s.cash>=0&&s.stock.every(n=>n>=0))
       const rate=policy?contractPrice(policy,style,index,day,i):({Crown:100,Mixed:90}[style]??null)
       await q('select valoria_lock_day($1,$2,$3,$4,null,$5)',[id,day,...plan(s,days,style,rate,timing)])
@@ -181,6 +184,22 @@ async function campaign(days,index,round,policy,timing,percent=100){
   const winners=final.players.filter(p=>p.score===top).length
   // Only inspect the benchmark after every decision and settlement.
   await db.exec('reset role')
+  // Reconstruct every supply path independently, including shock direction
+  // and duration. Only inspect hidden inputs after all decisions are final.
+  const news=(await db.query('select day,trend,event,supplier_index from valoria_private.news where room=$1 order by day',[id])).rows
+  assert.equal(news.length,days)
+  for(const [j,n] of news.entries()){
+    const prior=news[j-1]
+    const capacity=n.trend.map((t,i)=>{
+      const event=prior?.event??0
+      const shock=Math.abs(event)===i+1?12*Math.sign(event):0
+      const last=prior?.supplier_index[i]??100
+      const value=100+(last-100)*.45-120*Number(t)-shock
+      return Math.min(130,Math.max(70,Math.round(value+1e-9)))
+    })
+    assert.deepEqual(n.supplier_index,capacity)
+    assert.deepEqual(final.history[j].supply,capacity.map(v=>v<=90?'tight':v>=110?'ample':'normal'))
+  }
   const benchmark=await q('select benchmark v from public.valoria_rooms where id=$1',[id])
   await db.exec('set local role authenticated')
   // Each matched unit funds one buyer and one seller, including NPCs.

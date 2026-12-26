@@ -158,3 +158,10 @@ div.quotes,.market-fields label {font-size:13px;color:#5b4a31;font-weight:bold}
 .sources .assessment {font-style:italic;margin-top:6px}
 .trade-preview .sale-floor {border-top:1px dashed #98734088;padding-top:7px;margin-top:4px}
 .sale-floor small {flex-basis:100%;font-size:13px;line-height:1.3;color:#57452b}
+
+.supply-history {display:flex;align-items:center;justify-content:space-between;gap:5px 10px;flex-wrap:wrap;font-size:14px}
+.supply-history span:not(.supply-label) {flex:1 1 8em}
+.supply-label {display:inline-block;width:fit-content;background:#ede0c2;color:#594227;border:1px solid #94744680;border-radius:3px;padding:2px 6px;font-size:13px;font-weight:bold;line-height:1.25}
+.supply-label.tight {background:#f7dcc2;color:#802f19}
+.supply-label.ample {background:#d7e6cb;color:#214e39}
+.report-line .supply-label {display:block;margin-top:3px}

@@ -1,6 +1,24 @@
 # Valoria campaign balance · 26 December 2026
 
-**Keep the current rules for the next playtest.** Competition reduced the advantage of royal contracts in long games, but the specialist still won most games with discounted bids. In the first study, the Crown specialist won 7 of its 8 baseline appearances over 30 days, including 4 of 5 against a mixed merchant who could also bid. All 152 awarded contracts across the 36 baseline games were delivered. Neither bidding policy defaulted under these conditions.
+## Dynamic supply check
+
+The first comparison used the same 36 starting seeds and wide limits before and after the supply migration. Each group covered 660 trading days across 10-, 15- and 30-day games with two to four merchants.
+
+| Measure | Fixed supply | Dynamic supply |
+| --- | ---: | ---: |
+| Player units filled / requested | 4,830 / 6,100 | 4,584 / 5,861 |
+| Unit fill rate | 79.2% | 78.2% |
+| Delivered / awarded contracts | 152 / 152 | 150 / 150 |
+| Auctions | 133 | 133 |
+| Surprise events | 75 | 75 |
+
+A controlled 50-unit wheat buy filled 19, 26 and 34 units at supply indices of 70, 100 and 130 with identical independent valuations. The campaign runs allow order sizes and decisions to change. Tie draws can also vary between runs. These figures check playability and do not establish competitive balance.
+
+A separate verification run with 36 wide and 36 tight campaigns reconstructed all six indices after each settlement. It checked the published bands, cash, stock, fills and final scores. All 301 awarded contracts were delivered. Test with people before tuning supply further, especially for short delivery windows.
+
+## Earlier studies with fixed supply
+
+**Keep the current contract rules for the next playtest.** Competition reduced the advantage of royal contracts in long games, but the specialist still won most games with discounted bids. In the first study, the Crown specialist won 7 of its 8 baseline appearances over 30 days, including 4 of 5 against a mixed merchant who could also bid. All 152 awarded contracts across the 36 baseline games were delivered. Neither bidding policy defaulted under these conditions.
 
 See [when to buy supplies](#when-to-buy-supplies) for the latest timing and payout tests and the [royal contract comparison](#royal-contract-comparison) for the earlier bidding tests.
 

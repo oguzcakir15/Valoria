@@ -1,8 +1,14 @@
+import type {Supply} from './liquidity'
 import {ArrowUpRight,ArrowDownRight,Minus} from 'lucide-react'
 
 export const goods=['Wheat','Wood','Iron','Silk','Spices','Gems']
 export const money=(n:number)=>'£'+n.toLocaleString('en-GB',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2})
 export const opening={day:0,prices:[20,40,80,100,60,150]}
+export function SupplyLabel({level}:{level?:Supply}){
+  const labels={tight:'Tight supply',normal:'Normal supply',ample:'Ample supply'}
+  return level?<span className={'supply-label '+level}>{labels[level]}</span>:null
+}
+
 export function Change({value}:{value:number}){
   const Icon=value>0?ArrowUpRight:value<0?ArrowDownRight:Minus
   return <span className={'delta '+(value>0?'gain':value<0?'loss':'')}>

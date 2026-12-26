@@ -8,7 +8,7 @@ import {companies,sum,closingValue} from './businessModel'
 import {useState} from 'react'
 import type {Sheet} from './Market'
 import {supabase} from './client'
-import {Change,goods,headline,money,opening} from './marketInfo'
+import {SupplyLabel,Change,goods,headline,money,opening} from './marketInfo'
 export {money,goods} from './marketInfo'
 
 export function History({s,initial}:{s:Sheet;initial:number}){
@@ -19,6 +19,7 @@ export function History({s,initial}:{s:Sheet;initial:number}){
   const selected=events.get(points[cursor].day)
   const values=points.map(p=>p.prices[i])
   const volume=points[cursor].volume?.[i]
+  const level=points[cursor].supply?.[i]
   const peak=Math.max(1,...points.map(p=>p.volume?.[i]??0))
   const bars=points.some(p=>p.volume!=null)
   const trade=s.orders.find(t=>t.day===points[cursor].day&&t.good===i+1&&t.filled!==null)
@@ -65,6 +66,10 @@ export function History({s,initial}:{s:Sheet;initial:number}){
       </div>}
       {end>0&&<input type="range" aria-label="Inspect closing day" min={0} max={points.length-1} aria-valuetext={cursor?"Day "+points[cursor].day:"Opening"} value={cursor} onChange={e=>setCursor(Number(e.target.value))}/>}
     </div>
+    {level&&<p className="supply-history">
+      <SupplyLabel level={level}/>
+      <span>Day {points[cursor].day} · Background merchants offered {level==='normal'?'about the usual quantity':level==='tight'?'fewer units than usual':'more units than usual'}.</span>
+    </p>}
     {trade&&<div className="trade-receipt"><b>Your {trade.side} order</b><Fill trade={trade}/></div>}
     {selected&&<p className="bulletin">{headline(selected)}</p>}
     {events.size>0&&<div className="event-links"><span>Surprise events</span>
@@ -147,6 +152,7 @@ export function Report({s}:{s:Sheet}){
   const campaign=s.intel.campaigns.find(x=>x.day===day&&x.outcome)
   const receipt=s.business.log.find(row=>row.day===day)
   const trades=s.orders.filter(o=>o.day===day&&o.filled!==null)
+  const supply=s.history.find(c=>c.day===day)?.supply
   return <>
     <div className="line-summary"><b>Your daily report</b>
       <select aria-label="Report day" value={day} onChange={e=>setDay(Number(e.target.value))}>
@@ -187,7 +193,7 @@ export function Report({s}:{s:Sheet}){
     </div>)}
     <h3>Market close</h3>
     {issue?.event&&<p className="bulletin">{headline(issue)}</p>}
-    {goods.map((name,i)=><div key={name} className="report-line"><b>{name}</b>
+    {goods.map((name,i)=><div key={name} className="report-line"><div><b>{name}</b><SupplyLabel level={supply?.[i]}/></div>
       <span>{money(today.prices![i])}</span>{before.prices?<Change value={today.prices![i]-before.prices[i]}/>:<span>—</span>}</div>)}
     {!before.prices&&<p>Previous close unavailable for this older match.</p>}
   </>
