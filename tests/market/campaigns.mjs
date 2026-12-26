@@ -240,8 +240,13 @@ async function campaign(days,index,round,policy,timing,percent=100){
     for(const a of s.auctions)if(a.mine)stock[a.good-1]+=a.quantity
     for(const t of s.contracts)if(t.mine&&t.status==='delivered')stock[t.good-1]-=t.qty
     assert.deepEqual(stock,s.stock)
-    assert.equal(score,Math.max(0,s.cash+liquidate(stock,benchmark)+b.value-b.debt-s.crownDebt))
-    scores.push({style,score,win:score===top?1/winners:0,requested:sum(s.orders.map(o=>o.qty)),filled:sum(s.orders.map(o=>o.filled))})
+    const value=liquidate(stock,benchmark)
+    const netSales=sum(s.orders.filter(o=>o.side==='sell').map(o=>o.price*o.filled-o.fee))
+    const independent=!b.holdings.length&&!s.contracts.some(t=>t.mine)
+    const bonus=independent?Math.max(0,Math.min(20*days,netSales,trades+value-lots)):0
+    assert.deepEqual(s.guild,{cap:20*days,bonus})
+    assert.equal(score,Math.max(0,s.cash+value+b.value-b.debt-s.crownDebt+bonus))
+    scores.push({style,score,bonus,win:score===top?1/winners:0,requested:sum(s.orders.map(o=>o.qty)),filled:sum(s.orders.map(o=>o.filled))})
   }
   if(timing)for(const [i,s] of sheets.entries()){
     const values=s.stock.map((_,k)=>liquidate(s.stock.map((qty,j)=>j===k?qty:0),benchmark))

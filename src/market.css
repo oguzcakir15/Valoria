@@ -166,3 +166,9 @@ div.quotes,.market-fields label {font-size:13px;color:#5b4a31;font-weight:bold}
 .supply-label.ample {background:#d7e6cb;color:#214e39}
 .report-line .supply-label {display:block;margin-top:3px}
 .trade-preview .limit-impact {display:block;margin:4px 0;background:#fff4db77;border-left:3px solid #947343;padding:6px 9px;line-height:1.35;color:#513b1f}
+
+.guild{margin:10px 0;padding:0 10px;border-left:3px solid #977036;background:#fff6dc66;font-size:.92rem}
+.guild summary{cursor:pointer;padding:11px 0;font-weight:700;color:#153e47}
+.guild summary:hover{text-decoration:underline}
+.guild p{margin:0 0 8px;line-height:1.4}
+.guild b{display:block;padding-bottom:10px}

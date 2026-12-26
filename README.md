@@ -23,6 +23,7 @@ If **Confirm End Day** loses its reply, wait for the exchange to check the serve
 ## What you can play
 
 - Six commodities with changing supply, daily clearing, limit orders, partial fills, fees and private drafts.
+- A Merchant Guild bonus for profitable traders who buy no business and win no royal contract. Check the Exchange for your sales limit.
 - Businesses, market news, investigations, rumours, timed auctions, royal deliveries and a midgame treasure hunt.
 - Daily market signals, break-even estimates, private fill reports, price and volume history, standings, final scoring and a vote to abandon after a ten-minute absence.
 - A persistent room chat, guest sessions and automatic reconnection in the original browser.

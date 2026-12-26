@@ -1,3 +1,4 @@
+import {checkGuild} from './guild.mjs'
 import {checkPremium} from './economy.mjs'
 import {checkSupply} from './supply.mjs'
 import {PGlite} from '@electric-sql/pglite'
@@ -16,7 +17,7 @@ create function realtime.topic() returns text language sql as $$ select 'test' $
 create publication supabase_realtime;`)
 for(let u of users) await q('insert into auth.users values ($1)',[u])
 const dir=new URL('../../supabase/migrations/',import.meta.url)
-const [a,b,c,businesses,news,gazette,intel,auctions,contracts,hunt,review,replay,liquidity,supply]=fs.readdirSync(dir).filter(n=>n.endsWith('.sql')).sort().map(n=>fs.readFileSync(new URL(n,dir),'utf8'))
+const [a,b,c,businesses,news,gazette,intel,auctions,contracts,hunt,review,replay,liquidity,supply,guild]=fs.readdirSync(dir).filter(n=>n.endsWith('.sql')).sort().map(n=>fs.readFileSync(new URL(n,dir),'utf8'))
 await db.exec(a)
 await as(0)
 const create=()=>q("select public.valoria_create_room('Aaa',10) v")
@@ -777,6 +778,7 @@ for(const [days,count,mode] of [[10,4,'rank'],[15,3,'split'],[30,4,'split'],[10,
   console.log(days+' days: treasure hunt '+mode+' with '+count+' players, private clues and final scores OK')
 }
 await checkSupply(db,supply)
+await checkGuild(db,guild)
 await checkPremium(db,fs.readFileSync(new URL('./premium-experiment.sql',import.meta.url),'utf8'))
 }catch(e){console.error(e.stack,e.where,e.hint,e.position);process.exitCode=1}
 await db.close()

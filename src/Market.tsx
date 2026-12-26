@@ -22,6 +22,7 @@ import {accounts,History,Report,Connection,Standings,goods,money} from './Ledger
 import {Comparison,Fill} from './Fills'
 import type {Side,Order,Trade,Close} from './liquidity'
 export type Sheet={
+  guild?:{cap:number;bonus:number}|null
   treasure:Treasure|null
   contracts:Tender[];crownDebt:number
   auctions:Receipt[]
@@ -149,6 +150,16 @@ export default function Market({online,room,userId,home,practice,closeGuide,ente
   </div>
 }
 
+function Guild({s,cap}:{s:Sheet;cap:number}){
+  const sales=sum(s.orders.filter(o=>o.side==='sell'&&o.filled).map(o=>o.filled!*o.price!-(o.fee??0)))
+  return <details className="guild">
+    <summary>Merchant Guild · up to {money(cap)}</summary>
+    <p>Finish without buying a business or winning a royal contract. The Guild adds £1 to your final score for every £1 of trading profit, up to {money(cap)}.</p>
+    <p>Add Exchange sales and final stock liquidation, then subtract purchases, auction spending and fees. The bonus cannot exceed your Exchange sales after fees.</p>
+    <b>Limit from sales so far · {money(Math.min(cap,sales))}</b>
+  </details>
+}
+
 function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,checking,verify}:{storage:string;blocked:boolean;checking:boolean;verify:()=>void;enter:MarketProps['enter'];s:Sheet;practice:()=>void;room:Room;userId:string;refresh:()=>void;home:()=>void}){
   const signal=useSignal()
   const [{orders:draft,business:planned,campaign:queued,quote:offered},setDraft]=useState<{orders:Order[];business:number|null;campaign:number|null;quote:number|null}>(()=>{
@@ -183,6 +194,7 @@ function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,che
   const last=s.orders.filter(o=>o.filled!==null&&o.day===s.day-1)
   const orders=s.ready?locked:draft
   const chosen=done?null:s.ready?s.business.pending:planned
+  const guild=!s.business.holdings.length&&!s.contracts.some(t=>t.mine)?s.guild:null
   const price=chosen?s.business.costs[chosen-1]:0
   const campaign=s.intel.campaigns[0]
   const target=done?null:s.ready?(campaign?.outcome===null?campaign.good:null):queued
@@ -326,6 +338,7 @@ function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,che
           {goods.map((name,i)=>{const Icon=symbols[i];return <button key={name} id={'quote-'+(i+1)} className="quotes" aria-pressed={good===i+1}
             onClick={()=>pick(i+1)}><strong><Icon size={17} aria-hidden/>{name}{orders.some(o=>o.good===i+1)?' •':''}</strong>
             <span>{money(s.prices[i])}</span><span>{previous?<Change value={s.prices[i]-previous[i]}/>:"—"}</span><span>{s.stock[i]}</span></button>})}
+          {guild&&<Guild s={s} cap={guild.cap}/>}
           <MarketSignals s={s} good={good} previous={previous?.[good-1]}/>
           <p className="market-note">Change is from the previous quote. Forecasts can be wrong. Orders share one closing price per good and may fill partially.</p>
         </div>
@@ -388,6 +401,7 @@ function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,che
                 <b>{o.side==='buy'?'Max':'Min'} {money(o.price_limit)} each</b></div>)}
               <div className="review-trade"><span>Reserved {money(reserved)}</span><b>Free {money(available)}</b></div>
               {unsavedQuote&&<p role="alert">Your latest quote edit is unsaved. {quote?'The saved '+money(quote)+' quote will be submitted.':'No quote will be submitted.'}</p>}
+              {guild&&!!(chosen||quote)&&<p role="alert">{chosen?'Buying this business':'Winning this contract'} ends your chance of a Merchant Guild bonus of up to {money(guild.cap)}.{!chosen&&' A losing bid keeps you eligible.'}</p>}
               {reviewLot&&delivery&&<>
                 {delivery.profit<0&&<p role="alert">Estimated loss on delivery · {money(-delivery.profit)}. Check the costs in Contracts.</p>}
                 {active?.due===s.day&&needs(s,active,orders).missing>0&&

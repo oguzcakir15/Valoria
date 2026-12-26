@@ -164,6 +164,7 @@ export function Report({s}:{s:Sheet}){
       <div>Cash change<Change value={today.cash-before.cash}/></div>
     </div>
     <p className="market-note">Wealth includes stock at closing quotes and 85% of business costs plus refundable deposits and less unpaid debts. Final stock values reflect liquidation. Realised profit includes auction costs in the average cost of stock sold.</p>
+    {s.phase==='results'&&day===s.day&&!!s.guild?.bonus&&<p><b>Merchant Guild · +{money(s.guild.bonus)}</b> Included in final wealth only.</p>}
     {s.contracts.filter(t=>t.day===day||t.due===day&&t.winner).map(t=>
       <div className="royal-record" key={t.day}>
         <b>Royal contract · {t.qty} × {goods[t.good-1]}</b>

@@ -118,7 +118,7 @@ const deduction=(n:number)=>(n>0?'−':'')+money(n)
 function Breakdown({s,score,stock}:{s:Sheet;score:number;stock:number|null}){
   const v=performanceOf(s)
   const debt=s.business.debt+s.crownDebt
-  const adjustment=stock==null?0:score-s.cash-stock-s.business.value+debt
+  const adjustment=stock==null?0:score-s.cash-stock-s.business.value+debt-(s.guild?.bonus??0)
   return <div className="finish-grid">
     <section><h3>Your final wealth</h3>
       <Stat label="Cash" value={money(s.cash)}/>
@@ -126,8 +126,13 @@ function Breakdown({s,score,stock}:{s:Sheet;score:number;stock:number|null}){
       <Stat label="Business value" value={money(s.business.value)}/>
       <Stat label="Unpaid maintenance" value={deduction(s.business.debt)}/>
       <Stat label="Unpaid Crown fines" value={deduction(s.crownDebt)}/>
+      {s.guild&&<Stat label="Merchant Guild bonus" value={money(s.guild.bonus)}/>}
       {adjustment!==0&&<Stat label="Settlement adjustment" value={money(adjustment)}/>}
       <Stat label="Final score" value={money(score)}/>
+      {s.guild&&<p className="market-note">{v.won||s.business.holdings.length?
+        'Buying a business or winning a royal contract ends Guild eligibility.':
+        !v.sales?'The Guild requires a filled Exchange sale.':
+        'The Guild matches positive trading profit up to '+money(s.guild.cap)+' or your net Exchange sales, whichever is lower.'}</p>}
       <p className="market-note">Stock sells at independent prices with a discount on large lots. Businesses retain 85% of their combined cost, rounded to £5.</p>
     </section>
     <section><h3>Your wealth by day</h3><Journey s={s}/></section>

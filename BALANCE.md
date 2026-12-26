@@ -1,6 +1,23 @@
 # Valoria campaign balance · 26 December 2026
 
-## Strategy balance after dynamic supply
+## Merchant Guild scoring trial
+
+In 144 simulated campaigns, the trading specialist won 19 of 96 appearances with the Guild and 6 without it. Each row covers 24 games with 16 appearances per strategy. The control subtracts the final bonus from each score and ranks the same players again. The policies did not adapt to the new incentive. The two limit settings share seeds. These are repeated scenarios, and human play may differ.
+
+| Limit | Days | Trading wins before → after | Mean trading score before → after |
+| --- | ---: | ---: | ---: |
+| Tight | 10 | 1 → 6 | £2,078 → £2,148 |
+| Tight | 15 | 0 → 4 | £2,113 → £2,217 |
+| Tight | 30 | 1 → 3 | £2,146 → £2,335 |
+| Wide | 10 | 1 → 2 | £1,988 → £2,032 |
+| Wide | 15 | 3 → 3 | £2,073 → £2,164 |
+| Wide | 30 | 0 → 1 | £1,902 → £1,989 |
+
+Only 48 of the 96 trading appearances earned a bonus. Business, Crown and mixed policies received zero in all 288 appearances. Contracts and mixed play still led in long campaigns. Check whether human players deliberately pass up a business or bid to stay eligible and whether the cap is enough in 30-day games.
+
+Run `node --experimental-strip-types tests/market/campaigns.mjs tight 2` and repeat with `wide 2`. Each seat reports its bonus separately. Ties split the win. Partial fills can vary between runs.
+
+## Earlier strategy balance after dynamic supply
 
 **Keep the current budgets for now.** A ceiling on high-value royal commissions reduced the specialist’s lead in average wealth. Mixed merchants won more games, and the trading specialist won no extra games. Trading remains the weakest standalone strategy in these tests. We added fee-aware comparisons of trading limits and affordable quotes so players can see their options before committing.
 

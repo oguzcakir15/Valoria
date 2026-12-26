@@ -1,6 +1,6 @@
 # Valoria · Merchant Exchange
 
-Run `supabase/migrations/202612250001_market.sql` after Milestone 1, once in the Valoria project's SQL editor. It is transactional and can be reapplied. Do not rerun the original setup. Existing matches begin on trading day 1 with their members and messages intact. Apply `202612250002_ledger.sql`, `202612250003_businesses.sql`, `202612250004_news.sql`, `202612250005_gazette.sql`, `202612250006_intelligence.sql`, `202612250007_auctions.sql`, `202612250008_contracts.sql`, `202612260001_treasure_hunt.sql`, `202612260002_market_review.sql`, `202612260003_rematches.sql`, `202612260004_liquidity.sql` and `202612260005_supply.sql` once each, in that order. Existing merchants start with no businesses. Refresh cached tabs. The ledger migration preserves the latest known close and records every future close, including days without trades.
+Run `supabase/migrations/202612250001_market.sql` after Milestone 1, once in the Valoria project's SQL editor. It is transactional and can be reapplied. Do not rerun the original setup. Existing matches begin on trading day 1 with their members and messages intact. Apply `202612250002_ledger.sql`, `202612250003_businesses.sql`, `202612250004_news.sql`, `202612250005_gazette.sql`, `202612250006_intelligence.sql`, `202612250007_auctions.sql`, `202612250008_contracts.sql`, `202612260001_treasure_hunt.sql`, `202612260002_market_review.sql`, `202612260003_rematches.sql`, `202612260004_liquidity.sql`, `202612260005_supply.sql` and `202612260006_guild.sql` once each, in that order. Existing merchants start with no businesses. Refresh cached tabs. The ledger migration preserves the latest known close and records every future close, including days without trades.
 
 ## Invitations
 
@@ -26,6 +26,14 @@ The Exchange compares a limit against up to five recent closes. A buy qualifies 
 
 History shows matched units per good at each close, counting each transaction once and including background merchants. Auctions and contract deliveries are separate. Older closes retain prices only and are excluded from volume averages and size warnings. No live orders or individual rival fills are shared. In History and Report, compare the closing price with your own limit to distinguish an ineligible order from a shortage of units.
 
+## Merchant Guild
+
+The first morning fixes eligibility rules for the whole game. Matches that started before the Guild update retain their original scoring. A fresh match offers the Guild bonus to anyone who buys no business and wins no royal contract. A last-day business purchase or a default counts. A losing bid leaves you eligible.
+
+The Guild matches positive trading profit pound for pound at final settlement. Add the proceeds of filled Exchange sales and independent stock liquidation, then subtract filled purchases, all trading fees and winning auction bids. Treasure, intelligence and rumours are separate. The bonus cannot exceed either net Exchange sales after fees or £20 per scheduled day (£200, £300 or £600). Without a filled sale the bonus is zero.
+
+For example, £180 of net sales and £50 in liquidation against £160 spent on purchases including fees earn £70. The bonus adds £70 to final wealth. Cash and earlier standings stay unchanged. The Exchange shows the current sales limit. Results and the final Report show the settled award privately. Abandoned matches award nothing.
+
 ## Commodity supply
 
 New campaigns track production separately for all six goods. In History, inspect a settled day or check Report for the full market. Tight means background merchants offered fewer units than usual at a given relative price. Ample means more. The number actually traded also depends on demand, competing orders and the closing price. A tight market can still see a price fall. The Exchange shows the most recent run of days in the same band. The current band is hidden until settlement. A survey is an estimate and can disagree with the outcome.
@@ -38,7 +46,7 @@ Scale only the background sellers’ offer curve by the index divided by 100, be
 
 Each merchant begins with £2,000 and empty stock. Opening prices are Wheat £20, Wood £40, Iron £80, Silk £100, Spices £60 and Gems £150. Pick a good, enter units and a limit, then add the order. Up to four different goods may be traded each day, one order per good. Editing replaces the earlier order. Unsubmitted drafts stay in this browser. End Day submits privately. Review the sheet before confirming. Confirmation locks it for the day, including an empty sheet. An empty day is allowed. If someone leaves before submitting, the remaining players can wait for them or vote to abandon after the grace period.
 
-The server reserves against starting stock and cash at the limit plus fees. Sales cannot fund ordinary purchases before settlement. Proceeds become available at the auction after the close. The last submission settles the whole book in one locked transaction. Eligible orders share finite volume proportionally with background merchants. Orders expire that day. Fees are 0.5% per filled order, rounded to the nearest £5. At the end, rank is based on cash, stock liquidation at an independent depth-adjusted benchmark and business value less outstanding maintenance and Crown fines. Equal high scores share first place.
+The server reserves against starting stock and cash at the limit plus fees. Sales cannot fund ordinary purchases before settlement. Proceeds become available at the auction after the close. The last submission settles the whole book in one locked transaction. Eligible orders share finite volume proportionally with background merchants. Orders expire that day. Fees are 0.5% per filled order, rounded to the nearest £5. At the end, rank is based on cash, stock liquidation at an independent depth-adjusted benchmark plus business value and any Merchant Guild bonus, less outstanding maintenance and Crown fines. Equal high scores share first place.
 
 ## Businesses
 
