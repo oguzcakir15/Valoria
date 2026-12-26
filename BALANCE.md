@@ -2,7 +2,7 @@
 
 **Keep the current rules for the next playtest.** Competition reduced the advantage of royal contracts in long games, but the specialist still won most games with discounted bids. In the first study, the Crown specialist won 7 of its 8 baseline appearances over 30 days, including 4 of 5 against a mixed merchant who could also bid. All 152 awarded contracts across the 36 baseline games were delivered. Neither bidding policy defaulted under these conditions.
 
-The [royal contract comparison](#royal-contract-comparison) tests the effect of competing bids in longer games.
+See [when to buy supplies](#when-to-buy-supplies) for the latest timing and payout tests and the [royal contract comparison](#royal-contract-comparison) for the earlier bidding tests.
 
 ## Baseline
 
@@ -60,7 +60,7 @@ The second study used 36 new 30-day matches, 3,510 player turns and 147 distinct
 
 More bidders picked up work the specialist had skipped. At full budget, total profit rose even though profit per award fell. Comparing just the 86 contracts awarded in all three versions, undercutting reduced average profit by 42% from the solo level. A specialist could earn less and still win because other merchants also earned less. The two-win difference between competitive policies is too small to establish which policy favours the specialist.
 
-Only 3 of 358 awards defaulted, all on short wheat deliveries and two on the same underlying tender. A higher fine would have affected very few awards here. Next, compare buying before the sealed result with waiting for an award. Track the cost of unsold inventory from losing bids and how often late sourcing fails. That will help separate risk from bidding and risk from delivery.
+Only 3 of 358 awards defaulted, all on short wheat deliveries and two on the same underlying tender. A higher fine would have affected very few awards here. The [sourcing study](#when-to-buy-supplies) below separates bidding risk from delivery risk.
 
 ### How to interpret the comparison
 
@@ -69,6 +69,50 @@ Each of the 12 starting scenarios was played three times, with three two-player 
 The test matched the tender dates, commodities, quantities, deadlines and budgets across conditions. It reset the random stream at the start of each trading day and before news publication inside a disposable database. This keeps extra tie draws from changing the next tender. Fill ties, player decisions, trading prices and business income can still vary. No test hooks run in the live game.
 
 Net profit on a delivery is the payment less the weighted average cost of delivered stock, including buy fees and previous auction purchases. A default costs the deposit and full fine, including any amount owed. Inventory acquired for losing bids affects final wealth separately. A contested tender received at least two bids. All figures describe these bots, with twelve games per condition. Human bids may differ.
+
+## When to buy supplies
+
+**Keep the current Crown budget and default fine.** A 10% budget cut shifted wins to business owners. They won 39 of 72 appearances with the cut, up from 27. The share of awards that lost money rose from 8.2% to 14.2%, while the default rate changed by less than half a percentage point. The specialist retained an advantage with the current rules, so check this again with human players before making a smaller adjustment.
+
+The sourcing study ran 276 simulated 30-day matches across 48 starting scenarios and 26,910 player turns. Each scenario had two to four players using the competitive quotes above. The first 48 games in the completed rerun tested four buying policies. Exact fill ties use a fresh random draw, so award counts can differ slightly between runs. With everyone buying early, merchants missed 1 of 137 deliveries (0.7%). When everyone waited for an award, they missed 17 of 139 (12.2%).
+
+### Buying before versus after an award
+
+The following results use 24 fresh scenarios at the current budget, repeated once per policy. Merchants either bought missing stock on bid day or started buying the next morning if they won. Both approaches could retry until the deadline. Waiting merchants left the same cash and order slot unused on bid day to keep their other plans comparable.
+
+| Buying policy | Missed deliveries | Stock bought for losing bids | Cost still held at close | Recovered at close | Net per award |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Everyone buys early | 0 / 256 (0.0%) | £65,800 | £23,271 | £21,122 | £125 |
+| Only the specialist waits | 6 / 259 (2.3%) | £41,070 | £6,678 | £6,093 | £131 |
+| Only the rivals wait | 28 / 259 (10.8%) | £20,050 | £13,084 | £13,950 | £114 |
+| Everyone waits | 33 / 262 (12.6%) | £0 | £0 | £0 | £117 |
+
+When rivals bought early, delaying just the specialist’s purchases increased its mean score from £2,589 to £2,665. With rivals already waiting, the same switch reduced it from £2,766 to £2,733. Neither switch changed the specialist’s win count. The best choice for a player depends partly on what other bidders do.
+
+The stock columns cover purchases for bids that lost. Goods sold later or used in another delivery leave this pool at their proportional share of the cost, including fees. The two closing columns compare the cost of the remaining units with their share of the actual liquidation proceeds. Merchants can recover some or all of the original spend. Net per award includes defaults and excludes unsold inventory, which counts separately in final wealth.
+
+### Testing a 10% reduction in the Crown budget
+
+The same 24 scenarios and four buying policies ran again with each tender cap reduced by 10% and rounded to £5. The bids, deposits and payments followed normal game rules. Average profit per award fell by about 35%. Each row covers 96 matches. Wins are shown against the number of appearances for each strategy.
+
+| Budget | Missed deliveries | Net per award | Crown wins | Business wins | Mixed wins | News wins |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Current | 67 / 1,036 (6.5%) | £121 | 42 / 96 | 27 / 72 | 11 / 72 | 16 / 72 |
+| 90% | 63 / 1,026 (6.1%) | £78 | 34 / 96 | 39 / 72 | 12 / 72 | 11 / 72 |
+
+### Testing the deadline rule
+
+At the current budget, 65 of 67 defaults involved a one-day deadline. A final comparison used 12 further scenarios. In the selective policy, all merchants bought early for one-day deliveries and waited for the award on two- and three-day deliveries.
+
+| Buying policy | Missed deliveries | Stock bought for losing bids | Cost still held at close | Recovered at close | Net per award |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Everyone buys early | 0 / 119 (0.0%) | £30,760 | £11,238 | £10,145 | £98 |
+| Selective | 0 / 118 (0.0%) | £12,375 | £3,839 | £3,840 | £102 |
+| Everyone waits | 11 / 119 (9.2%) | £0 | £0 | £0 | £103 |
+
+Merchants who bought early only for one-day deadlines fulfilled all 118 contracts in this sample and reduced spending tied to losing bids by 60% compared with buying early on every bid. Waiting on everything caused 11 missed deliveries, all due the next day. A playtest should check whether players can identify this risk before committing. Early orders can still fail to fill.
+
+The scenarios share the same tender opportunities and underlying market shocks within each comparison. Changes in orders can alter fills, who wins and which tenders receive bids. The total match count includes repeats of the same starting conditions. This evidence applies to the tested strategies and durations.
 
 ## Repeating the test
 
@@ -80,8 +124,12 @@ node --experimental-strip-types tests/market/campaigns.mjs wide
 node --experimental-strip-types tests/market/campaigns.mjs tight
 node --experimental-strip-types tests/market/competition-test.mjs
 node --experimental-strip-types tests/market/campaigns.mjs competition
+node --experimental-strip-types tests/market/sourcing-test.mjs
+node --experimental-strip-types tests/market/campaigns.mjs sourcing
+node --experimental-strip-types tests/market/campaigns.mjs payouts 2
+node --experimental-strip-types tests/market/campaigns.mjs deadlines
 ```
 
-An optional integer after the mode repeats the schedule with additional seeds. For wide and tight limits, each round covers all six pairs, all four triples and two four-player matches for each duration. The competition mode runs only the 30-day comparison. The first round uses seeds 42000–42011. Tied winners split one win. The log records each seed, score, trade volume, event count, tenders and auctions. A fresh server draw breaks exact fill ties, so reruns can vary.
+An optional integer after the mode repeats the schedule with additional seeds. For wide and tight limits, each round covers all six pairs, all four triples and two four-player matches for each duration. The 30-day studies use separate seed ranges. Competition starts at 42000, sourcing at 53000, payouts at 54000 and deadlines at 55000. Each round uses 12 seeds. Tied winners split one win. The log records each seed, score, trade volume, event count, tenders and auctions. A fresh server draw breaks exact fill ties, so reruns can vary.
 
 The test applies the repository migrations to an isolated in-memory PostgreSQL database and rolls back each match. The bots use guest permissions and the normal game functions. All runs reconciled final balances with player receipts. The tighter limits and royal contract runs also checked inventory, fees and liquidation values, reading the private benchmark only after the game ended.
