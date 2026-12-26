@@ -148,3 +148,13 @@ div.quotes,.market-fields label {font-size:13px;color:#5b4a31;font-weight:bold}
 .volume-caption {font-size:14px;margin:4px 8px}
 .volume-caption span {color:#a5ded8}
 .chart-box svg rect,.chart-box svg circle[fill="transparent"] {cursor:pointer}
+
+.market-signals {margin-top:12px;border-block:1px solid #98734088;background:#fff5dc66;padding:9px 10px;font-size:14px;line-height:1.3}
+.signal-heading {display:flex;align-items:baseline;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;border-bottom:1px solid #98734066;padding-bottom:6px}
+.signal-heading b {font-size:16px}
+.market-signals .sources {padding-bottom:0}
+.exchange .market-signals p {margin:7px 0 0;border-top:1px solid #98734066;padding-top:7px}
+.private-signal {color:#153e47}
+.sources .assessment {font-style:italic;margin-top:6px}
+.trade-preview .sale-floor {border-top:1px dashed #98734088;padding-top:7px;margin-top:4px}
+.sale-floor small {flex-basis:100%;font-size:13px;line-height:1.3;color:#57452b}

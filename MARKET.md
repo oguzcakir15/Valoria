@@ -12,6 +12,12 @@ New lobbies draw from 0000–9999. Treat a code as text to preserve zeros. The l
 - Max buy accounts for fees, other orders, purchases, rumours and contract cover. Max sell protects stock owed to the Crown. Only orders added to the sheet are submitted.
 - Estimated business gain compares purchasing now with skipping the purchase at base income and constant subsequent holdings. It includes the change in combined closing value and, in 30-day campaigns, the higher maintenance on all holdings. Actual earnings depend on the market.
 
+## Comparing a trade with the news
+
+Select a commodity in the Exchange to compare today’s merchant and supplier reports. Agreement counts only explicit arrows. Check each source’s label because two rumours can agree. Crop conditions, tavern stories and your own survey are separate. The News archive compares each arrow with the actual move from that morning to that close when both prices are known. A flat price is a separate outcome. Orders, rounding and surprise events can affect the close.
+
+For a buy, the resale figure assumes the whole lot fills at your maximum and you later sell the same quantity in one order. It includes both rounded fees and treats the lot separately from existing inventory. For a sale, the break-even figure uses your weighted average cost including purchase fees and auction stock, plus the sale fee. Both figures use the first £5 price step that covers the cost. Partial fills can change the fee per unit. The final day has no later trading session, so new buys show a liquidation reminder instead. These estimates never set a limit or submit a trade.
+
 ## Reading market volume
 
 The Exchange compares a limit against up to five recent closes. A buy qualifies at or below the maximum and a sale at or above the minimum. This count describes previous prices only. Your fills count units received or sold against units requested for the same good and side over those days. **Use quote** resets just the limit field. Add or update the order to save it.

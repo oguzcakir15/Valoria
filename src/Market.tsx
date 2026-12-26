@@ -1,12 +1,12 @@
 import {Results} from './Results'
 import {FirstTurn} from './Welcome'
-import {fee,maxUnits,minimumQuote} from './trading'
+import {breakEvenSale,fee,maxUnits,minimumQuote} from './trading'
 import {Hunt,HuntResult,type Treasure} from './Hunt'
 import {Contracts,ContractNotice,activeContract,type Tender} from './Contracts'
 import {deposit,needs,estimate} from './contractPlan'
 import {Auction,AuctionResult,type Receipt} from './Auction'
 import {campaignNote,type Intel} from './Intelligence'
-import {News} from './News'
+import {MarketSignals,News} from './News'
 import {Change,opening,headline,type Edition} from './marketInfo'
 import {Businesses} from './Businesses'
 import {companies,sum,type BusinessBook} from './businessModel'
@@ -229,6 +229,9 @@ function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,che
     side==='sell'&&candidate.qty>s.stock[good-1]?'You do not own enough units.':
     side==='sell'&&active?.good===good&&candidate.qty>s.stock[good-1]-active.qty?'Stock reserved for royal delivery.':
     !fits(candidate.qty)?'Insufficient cash after fees and reservations.':''
+  const lotCost=side==='buy'?reserve(candidate):average===null?null:average*candidate.qty
+  const floor=problem||lotCost===null||(side==='buy'&&s.day===room.game_days)?null:
+    breakEvenSale(candidate.qty,lotCost)
   function save(list:Order[],business=planned,campaign=queued,bid=quote){
     signal({sound:'wood'})
     setConfirm(false);setDraft({orders:list,business,campaign,quote:bid})
@@ -322,7 +325,8 @@ function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,che
           {goods.map((name,i)=>{const Icon=symbols[i];return <button key={name} id={'quote-'+(i+1)} className="quotes" aria-pressed={good===i+1}
             onClick={()=>pick(i+1)}><strong><Icon size={17} aria-hidden/>{name}{orders.some(o=>o.good===i+1)?' •':''}</strong>
             <span>{money(s.prices[i])}</span><span>{previous?<Change value={s.prices[i]-previous[i]}/>:"—"}</span><span>{s.stock[i]}</span></button>})}
-          <p className="market-note">Change is measured from the previous quote. Trades clear at one price per good after everyone ends the day. Orders may fill partially.</p>
+          <MarketSignals s={s} good={good} previous={previous?.[good-1]}/>
+          <p className="market-note">Change is from the previous quote. Forecasts can be wrong. Orders share one closing price per good and may fill partially.</p>
         </div>
         <div>
           {!s.ready&&<form onChange={()=>setConfirm(false)} onSubmit={e=>{e.preventDefault();if(!problem&&!busy)save([...others,candidate])}}>
@@ -343,6 +347,12 @@ function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,che
               <div><span>{side==='buy'?'Cash reserved':'Net at minimum'}</span><b>{money(side==='buy'?reserve(candidate):gross-fee(gross))}</b></div>
               <div><span>Fee at limit · 0.5% rounded to £5</span><b>{money(fee(gross))}</b></div>
               {side==='sell'&&average!==null&&<div><span>Profit if all sell at minimum</span><Change value={Math.round((gross-fee(gross)-average*candidate.qty)*100)/100}/></div>}
+              {floor!==null&&<div className="sale-floor">
+                <span>{side==='buy'?'Resale to break even':'Break-even minimum'}</span>
+                <b>{money(floor)} / unit</b>
+                <small>{side==='buy'?'If bought at the limit and resold in one lot, including both fees.':'Based on average cost and the sale fee for a full fill.'}</small>
+              </div>}
+              {side==='buy'&&s.day===room.game_days&&<div className="caution">Final day · No later sale. Remaining stock is liquidated at the end of the match.</div>}
             </div>}
             {validLimit&&<Comparison history={s.history} orders={s.orders} order={candidate}/>}
             <button className="add-order" disabled={busy||!!problem}>{others.length<draft.length?'Update':'Add'} {side} order</button>

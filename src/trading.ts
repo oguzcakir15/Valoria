@@ -12,3 +12,22 @@ export function maxUnits(limit:number,fits:(qty:number)=>boolean){
   }
   return low
 }
+
+// Lowest £5 limit covering the cost of this whole lot after one sale fee.
+// A £5 tick adds at least as much gross value as any increase in fees.
+export function breakEvenSale(qty:number,cost:number){
+  if(!Number.isInteger(qty)||qty<1||qty>1000||!Number.isFinite(cost)||cost<0)return null
+  const covers=(tick:number)=>{
+    const gross=tick*5*qty
+    // Weighted inventory costs can have floating-point residue.
+    return gross-fee(gross)>=cost-1e-8
+  }
+  let lo=1,hi=20000
+  if(!covers(hi))return null
+  while(lo<hi){
+    const mid=Math.floor((lo+hi)/2)
+    if(covers(mid))hi=mid
+    else lo=mid+1
+  }
+  return lo*5
+}

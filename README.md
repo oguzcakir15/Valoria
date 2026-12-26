@@ -24,7 +24,7 @@ If **Confirm End Day** loses its reply, wait for the exchange to check the serve
 
 - Six commodities with daily clearing, limit orders, partial fills, fees and private drafts.
 - Businesses, market news, investigations, rumours, timed auctions, royal deliveries and a midgame treasure hunt.
-- Private fill reports, price and volume history, standings, final scoring and a vote to abandon after a ten-minute absence.
+- Daily market signals, break-even estimates, private fill reports, price and volume history, standings, final scoring and a vote to abandon after a ten-minute absence.
 - A persistent room chat, guest sessions and automatic reconnection in the original browser.
 
 ## After the final day
@@ -43,6 +43,7 @@ npm test --prefix tests/market
 node --experimental-strip-types tests/market/balance.mjs
 node --experimental-strip-types tests/market/contract-plan.mjs
 node --experimental-strip-types tests/market/liquidity.mjs
+node --experimental-strip-types tests/market/signals.mjs
 node --experimental-strip-types tests/market/results.mjs
 node --experimental-strip-types tests/market/events.mjs
 node --experimental-strip-types tests/market/campaigns.mjs wide
