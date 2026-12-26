@@ -1,0 +1,76 @@
+import {useEffect,useRef,useState} from 'react'
+import {BookOpen,ChevronRight,Compass,Newspaper,Scale,Wheat,X} from 'lucide-react'
+import {money} from './marketInfo'
+import {fee} from './trading'
+
+const chapters=[
+  ['Starting a match','Create a room and share the four digits privately, including any initial zero. Two to four players can play. Wait for everyone before the host starts. The code stops working once play begins. Return in the same browser to resume your guest session. Chat stays with the room.'],
+  ['How to win','Start with £2,000 each. Finish with the highest wealth. Standings estimate wealth during play. At the finish, stock is sold at liquidation prices, businesses count for 85% of their combined cost rounded to £5, and unpaid debts reduce your score. Check Report for your transactions and History for closing prices.'],
+  ['Orders and End Day','Select a good, choose Buy or Sell and enter units and a price in £5 steps. A buy sets your maximum, a sale sets your minimum. Add or update the order on your sheet. You can trade up to four different goods each day. Confirm End Day to lock the sheet, even when skipping a day. When everyone locks, each good clears at one price. Orders may fill partly or miss. Each trade costs 0.5% rounded to £5.'],
+  ['News and rumours','Compare merchants with regional suppliers. A verified ledger confirms the opening quote only. The crop forecast hints at wheat supplies. Surprise events appear after settlement. In Private intelligence, pay £15 immediately to investigate a good or queue a £15 shortage rumour for End Day. Even widespread stories may be false. A survey may expose a planted story. Rumours influence prices through player decisions.'],
+  ['Businesses','Buy up to one business each day, three in total. Income starts the next morning and changes with the market. Estimated gain uses base income, closing value and extra maintenance. In 30-day games maintenance is charged every fifth morning. A last-day purchase earns no income.'],
+  ['Royal contracts','Quote between half and all of the Crown budget in £5 steps. The lowest sealed quote wins. Ties are random. The winner puts down 20%. Buy missing stock yourself. The supply reserve only sets cash aside. Delivery happens after deadline-day trading, before the auction. Deliver to recover the deposit and collect payment. Miss and lose the deposit plus an 8% fine. Unpaid fines carry forward.'],
+  ['Auctions','After trading, a timed auction may open. Bids cover the whole lot and cannot be withdrawn. Raise by at least £5 or pass for the rest of the auction. Late bids leave at least eight seconds to respond. The winner receives the goods for the next day. There is no final-day auction.'],
+  ['Treasure Hunt','Stay online after Day 5, 8 or 15 in a 10-, 15- or 30-day game respectively. You have three minutes for three private puzzles and up to three different searches. Three mistakes on one puzzle switch you to practice. Among successful finders, fewest puzzle mistakes wins, then fewest wrong searches. Ties split the prize.'],
+  ['If a player disconnects','Return using the original browser and profile. Avoid clearing site data. After ten minutes away, all remaining players may vote to abandon the game without a winner. A returning player cancels the vote.']
+]
+export type GuideMode='practice'|'rules'
+
+export function Guide({initial,close}:{initial:GuideMode;close:()=>void}){
+  const dialog=useRef<HTMLDialogElement>(null)
+  const page=useRef<HTMLDivElement>(null)
+  const [mode,setMode]=useState(initial)
+  const [step,setStep]=useState(0)
+  const [limit,setLimit]=useState(20)
+  const filled=limit>=25
+  const units=2,paid=units*25,received=units*35
+  const profit=received-paid-fee(received)-fee(paid)
+  useEffect(()=>{
+    const el=dialog.current!
+    el.showModal()
+    return ()=>el.close()
+  },[])
+  useEffect(()=>{if(page.current)page.current.scrollTop=0},[step,mode])
+  return <dialog className="handbook" ref={dialog} aria-labelledby="guide-title" onCancel={close}
+    onClick={e=>{if(e.target===dialog.current)close()}}>
+    <div className="book-inner">
+      <div className="book-top">
+        <h2 id="guide-title"><Compass aria-hidden/> Merchant’s Guide</h2>
+        <button onClick={close} aria-label="Close help"><X/></button>
+      </div>
+      <div className="book-tabs">
+        <button aria-pressed={mode==='practice'} onClick={()=>setMode('practice')}><Scale size={17}/>Practice trade</button>
+        <button aria-pressed={mode==='rules'} onClick={()=>setMode('rules')}><BookOpen size={17}/>Game rules</button>
+      </div>
+      <div ref={page} className="book-page">
+        {mode==='rules'?chapters.map(([name,body],i)=><details key={name} open={i===1}>
+          <summary>{name}</summary><p>{body}</p></details>):
+        <>
+          <div className="lesson-index">Step {step+1} of 3 <span>Example only · Live timers keep running</span></div>
+          <div className="lesson" aria-live="polite">
+            {step===0?<><h3>Read the morning news</h3>
+              <p>You have £2,000. Your goal is to finish the campaign with more wealth than your rivals.</p>
+              <div className="sample"><Newspaper/><div><b>Wheat · £20 a unit</b><em>Late frost threatens the harvest.</em></div></div>
+              <p>A smaller harvest could push prices up. Reports can be wrong, so try a small order first.</p>
+              <button className="primary-action full" onClick={()=>setStep(1)}>Try buying wheat <ChevronRight size={17}/></button>
+            </>:step===1?<><h3>Choose your maximum</h3>
+              <p>Buy two units of wheat. How much would you pay for each? The market sets the final price after everyone ends the day.</p>
+              <div className="lesson-prices">{[20,25,30].map(price=>
+                <button key={price} aria-pressed={limit===price} onClick={()=>setLimit(price)}>{money(price)}</button>)}</div>
+              <div className="sample"><Wheat/><span>2 × {money(limit)} <b>· {money(limit*units)} reserved</b></span></div>
+              <p>In a match, choose Add buy order, check your sheet and confirm End Day. That locks your orders.</p>
+              <button className="primary-action full" onClick={()=>setStep(2)}>See practice result <ChevronRight size={17}/></button>
+            </>:<><h3>{filled?'You bought two units':'The price passed your limit'}</h3>
+              <p>Wheat closed at £25. {filled?'You paid £50 in total, even if you were willing to pay more.':'Your £20 limit protected your cash. You bought nothing and still have £2,000.'}</p>
+              {filled?<><div className="sample"><Scale/><div><b>Sell both later at £35 each</b><em>£70 received − £50 paid = {money(profit)} profit</em></div></div>
+                <p>That would leave you with £2,020. The fees round to £0 here. Real orders may fill only partly, and prices can fall.</p></>:
+                <p>Try £25 or £30 to see a successful trade. A higher maximum gives you more chances to buy, but you might pay more.</p>}
+              <button className="primary-action full" onClick={filled?close:()=>setStep(1)}>{filled?'Finish practice':'Try a different limit'}</button>
+            </>}
+          </div>
+          {step>0&&<button className="text-action" onClick={()=>setStep(step-1)}>Back one step</button>}
+        </>}
+      </div>
+    </div>
+  </dialog>
+}

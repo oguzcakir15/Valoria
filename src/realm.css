@@ -1,0 +1,259 @@
+/* Guild colours and the harbour backdrop */
+:root{--brass:#eaca89;--cream:#fff2cf;--deep:#091c2d;--face:Cinzel,Georgia,serif}
+:root[data-theme=light]{--deep:#23475b;--brass:#ffe2a3}
+button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #b5822d;outline-offset:2px}
+button{touch-action:manipulation}
+.app-shell{background:var(--deep)}
+.app-shell .stars{opacity:1;background:linear-gradient(#07182bb3,#07182bcb 54%,var(--deep)),url('./harbour.webp') 40% top/cover no-repeat}
+.app-shell .header,.app-shell .footer{background:var(--deep)}
+.brand-mark{display:grid;place-items:center;width:36px;height:39px;color:var(--brass);background:linear-gradient(145deg,#337079,#103141);clip-path:polygon(0 0,100% 0,100% 77%,50% 100%,0 77%);padding-bottom:4px}
+.brand-word{font-size:21px}
+.brand-sub{font-family:Georgia,serif;font-size:9px}
+.header-center{color:var(--cream)}
+.arrival .stars{background:linear-gradient(0deg,#061725 0%,#061625e8 12%,#0616258f 36%,transparent 69%),linear-gradient(90deg,transparent 39%,#04142688 100%),url('./harbour.webp') 32% top/cover no-repeat;top:75px}
+.arrival .footer{margin:0}
+.arrival .entry-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(365px,445px);max-width:1480px;gap:4vw;align-items:center;flex:1;padding:clamp(32px,5vh,70px) 6vw;margin:auto;overflow:visible}
+.entry-art{min-height:0;overflow:visible;align-self:end;align-items:start;display:flex;flex-direction:column;padding:0 0 4vh;color:var(--cream);text-shadow:0 2px 9px #010f1e}
+.guild-label{display:flex;align-items:center;gap:12px;color:#ffe4ab;font:600 clamp(11px,1vw,15px) var(--face);text-transform:uppercase;letter-spacing:.23em}
+.guild-label span,.inn-mark span{height:1px;width:38px;background:currentColor;position:relative}
+.guild-label span:after,.inn-mark span:after{content:"";width:6px;height:6px;background:currentColor;position:absolute;top:-2.5px;right:0;transform:rotate(45deg)}
+.guild-label span:last-child,.inn-mark span:last-child{transform:rotate(180deg)}
+.entry-art h1{font:600 clamp(58px,7vw,108px)/1.1 var(--face);letter-spacing:.055em;text-transform:uppercase;color:var(--cream);margin:8px 0 10px -3px;text-shadow:0 2px #8c6633,0 5px 20px #010914}
+.entry-art p{display:block;max-width:420px;color:#fff5df;font-size:clamp(18px,1.6vw,24px);margin:0 0 18px;line-height:1.35}
+.game-facts,.game-facts span,.tutorial-link,.inn-mark,.first-turn,.cash,.book-top,.book-top h2,.book-tabs,.book-tabs button,.sample,.lesson-prices,.lesson-index,.exchange .quotes strong{display:flex;align-items:center}
+.game-facts{gap:20px;font-size:17px;color:#ffe7b8}
+.game-facts span,.tutorial-link{gap:8px}
+.tutorial-link{margin-top:24px;border:1px solid #d9b671aa;border-radius:4px;padding:11px 18px;background:#0e2837cc;color:#ffe5b1;font-weight:600;white-space:nowrap}
+.tutorial-link:hover,.book-top button:hover{background:#285065}
+.tutorial-link svg:last-child{margin-left:9px}
+.entry-panel{padding:clamp(22px,2.7vw,39px);border:4px double #9a7038;border-radius:7px;box-shadow:inset 0 0 0 5px #f3dfb1,inset 0 0 0 6px #bc965c,inset 0 0 35px #b0824144,0 14px 60px #041326ba;background:radial-gradient(circle at 40% 0%,#fff5d9,transparent 75%),linear-gradient(130deg,var(--parchment),#ead4a4)}
+.inn-mark{justify-content:center;gap:12px;color:#966528;margin:0 0 6px}
+.entry-panel h2{font-size:clamp(22px,2vw,29px);line-height:1.28;margin-bottom:21px}
+.entry-panel .tab-line{gap:0;border:1px solid #ae8b54;border-radius:4px;overflow:hidden;background:#b8986021;margin:0 0 20px}
+.tab-line button{font:600 16px Georgia,serif;letter-spacing:0;color:#67502e;padding:12px 4px;border:0}
+.tab-line button.selected,.campaigns input:checked+span,.lesson-prices button[aria-pressed=true]{background:linear-gradient(#245061,#143141);color:#fff0c9}
+.entry-panel .field-label{font:600 11px/1.4 var(--face);letter-spacing:.12em;color:#574421;margin:0 0 6px}
+.entry-panel input{border-color:#b39769;padding:10px 12px;min-height:46px}
+.entry-panel #invite{font-size:21px;min-height:51px}
+.campaigns{border:0;padding:0;margin:17px 0 0;min-width:0}
+.campaigns legend{padding:0}
+.campaigns>div,.lesson-prices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.campaigns label{position:relative;cursor:pointer}
+.campaigns input{position:absolute;opacity:0;inset:0;min-height:0;height:100%;margin:0;cursor:pointer}
+.campaigns span,.lesson-prices button{display:block;text-align:center;border:1px solid #b49660;background:#fff8e393;padding:10px 2px;color:#644e2f;font-size:14px;border-radius:4px}
+.campaigns b{display:block;margin-bottom:3px;font-size:17px;color:var(--ink)}
+.campaigns input:checked+span b{color:inherit}
+.campaigns input:focus-visible+span{outline:3px solid #ae7117;outline-offset:2px}
+.campaigns p,.copy-status,.entry-panel .security-note{font-size:14px;color:#624f33;line-height:1.25;margin:10px 0 0}
+.entry-panel .security-note{margin-top:19px}
+.entry-panel .switch-code{margin-top:5px}
+.entry-panel #nickname{margin-bottom:16px}
+.entry-panel .primary-action,.handbook .primary-action,.charter-actions .primary-action{font:600 16px/1.25 var(--face);letter-spacing:0;min-height:46px;border-radius:4px;box-shadow:inset 0 0 0 2px #1a2c41,0 2px 0 #0b1b2c;background:linear-gradient(#265267,#102c40)}
+.entry-panel .primary-action.full{margin-top:20px}
+.entry-panel .primary-action svg{color:var(--brass)}
+/* The great hall and daily market */
+.inside .section-strap{font:600 13px Georgia,serif;letter-spacing:.07em;color:var(--cream);align-items:center;gap:12px;padding:8px 3px 12px}
+.journey{display:flex;gap:3px;min-width:0;flex:1;max-width:320px}
+.journey i{height:5px;border-radius:1px;flex:1;background:#f6e5bc44}
+.journey .lit{background:var(--brass)}
+.room-heading{padding:24px 4px}
+.room-heading h1,.room-heading p,.room-heading .kicker{color:var(--cream);text-shadow:0 2px 4px #061522}
+.room-heading .tutorial-link{margin:0}
+.room-heading>div{min-width:0;overflow-wrap:anywhere}
+.player-descriptor{min-width:0;overflow-wrap:anywhere}
+.code-row strong{font-size:26px;letter-spacing:.19em;user-select:all}
+.code-row button{width:40px;height:40px}
+.charter-actions .primary-action{font-size:15px;padding:10px 5px;gap:6px}
+.market-scroll{scrollbar-color:#af9160 #0d2134}
+.exchange,.chat-panel,.lobby-columns .parchment{border-width:4px;border-radius:5px}
+.exchange .market-title{border:1px solid #947340;padding:14px 16px;background:linear-gradient(90deg,#0a2437fa 0%,#0a2437d9 46%,#0a243760 74%,#071522cc),url('./harbour.webp') center 52%/cover;color:var(--cream);border-radius:4px;margin-bottom:12px}
+.market-title h1{font:600 clamp(20px,2vw,27px)/1.24 var(--face)}
+.market-title svg,.market-title strong{color:#ffdc91}
+.cash{gap:7px;font-weight:600}
+.exchange .quotes strong{gap:7px}
+.exchange .quotes strong svg{color:#926426;flex-shrink:0}
+.exchange .quotes[aria-pressed=true] svg{color:var(--brass)}
+.exchange .quotes[aria-pressed=true],.exchange .views button[aria-pressed=true]{background:#163d4b}
+.exchange button:not(:disabled):hover,.entry-panel button:not(:disabled):hover,.lesson-prices button:hover{filter:brightness(.94)}
+.exchange .quotes:not([aria-pressed=true]):hover{background:#fff1cb88}
+.first-turn{align-items:start;justify-content:space-between;padding:12px 14px;border:1px solid #b9a06b;border-left:4px solid #94631d;background:#fff6de9c;border-radius:3px;margin:0 0 14px;line-height:1.3}
+.first-turn p{margin:3px 0}
+.first-turn button{border:0;border-bottom:1px solid #765b2a;font-weight:bold;color:#17485b;background:none;padding:6px 0 3px;margin-right:15px}
+.first-turn>button{margin:0;padding:6px;border:0}
+.chat-header{background:linear-gradient(150deg,#1f485b,#102c40)}
+.chat-empty{color:#604d34}
+.chat-empty span{color:#886329}
+.compose-line input{font-size:16px}
+.compose-hint{color:#634e2e}
+.messages{min-height:0}
+/* Native modal keeps focus and the Escape key inside the guide. */
+body:has(.handbook[open]){overflow:hidden}
+.handbook{padding:0;width:min(515px,94vw);max-height:92dvh;background:#f8e9c6;color:var(--ink);border:3px double #cb9e54;border-radius:8px;box-shadow:0 18px 70px #0009}
+.handbook::backdrop{background:#05131fd4}
+.book-inner{display:flex;flex-direction:column;max-height:calc(92dvh - 8px)}
+.book-top{padding:11px 14px 11px 22px;justify-content:space-between;color:var(--cream);background:var(--deep);gap:8px}
+.book-top h2{font:600 clamp(17px,4.6vw,23px) var(--face);gap:10px;margin:0}
+.book-top svg{color:var(--brass)}
+.book-top button{display:grid;place-items:center;padding:7px;border:0;border-radius:50%;background:none}
+.book-tabs button{flex:1;justify-content:center;gap:7px;color:#694d28;font-size:16px;background:#e7d3a7;border:0;border-bottom:2px solid #b89555;padding:12px 0}
+.book-tabs [aria-pressed=true]{border-color:#1e4d59;background:#fff3d5;color:#123343;font-weight:bold}
+.book-page{padding:clamp(16px,4vw,26px);overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#a78752 transparent}
+.book-page details{padding:13px 0;border-bottom:1px solid #bda37b}
+.book-page summary{cursor:pointer;font-size:18px;font-weight:600}
+.book-page h3{font:600 clamp(21px,5vw,27px)/1.18 var(--face);margin:16px 0 10px}
+.book-page p{line-height:1.38;margin:8px 0;font-size:17px}
+.lesson-index{font-size:14px;gap:10px;justify-content:space-between;color:#694f27;font-weight:bold}
+.lesson-index span{font-weight:400;text-align:right}
+.sample{margin:16px 0;padding:15px;background:#fffbef80;gap:13px;border-block:1px solid #c4a679;font-size:18px}
+.sample svg{color:#916523;flex-shrink:0}
+.sample em{display:block;margin-top:3px;font-size:16px}
+.lesson-prices button{font-size:18px;font-weight:bold}
+.book-page .text-action{width:100%;margin-top:6px}
+@media(max-width:1050px){
+  .arrival .entry-layout{padding:28px 4vw;grid-template-columns:minmax(0,1fr) minmax(340px,41%);gap:3vw}
+  .entry-art h1{font-size:6.2vw}
+  .entry-art p{max-width:340px}
+  .room-heading{padding:15px 4px}
+  .room-heading .tutorial-link{padding:8px}
+  .exchange .market-title{padding:11px}
+}
+@media(max-width:760px) and (orientation:portrait){
+  .arrival .stars{top:53px;background:linear-gradient(0deg,var(--deep) 0%,#081d32dd 33%,#05152600 78%),url('./harbour.webp') 24% top/cover no-repeat;height:clamp(328px,80vw,495px)}
+  .arrival .entry-layout{display:flex;flex-direction:column;justify-content:center;align-items:stretch;max-width:480px;padding:0 14px 18px;gap:14px}
+  .entry-art{width:100%;min-height:clamp(238px,56vw,330px);padding:85px 5px 0;justify-content:end;align-items:center}
+  .entry-art h1{font-size:clamp(40px,11vw,54px);margin:0 0 7px;text-shadow:0 3px 12px #000}
+  .guild-label,.entry-art p{display:none}
+  .game-facts{font-size:15px;color:#fff2d5;gap:15px}
+  .tutorial-link{font-size:16px;padding:8px 14px;margin-top:12px}
+  .entry-panel{margin:0 auto;padding:18px 20px}
+  .inn-mark,.arrival .footer .footer-controls{display:none}
+  .arrival .footer{justify-content:center}
+  .entry-panel h2{margin-bottom:12px}
+  .entry-panel .tab-line,.entry-panel #nickname{margin-bottom:12px}
+  .entry-panel .field-label{margin-bottom:4px}
+  .campaigns{margin:12px 0 0}
+  .campaigns span{padding-block:6px}
+  .campaigns p{margin-top:7px}
+  .entry-panel .primary-action.full{margin-top:13px}
+  .entry-panel .security-note{margin-top:12px}
+  .room-layout{height:auto;min-height:calc(100dvh - 85px);display:flex;flex-direction:column}
+  .room-layout .game-main{flex:none}
+  .inside .chat-panel:not(.expanded){height:330px;min-height:300px}
+  .lobby-columns{display:flex;flex-direction:column;overflow:visible;gap:12px;padding:0 0 4px}
+  .lobby-columns .parchment{width:100%;padding:15px}
+  .invite-card{order:-1}
+  .invite-card .charter-line{padding:7px 0}
+  .invite-card .charter-actions{margin-top:10px;gap:4px}
+  .room-heading{flex-wrap:wrap;gap:8px}
+  .room-heading p{font-size:15px}
+  .room-heading h1{font-size:25px}
+  .inside .section-strap{font-size:12px;letter-spacing:0}
+  .floating-chat{right:12px;bottom:45px;width:44px;height:44px}
+  .entry-panel input{min-height:42px}
+}
+@media(max-width:540px){
+  .market-title h1{font-size:18px}
+  .market-title .cash,.market-title .cash strong{font-size:16px}
+  .market-title svg{display:none}
+  .journey{gap:1px}
+  .brand-word{font-size:18px;letter-spacing:.12em}
+  .brand-mark{width:29px;height:32px}
+  .brand-mark svg{width:20px}
+  .entry-panel{padding-inline:16px}
+  .book-tabs button{font-size:15px}
+}
+@media(max-width:365px){
+  .campaigns span,.campaigns p,.entry-panel .security-note{font-size:13px}
+  .campaigns b{font-size:15px}
+  .entry-panel .primary-action.full{font-size:15px}
+  .entry-art{min-height:218px}
+  .arrival .entry-layout{padding-inline:9px}
+  .book-tabs svg{display:none}
+  .header{gap:5px}
+  .exchange .market-title{padding:10px 7px}
+}
+@media(orientation:landscape) and (max-height:570px){
+  .arrival .stars{top:40px}
+  .arrival .entry-layout{grid-template-columns:minmax(0,1fr) minmax(278px,45%);padding:10px 3vw;gap:2vw}
+  .entry-art{padding:0 0 4px}
+  .entry-art h1{font-size:6vw}
+  .entry-art p,.guild-label,.inn-mark,.entry-panel .security-note{display:none}
+  .game-facts{gap:12px;font-size:14px}
+  .tutorial-link{padding:7px 12px;margin-top:12px;font-size:15px}
+  .entry-panel{padding:12px 17px}
+  .entry-panel h2{font-size:18px;margin-bottom:6px}
+  .entry-panel .field-label{font-size:10px;margin-bottom:2px}
+  .entry-panel .tab-line,.entry-panel #nickname{margin-bottom:7px}
+  .tab-line button{font-size:14px;padding:7px 3px}
+  .entry-panel input{padding:5px 9px;min-height:33px;font-size:16px}
+  .campaigns{margin-top:7px}
+  .campaigns p{font-size:13px;margin:4px 0 0}
+  .campaigns span{font-size:12px;padding-block:4px}
+  .campaigns b{font-size:15px;margin-bottom:1px}
+  .entry-panel .primary-action.full{min-height:37px;margin-top:8px;padding:7px;font-size:14px}
+  .room-heading{padding:5px;gap:5px}
+  .room-heading .tutorial-link{font-size:13px;padding:6px}
+  .inside .section-strap{font-size:11px;padding:5px 3px;letter-spacing:0}
+  .inside .lobby-columns{grid-template-columns:1fr 1fr;overflow-y:auto}
+  .inside .lobby-columns .parchment{padding:9px}
+  .inside .code-row strong{font-size:20px}
+  .inside .charter-line{padding:6px 0;flex-wrap:wrap;gap:4px}
+  .inside .chat-empty span,.inside .chat-rule{display:none}
+  .inside .chat-empty p{margin-bottom:5px}
+  .book-top{padding:4px 12px}
+  .book-tabs button{padding:8px 0}
+  .book-page{padding:12px 18px}
+  .exchange .market-title{padding:7px 10px}
+}
+@container(max-width:460px){
+  .exchange .quotes strong{gap:4px}
+  .exchange .quotes strong svg{width:15px}
+  .exchange .market-title h1{font-size:18px}
+  .market-title svg{display:none}
+  .exchange .market-title .cash strong{font-size:17px}
+}
+@container(max-width:320px){
+  .exchange .quotes strong svg{display:none}
+}
+/* Scroll the ledger and chat independently whenever they share a row. */
+@media(min-width:761px),(orientation:landscape){
+  .app-shell.inside{height:100dvh;overflow:hidden}
+  .inside .room-layout{flex:1 1 0;height:auto;grid-template-rows:minmax(0,1fr)}
+  .inside .game-main{min-height:0}
+  .inside .market-scroll,.inside .lobby-columns{min-height:0;overflow-y:auto}
+  .inside .header,.inside .footer{flex-shrink:0}
+  .inside .error-banner{max-height:20dvh;overflow:auto}
+}
+@media(max-width:760px) and (orientation:portrait){
+  .inside .market-scroll{overflow:visible;flex:none}
+  .inside .section-strap{background:#091c2d99;padding:8px 6px}
+}
+@container(min-width:355px) and (max-width:480px){
+  .exchange .views button{flex-basis:22%;min-width:0;padding-inline:1px;font-size:14px}
+}
+@media(orientation:landscape) and (max-height:350px){
+  .arrival .footer,.arrival .campaigns p,.arrival .entry-panel h2{display:none}
+  .arrival .entry-layout{padding-block:6px}
+}
+@media(orientation:landscape) and (max-width:750px){
+  .inside .lobby-columns{grid-template-columns:minmax(0,1fr)}
+  .inside .invite-card{order:-1}
+  .inside .room-heading .kicker,.inside .room-heading p,.inside .chat-header small{display:none}
+  .inside .room-heading h1{font-size:16px}
+  .inside .room-heading .tutorial-link{font-size:12px;gap:3px}
+}
+.pocket-chat{display:none}
+@media(max-width:760px) and (orientation:portrait){
+  .pocket-chat{position:relative;display:grid}
+  .inside .chat-panel.expanded{max-height:calc(100dvh - 24px);min-height:0}
+  .inside .floating-chat{display:none}
+  .inside .header{position:sticky;top:0;z-index:6}
+  .app-shell.inside{overflow-x:clip}
+  .inside .market-scroll :is(button,input,select){scroll-margin-top:64px}
+  .inside .header .brand{gap:6px}
+}
+@media(max-width:355px) and (orientation:portrait){
+  .inside .brand-word{font-size:15px}
+  .inside .top-actions{gap:4px}
+  .inside .header{padding-inline:8px}
+}

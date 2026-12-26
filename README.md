@@ -4,6 +4,12 @@
 
 Two to four merchants trade for 10, 15 or 30 days. Create a lobby, share its four-digit code privately and keep the same browser for the whole match. The host starts once everyone has joined. The highest final wealth wins.
 
+## Your first turn
+
+Use **Learn to play** at the inn or **Practice a trade** on Day 1. Try a £20 buy limit and then £25 for two units of wheat. The practice market closes at £25. This lesson runs locally and leaves the saved order sheet and cash untouched. Live timers continue while help is open.
+
+The book in the header opens the rules throughout a match. Dismiss the Day 1 tips with the cross to hide them on this browser.
+
 ## What you can play
 
 - Six commodities with daily clearing, limit orders, partial fills, fees and private drafts.
@@ -51,7 +57,7 @@ The migration adds the 3 Valoria tables to `supabase_realtime`, with RLS per-mem
 4. Non-host cannot start; host cannot start alone; only 10, 15 or 30 days accepted.
 5. Both players send messages, see the same history, leave/reload and return without duplicates.
 6. Try empty, 501-character messages, non-member messages, repeated sends, and five-message burst rate limiting.
-7. Test in portrait then landscape (landscape prioritised); open keyboard; expand and collapse chat.
+7. On two phones, test both orientations, open the keyboard, expand and collapse chat and check the copy button and manual room code entry. Complete practice on one phone and verify the other sees no new order or ready status.
 8. Refresh each iPhone, background the app, toggle connectivity off/on; verify history restores and membership remains.
 9. Host leaves lobby with 2+ players; next member becomes host; the last player leaving deletes the empty room.
 10. Add an order, reload to check the draft, then confirm the day on both devices. Compare prices and private fills and verify both reach the same final rankings.

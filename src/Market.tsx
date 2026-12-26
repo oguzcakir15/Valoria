@@ -1,3 +1,4 @@
+import {FirstTurn} from './Welcome'
 import {fee,maxUnits,minimumQuote} from './trading'
 import {Hunt,HuntResult,type HuntSheet,type Treasure} from './Hunt'
 import {Contracts,ContractNotice,activeContract,deposit,needs,type Tender} from './Contracts'
@@ -8,7 +9,7 @@ import {Change,opening,headline,type Edition} from './marketInfo'
 import {Businesses} from './Businesses'
 import {companies,sum,type BusinessBook} from './businessModel'
 import {useEffect,useState} from 'react'
-import {ArrowDownLeft,ArrowUpRight,Scale,Trash2} from 'lucide-react'
+import {ArrowDownLeft,ArrowUpRight,Scale,Trash2,Coins,Wheat,Trees,Pickaxe,Scroll,Gem,Flower2} from 'lucide-react'
 import {supabase} from './client'
 import type {Room} from './types'
 import './market.css'
@@ -37,7 +38,9 @@ const reserve=(o:Order)=>{
 }
 const total=(list:Order[])=>list.reduce((n,o)=>n+reserve(o),0)
 
-export default function Market({room,userId,home}:{room:Room;userId:string;home:()=>void}){
+const symbols=[Wheat,Trees,Pickaxe,Scroll,Flower2,Gem]
+type MarketProps={room:Room;userId:string;home:()=>void;practice:()=>void;closeGuide:()=>void}
+export default function Market({room,userId,home,practice,closeGuide}:MarketProps){
   const [sheet,setSheet]=useState<Sheet|AuctionSheet|HuntSheet|null>(null)
   const [error,setError]=useState('')
   const [refresh,setRefresh]=useState(0)
@@ -63,6 +66,7 @@ export default function Market({room,userId,home}:{room:Room;userId:string;home:
   },[room.id,room.phase])
   const bidding=sheet!=null&&'auction' in sheet
   const hunting=sheet!=null&&'hunt' in sheet
+  useEffect(()=>{if(bidding||hunting)closeGuide()},[bidding,hunting,closeGuide])
   const waiting=sheet!=null&&'ready' in sheet&&sheet.ready
   useEffect(()=>{
     let live=true,loading=false,timer=0
@@ -107,12 +111,12 @@ export default function Market({room,userId,home}:{room:Room;userId:string;home:
     {!sheet&&!error&&<p>Opening the exchange…</p>}
     {sheet&&('hunt' in sheet?<Hunt h={sheet.hunt} room={room.id} refresh={()=>setRefresh(n=>n+1)}/>:
       'auction' in sheet?<Auction key={'lot-'+sheet.day} lot={sheet.auction} room={room.id}
-      refresh={()=>setRefresh(n=>n+1)}/>:<Exchange key={sheet.day+'-'+sheet.phase} s={sheet} room={room} userId={userId}
+      refresh={()=>setRefresh(n=>n+1)}/>:<Exchange practice={practice} key={sheet.day+'-'+sheet.phase} s={sheet} room={room} userId={userId}
       refresh={()=>setRefresh(n=>n+1)} home={home}/>)}
   </div>
 }
 
-function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;refresh:()=>void;home:()=>void}){
+function Exchange({s,room,userId,refresh,home,practice}:{s:Sheet;practice:()=>void;room:Room;userId:string;refresh:()=>void;home:()=>void}){
   const storage='valoria:draft:'+room.id+':'+userId
   const [{orders:draft,business:planned,campaign:queued,quote:offered},setDraft]=useState<{orders:Order[];business:number|null;campaign:number|null;quote:number|null}>(()=>{
 
@@ -236,16 +240,18 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
   }
   return <>
     <div className="section-strap"><span>{s.abandoned?'Match abandoned':done?'Final standings':'Day '+s.day+' of '+room.game_days}</span>
+      <span className="journey" aria-hidden>{Array.from({length:room.game_days},(_,i)=><i key={i} className={i<s.day?'lit':''}/>)}</span>
       <span>{done?'Market closed':ready+' / '+s.players.length+' ready'}</span></div>
     <section className="parchment exchange">
       <div className="market-title"><h1><Scale size={22}/> {s.abandoned?'Match ended':done?'The final reckoning':'Merchant Exchange'}</h1>
-        <div>Cash <strong>{money(s.cash)}</strong></div></div>
+        <div className="cash"><Coins aria-hidden size={19}/>Cash <strong>{money(s.cash)}</strong></div></div>
       <Connection s={s} room={room.id} refresh={refresh}/>
       <nav aria-label="Market views" className="views">
         {['Exchange','News','Businesses','Contracts','History','Report','Standings'].map(tab=>
           <button key={tab} aria-pressed={panel===tab} onClick={()=>{setConfirm(false);setPanel(tab)}}>
             {tab==='Exchange'&&done?'Results':tab}</button>)}
       </nav>
+      {panel==='Exchange'&&s.day===1&&!done&&!s.ready&&<FirstTurn practice={practice} news={()=>{setConfirm(false);setPanel('News')}}/>}
       {panel==='Exchange'&&s.treasure&&s.treasure.day===s.day-1&&<HuntResult t={s.treasure}/>}
       {panel==='Exchange'&&!done&&<ContractNotice s={s} open={()=>{setConfirm(false);setPanel('Contracts')}}/>}
       {panel==='Exchange'&&sale&&!done&&<AuctionResult lot={sale}/>}
@@ -271,9 +277,9 @@ function Exchange({s,room,userId,refresh,home}:{s:Sheet;room:Room;userId:string;
       <div className="exchange-grid">
         <div>
           <div className="quotes"><span>Commodity</span><span>Quote</span><span>Change</span><span>Owned</span></div>
-          {goods.map((name,i)=><button key={name} id={'quote-'+(i+1)} className="quotes" aria-pressed={good===i+1}
-            onClick={()=>pick(i+1)}><strong>{name}{orders.some(o=>o.good===i+1)?' •':''}</strong>
-            <span>{money(s.prices[i])}</span><span>{previous?<Change value={s.prices[i]-previous[i]}/>:"—"}</span><span>{s.stock[i]}</span></button>)}
+          {goods.map((name,i)=>{const Icon=symbols[i];return <button key={name} id={'quote-'+(i+1)} className="quotes" aria-pressed={good===i+1}
+            onClick={()=>pick(i+1)}><strong><Icon size={17} aria-hidden/>{name}{orders.some(o=>o.good===i+1)?' •':''}</strong>
+            <span>{money(s.prices[i])}</span><span>{previous?<Change value={s.prices[i]-previous[i]}/>:"—"}</span><span>{s.stock[i]}</span></button>})}
           <p className="market-note">Change is measured from the previous quote. Trades clear at one price per good after everyone ends the day. Orders may fill partially.</p>
         </div>
         <div>
