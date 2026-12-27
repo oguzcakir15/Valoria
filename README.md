@@ -10,6 +10,12 @@ Use **Learn to play** at the inn or **Practice a trade** on Day 1. Try a £20 bu
 
 The book in the header opens the rules throughout a match. Dismiss the Day 1 tips with the cross to hide them on this browser.
 
+## Marketplace and inventory
+
+Select any of the six goods to open its ticket. Use the plus and minus controls or enter whole units and a limit in £5 steps. **Add order** saves the draft. Select the good again to edit the order, or remove it from Private orders. Confirm End Day to lock up to four orders.
+
+**Inventory** opens your private ledger. Goods shows current stock and the quantity still free after saved sales and royal deliveries. A buy adds stock only when it fills. Businesses lists holdings, today's income and any pending purchase. Finances separates available cash from reservations and shows the game's current wealth estimate. Use the arrow keys to switch tabs.
+
 ## Kingdom map
 
 Select **Map** during trading. Tap a building to open its screen. The marketplace opens trading, the windmill opens businesses, the castle opens royal contracts and the herald’s tower opens the news. The auction hall shows previous lots and winning bids. Timed bidding and hunts still open automatically.
@@ -61,6 +67,7 @@ npm test --prefix tests/market
 node --experimental-strip-types tests/market/balance.mjs
 node --experimental-strip-types tests/market/contract-plan.mjs
 node --experimental-strip-types tests/market/liquidity.mjs
+node --experimental-strip-types tests/market/inventory.mjs
 node --experimental-strip-types tests/market/signals.mjs
 node --experimental-strip-types tests/market/results.mjs
 node --experimental-strip-types tests/market/events.mjs

@@ -14,11 +14,11 @@ import {companies,sum,type BusinessBook} from './businessModel'
 import {marketNotice,type Snapshot} from './events'
 import {useSignal} from './Soundscape'
 import {useEffect,useRef,useState} from 'react'
-import {ArrowDownLeft,ArrowUpRight,Scale,Trash2,Coins,Wheat,Trees,Pickaxe,Scroll,Gem,Flower2} from 'lucide-react'
+import {ArrowDownLeft,ArrowUpRight,Scale,Trash2,Coins,Feather,BookOpen,Map} from 'lucide-react'
 import {supabase} from './client'
 import type {Room} from './types'
 import './market.css'
-import {Map} from 'lucide-react'
+import {Inventory,StepField,Ware} from './Inventory'
 import {AuctionHall,Kingdom,startsOnMap} from './Kingdom'
 
 import {accounts,History,Report,Connection,Standings,goods,money} from './Ledger'
@@ -45,7 +45,6 @@ const reserve=(o:Order)=>{
 }
 const total=(list:Order[])=>list.reduce((n,o)=>n+reserve(o),0)
 
-const symbols=[Wheat,Trees,Pickaxe,Scroll,Flower2,Gem]
 type MarketProps={chat:React.MouseEventHandler<HTMLButtonElement>;online:boolean;enter:(id:string)=>Promise<void>;room:Room;userId:string;home:()=>void;practice:()=>void;closeGuide:()=>void}
 export default function Market({chat,online,room,userId,home,practice,closeGuide,enter}:MarketProps){
   const [sheet,setSheet]=useState<Snapshot|null>(null)
@@ -231,7 +230,8 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
   const invalidQuote=!s.ready&&tender&&quote!=null&&(quote<minimumQuote(tender.cap)||quote>tender.cap||quote%5!==0)
   const hold=(list:Order[])=>quote&&tender?deposit(quote)+needs(s,tender,list).cover:0
   const commitment=hold(orders)
-  const reserved=total(orders)+price+rumourFee+commitment
+  const reservations=[total(orders),price,rumourFee,commitment]
+  const reserved=sum(reservations)
   const available=s.cash-reserved
   const morning=s.business.log.find(row=>row.day===s.day)
   const actions=[orders.length?orders.length+(orders.length===1?' order':' orders'):'',
@@ -285,6 +285,17 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
     setConfirm(false);setGood(g);setLimit(String(order?.price_limit??s.prices[g-1]))
     setQuantity(String(order?.qty??1));setSide(order?.side??'buy')
   }
+  function jumpTo(selector:string){
+    requestAnimationFrame(()=>{
+      const el=document.querySelector<HTMLElement>(selector)
+      el?.focus({preventScroll:true})
+      el?.scrollIntoView({block:'start'})
+    })
+  }
+  function tradeGood(id:number){
+    if(id!==good)pick(id)
+    if(document.querySelector('.return-prices')?.getClientRects().length)jumpTo('.order-ticket')
+  }
   function openQuote(id:number,units?:number){
     pick(id)
     if(units!=null)setQuantity(String(units))
@@ -327,7 +338,7 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
     <div className="section-strap"><span>{s.abandoned?'Match abandoned':done?'Final standings':'Day '+s.day+' of '+room.game_days}</span>
       <span className="journey" aria-hidden>{Array.from({length:room.game_days},(_,i)=><i key={i} className={i<s.day?'lit':''}/>)}</span>
       <span>{done?'Market closed':ready+' / '+s.players.length+' ready'}</span></div>
-    <section className="parchment exchange">
+    <section className={'parchment exchange'+(!done&&panel==='Exchange'?' trading':'')}>
       <div className="market-title"><h1><Scale size={22}/> {s.abandoned?'Match ended':done?'The final reckoning':'Merchant Exchange'}</h1>
         <div className="cash"><Coins aria-hidden size={19}/>Cash <strong>{money(s.cash)}</strong></div></div>
       <Connection s={s} room={room.id} refresh={refresh}/>
@@ -335,12 +346,16 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
         {['Exchange','News','Businesses','Contracts','History','Report','Standings'].map(tab=>
           <button key={tab} aria-pressed={panel===tab} onClick={()=>{setConfirm(false);setPanel(tab)}}>
             {tab==='Exchange'&&done?'Results':tab}</button>)}
+        {!done&&<button className="find-book" onClick={()=>{
+          setConfirm(false);setPanel('Exchange');jumpTo('.merchant-book [aria-selected=true]')
+        }}><BookOpen aria-hidden size={15}/> Inventory</button>}
         {!done&&<button className="open-map" ref={mapButton} aria-haspopup="dialog"
           onClick={()=>{setConfirm(false);setMapOpen(true)}}><Map size={16} aria-hidden/> Map</button>}
       </nav>
       {mapOpen&&!done&&<Kingdom s={s} days={room.game_days} actions={actions} available={available}
         blocked={blocked} visit={leaveMap} close={()=>leaveMap()} chat={chat}/>}
       <div key={panel} className="panel-change">
+      <div className="desk-notices">
       {panel==='Exchange'&&s.day===1&&!done&&!s.ready&&<FirstTurn practice={practice} news={()=>{setConfirm(false);setPanel('News')}}/>}
       {panel==='Exchange'&&!done&&s.treasure&&s.treasure.day===s.day-1&&<HuntResult t={s.treasure}/>}
       {panel==='Exchange'&&!done&&<ContractNotice s={s} orders={orders} ledger={ledger} funds={available+commitment} quote={quote} open={()=>{setConfirm(false);setPanel('Contracts')}}/>}
@@ -349,6 +364,7 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
         <p className="bulletin">Treasure Hunt tonight · Stay online after the close and any auction. You’ll have three minutes to solve the clues.</p>}
       {panel==='Exchange'&&!done&&latest?.event&&<p className="bulletin">{headline(latest)}</p>}
       {panel==='Exchange'&&!done&&campaign?.outcome&&campaign.day===s.day-1&&<p className="bulletin">{campaignNote(campaign)}</p>}
+      </div>
       {panel==='Auction Hall'?<AuctionHall s={s}/>:panel==='News'?<News s={s} open={openQuote} desk={{days:room.game_days,available,target,busy:busy||blocked,error,
         investigate,queue:id=>save(draft,planned,id),review:()=>setPanel('Exchange')}}/>:
         panel==='Businesses'?<Businesses book={s.business} day={s.day} days={room.game_days}
@@ -361,23 +377,28 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
         panel==='Standings'?<Standings s={s} days={room.game_days}/>:<>
       {done?<Results s={s} blocked={blocked} room={room} guest={userId} enter={enter} home={home}/>:
       <div className="exchange-grid">
-        <div>
-          <div className="quotes"><span>Commodity</span><span>Quote</span><span>Change</span><span>Owned</span></div>
-          {goods.map((name,i)=>{const Icon=symbols[i];return <button key={name} id={'quote-'+(i+1)} className="quotes" aria-pressed={good===i+1}
-            onClick={()=>pick(i+1)}><strong><Icon size={17} aria-hidden/>{name}{orders.some(o=>o.good===i+1)?' •':''}</strong>
-            <span>{money(s.prices[i])}</span><span>{previous?<Change value={s.prices[i]-previous[i]}/>:"—"}</span><span>{s.stock[i]}</span></button>})}
-          {guild&&<Guild s={s} cap={guild.cap}/>}
-          <MarketSignals s={s} good={good} previous={previous?.[good-1]}/>
-          <p className="market-note">Change is from the previous quote. Forecasts can be wrong. Orders share one closing price per good and may fill partially.</p>
-        </div>
-        <div>
+        <section className="price-board desk-paper" aria-label="Market prices">
+          <h2 className="desk-heading"><Scale size={18} aria-hidden/>Market prices</h2>
+          <div className="quotes"><span>Goods</span><span>Quote</span><span>Change</span></div>
+          {goods.map((name,i)=><button key={name} id={'quote-'+(i+1)} className="quotes" aria-pressed={good===i+1}
+            onClick={()=>tradeGood(i+1)}><strong><Ware id={i+1}/>{name}{orders.some(o=>o.good===i+1)&&<span aria-label="Order saved">•</span>}</strong>
+            <span>{money(s.prices[i])}</span><span>{previous?<Change value={s.prices[i]-previous[i]}/>:"—"}</span></button>)}
+          <p className="market-note">Change since the previous quote. Orders may fill in part.</p>
+        </section>
+        <section className="order-ticket desk-paper" tabIndex={-1} aria-label="Order ticket">
+          <h2 className="desk-heading"><Feather size={17} aria-hidden/>Order ticket</h2>
+          <div className="ticket-good" aria-live="polite"><Ware id={good}/>
+            <div><strong>{goods[good-1]}</strong><span>{money(s.prices[good-1])} per unit · {owned} owned</span></div>
+          </div>
+          <button className="return-prices book-action" onClick={()=>jumpTo('#quote-'+good)}>Change goods</button>
           {!s.ready&&<form onChange={()=>setConfirm(false)} onSubmit={e=>{e.preventDefault();if(!problem&&!busy)save([...others,candidate])}}>
             <div className="side-picker">{(['buy','sell'] as const).map(x=><button key={x}
               type="button" aria-pressed={side===x} onClick={()=>{setSide(x);setConfirm(false)}}>
               {x==='buy'?<ArrowDownLeft size={16}/>:<ArrowUpRight size={16}/>}{x} {goods[good-1]}</button>)}</div>
             <div className="market-fields">
-              <label>Units<input inputMode="numeric" value={quantity} onChange={e=>{if(/^\d{0,4}$/.test(e.target.value))setQuantity(e.target.value)}}/></label>
-              <label>{side==='buy'?'Max':'Min'} £ / unit<input inputMode="numeric" value={limit} onChange={e=>{if(/^\d{0,6}$/.test(e.target.value))setLimit(e.target.value)}}/></label>
+              <StepField label="Units" value={quantity} change={v=>{setQuantity(v);setConfirm(false)}} step={1} max={1000}/>
+              <StepField label={(side==='buy'?'Max':'Min')+' £ / unit'} value={limit}
+                change={v=>{setLimit(v);setConfirm(false)}} step={5} max={100000}/>
             </div>
             <div className="trade-tools">
               <button type="button" disabled={busy||!maximum} onClick={()=>{setQuantity(String(maximum));setConfirm(false)}}>Max {side} · {maximum}</button>
@@ -443,7 +464,14 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
             </div>:
             <button disabled={blocked||busy||available<0||!!invalidQuote} className="primary-action full" onClick={()=>setConfirm(true)}>
               {actions?'End Day · '+actions:'End Day without trading'}</button>}
-        </div>
+        </section>
+        <Inventory s={s} orders={orders} chosen={chosen} available={available} reservations={reservations}
+          select={id=>{if(id!==good)pick(id);jumpTo('.order-ticket')}} ticket={()=>jumpTo('.order-ticket')}
+          businesses={()=>{setConfirm(false);setPanel('Businesses');jumpTo('.views [aria-pressed=true]')}}/>
+        <aside className="price-notes">
+          <MarketSignals s={s} good={good} previous={previous?.[good-1]}/>
+          {guild&&<Guild s={s} cap={guild.cap}/>}
+        </aside>
       </div>}
       {!done&&s.revision===0&&userId===room.host_id&&
         <button className="text-action" disabled={blocked||busy} onClick={returnToLobby}>Return everyone to the lobby with a new code</button>}

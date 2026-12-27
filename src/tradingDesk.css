@@ -1,0 +1,108 @@
+/* Use the desk's width so opening chat can reflow it without moving controls off screen. */
+.market-scroll{container:market-desk / inline-size}
+.exchange.trading{padding:clamp(8px,1.4cqi,18px);background:radial-gradient(ellipse at top,#204258,#0e2535 76%);border-color:#bb9256;color:#ffedcb}
+.trading .market-title{margin-bottom:8px;min-height:58px}
+.exchange .views button.find-book{display:inline-flex;gap:5px;justify-content:center;align-items:center}
+.trading .views{gap:0;margin-bottom:10px;border:1px solid #b79c63;background:#0d2234}
+.trading .views button,.trading .views button.open-map{font-size:14px;background:none;color:#fff0cc;border:none;min-height:41px;border-radius:0;box-shadow:inset -1px 0 #cda45f45;padding-inline:7px}
+.trading .views button[aria-pressed=true],.trading .views button:not(.open-map):hover{background:#f3dfb1;color:#142c3d}
+.trading .views button:focus-visible{outline-offset:-4px}
+.trading .views button.open-map{color:#ffdc87}
+.trading .panel-change,.trading .vote-panel{color:#2f271d}
+.trading .hunt-result,.trading .vote-panel,.trading .first-turn,.trading .auction-receipt,.trading .bulletin,.trading .receipts{background:#f4e3bf}
+.trading .panel-change>.text-action{color:#ffe0a9}
+.trading .receipts{padding:1px 15px 12px}
+.trading .desk-notices{display:flex;gap:8px;flex-wrap:wrap}
+.trading .desk-notices>*{flex:1 1 280px;margin:0 0 10px;min-width:0}
+.trading .first-turn,.trading .contract-notice{padding:8px 10px;font-size:14px}
+.trading .first-turn p{margin:1px 0}
+.trading .first-turn button{padding-block:0;min-height:36px}
+.trading .exchange-grid{display:grid;gap:10px;align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,1.24fr) minmax(0,1fr);grid-template-rows:auto 1fr}
+.desk-paper,.price-notes{--ink:#282115;min-width:0;background:radial-gradient(ellipse at top,#fff9e6 0%,#f9eaca 62%,#ecd2a0);border:3px double #9c7438;box-shadow:inset 0 0 19px #a16e2c26,0 4px 8px #020c1459;border-radius:4px;color:#29231b;overflow-wrap:anywhere}
+.desk-heading{display:flex;align-items:center;justify-content:center;gap:7px;font:600 clamp(15px,1.8cqi,20px) var(--face);color:#fce9bd;background:linear-gradient(#244d5e,#102f41);border-bottom:2px solid #b58e51;padding:9px 2px;margin:0;text-align:center}
+.desk-heading svg{color:#e9c074}
+.price-board{grid-area:1/1}
+.order-ticket{container-type:inline-size;grid-area:1/2/3/3;padding:0 10px 12px;background:radial-gradient(ellipse at center,#fff7de,#f9eac6 68%,#e8c58b);border-color:#d8b06f}
+.order-ticket .desk-heading{font-size:17px;margin-inline:-10px;background:linear-gradient(#79502b,#57331f)}
+.order-ticket:focus-visible{outline-color:#ffd083}
+.merchant-book{grid-area:1/3/3/4}
+.price-notes{grid-area:2/1}
+.price-notes:empty{display:none}
+.price-notes .market-signals,.price-notes .guild{margin:0}
+.price-notes .sources{grid-template-columns:repeat(auto-fit,minmax(102px,1fr))}
+.price-notes .sources>div+div{border:0;padding:0}
+.price-notes .sources strong{font-size:15px}
+.ware{display:inline-block;flex:none;width:34px;aspect-ratio:1;background-image:url('./wares.webp');background-size:300% 200%;mix-blend-mode:multiply}
+.price-board .ware{width:clamp(29px,4.3cqi,45px)}
+.exchange .price-board .quotes{grid-template-columns:1fr auto minmax(30%,auto);gap:4px;padding:5px 7px;min-height:46px;font-size:clamp(14px,1.58cqi,17px);align-items:center}
+.exchange .price-board div.quotes{font-size:13px;min-height:30px}
+.exchange .price-board .quotes strong{gap:4px}
+.exchange .price-board button[aria-pressed=true]{background:linear-gradient(90deg,#e5c081,#f4da9f);color:#2f2215;box-shadow:inset 4px 0 #8a4720}
+.price-board .quotes .delta svg{display:none}
+.exchange .price-board .market-note,.exchange .merchant-book .market-note{font-size:14px;margin:10px}
+.ticket-good{display:flex;gap:12px;justify-content:center;align-items:center;margin-block:9px}
+.ticket-good strong{font:700 21px var(--face);display:block}
+.ticket-good span{font-size:15px}
+.ticket-good .ware{width:63px}
+.order-ticket .side-picker button{border:1px solid #9a713f;font-weight:bold;min-height:40px}
+.order-ticket .side-picker button[aria-pressed=true]{background:#20564c}
+.order-ticket .side-picker button:nth-child(2)[aria-pressed=true]{background:#853a2c}
+.order-ticket .market-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.step-field>div{display:grid;grid-template-columns:36px minmax(40px,1fr) 36px;align-items:stretch;margin-top:3px}
+.step-field label{display:block}
+.step-field button{display:grid;place-items:center;padding:0;color:#563612;background:linear-gradient(#fff4d5,#e9cb92);border:1px solid #ad8954;min-height:40px}
+.step-field input{margin:0;padding:4px 0;text-align:center;border-inline:0;font-weight:bold;min-width:0;border-radius:0}
+.order-ticket .trade-preview>div{font-size:15px}
+.order-ticket .add-order{background:linear-gradient(#255466,#133444);color:#ffebbd;min-height:44px;border:3px double #c19552}
+.order-ticket .ledger-row button{min-width:38px;min-height:38px}
+.merchant-book [role=tablist]{display:flex;align-items:stretch}
+.merchant-book [role=tab]{border:0;border-bottom:2px solid #ae8d5a;background:#e1c797;color:#4b3822;min-height:41px;font-weight:600;font-size:14px;padding:4px 2px;flex:auto}
+.merchant-book [aria-selected=true]{border-color:#753819;background:#fff4d8;color:#603013}
+.merchant-book [role=tabpanel]:focus-visible{outline:2px solid #9b602a;outline-offset:-2px}
+.owned-stock>div,.owned-stock>button{display:grid;grid-template-columns:1fr 43px 35px;align-items:center;text-align:right;width:100%;border:0;border-bottom:1px solid #ac895453;background:transparent;color:inherit;padding:6px 9px}
+.owned-stock>div{font-size:13px;font-weight:bold;color:#624925}
+.owned-stock>button{min-height:43px;font-size:15px}
+.owned-stock>button:hover{background:#f8deb2}
+.owned-stock .ware{width:25px}
+.owned-stock span:first-child{display:flex;align-items:center;gap:5px}
+.owned-stock small{grid-column:1/-1;text-align:left;color:#774023;font-size:14px;margin-top:3px}
+.merchant-book dl{padding:0 10px;margin:0 0 10px}
+.merchant-book dl div,.merchant-book p.book-total{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px;font-size:15px;border-bottom:1px solid #9f77485c;padding:10px 0}
+.merchant-book p.book-total{margin:0 9px}
+.merchant-book dd{font-weight:bold;margin:0}
+.book-total{font-weight:600;color:#1a4d46}
+.book-action{display:block;min-height:40px;margin:8px auto;padding:5px 10px;color:#1a4354;font-weight:bold;background:none;border:1px solid #957344}
+.jump-ticket,.return-prices{display:none}
+@container(max-width:285px){
+  .order-ticket .market-fields{grid-template-columns:1fr}
+  .step-field{display:grid;grid-template-columns:1fr minmax(136px,60%);align-items:center;gap:3px}
+  .step-field>div{margin-top:0}
+}
+@media(max-width:760px) and (orientation:portrait){
+  .order-ticket{scroll-margin-top:64px}
+  .inside .market-scroll .merchant-book [role=tab]{scroll-margin-top:110px}
+}
+@container(max-width:815px){
+  .trading .views button,.trading .views button.open-map{padding-inline:4px}
+  .exchange .price-board .quotes{padding-inline:5px}
+  .step-field input{font-weight:400}
+}
+@container(max-width:740px){
+  .trading .exchange-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:auto auto 1fr}
+  .order-ticket{grid-area:1/2/4/3}
+  .merchant-book{grid-area:2/1}
+  .price-notes{grid-area:3/1}
+  .trading .views button,.trading .views button.open-map{flex:1 0 30%;min-width:0}
+  .jump-ticket{display:block}
+}
+@container market-desk (max-width:545px){
+  .trading .exchange-grid{display:flex;flex-direction:column;align-items:stretch}
+  .return-prices{display:block}
+  .trading .views button,.trading .views button.open-map{font-size:14px;min-width:0;flex:1 0 30%;padding-inline:2px}
+  .trading .views button.find-book svg{display:none}
+  .trading .market-title{min-height:44px}
+  .exchange .price-board .quotes{padding-inline:10px;font-size:16px}
+}
+@container(max-width:350px){
+  .trading .views button,.trading .views button.open-map{font-size:13px}
+}
