@@ -2,9 +2,10 @@ import {supplyRun} from './liquidity'
 import {DeskPanel,Tips,campaignNote,surveyNote,type Desk} from './Intelligence'
 import {comparison,direction,review} from './marketSignals'
 import {useState} from 'react'
-import {CloudSun, Newspaper, Wheat, Trees, Pickaxe, Scroll, Gem, Flower2} from 'lucide-react'
+import {CloudSun, Wheat, Trees, Pickaxe, Scroll, Gem, Flower2} from 'lucide-react'
 import {SupplyLabel,Change,goods,headline,money,opening,type Report} from './marketInfo'
 import type {Sheet} from './Market'
+import {dispatches} from './editions'
 
 const symbols=[Wheat,Trees,Pickaxe,Scroll,Flower2,Gem]
 const forecasts={
@@ -13,9 +14,8 @@ const forecasts={
   good:'Favourable conditions could bring more wheat to market.'
 }
 
-function Source({report:r,label,previous,from,to}:{report:Report;label:string;previous?:number;from?:number;to?:number}){
+function Source({report:r,label,previous}:{report:Report;label:string;previous?:number}){
   const d=direction(r)
-  const assessment=review(r,from,to)
   if(r.tier==='verified'){
     const move=previous!=null&&r.quote!=null?r.quote-previous:null
     return <div>Verified ledger<strong>{move==null?'Opening confirmed':
@@ -27,7 +27,6 @@ function Source({report:r,label,previous,from,to}:{report:Report;label:string;pr
       {d===1?'↑ Upward':d===-1?'↓ Downward':'Unclear'}
     </strong>
     <span>{r.tier==='credible'?'Credible':'Rumour'}</span>
-    {assessment&&<span className="assessment">{assessment}</span>}
   </div>
 }
 
@@ -68,37 +67,73 @@ export function News({s,open,desk}:{s:Sheet;desk:Desk;open:(good:number)=>void})
   const live=!close&&s.phase==='in_game'&&day===s.day
   const start=live?s.prices:day===1?opening.prices:s.history.find(h=>h.day===day-1)?.prices
   const previous=day===2?opening.prices:s.history.find(h=>h.day===day-2)?.prices
-  const clashes=issue.reports.filter(([a,b])=>direction(a)*direction(b)<0).length
-  return <section className="gazette" aria-label="The Valoria Gazette">
-    <div className="line-summary masthead">
-      <h2><Newspaper size={22} aria-hidden/>The Valoria Gazette</h2>
-      <select value={day} aria-label="News day" onChange={e=>choose(Number(e.target.value))}>
-        {s.news.map(n=><option key={n.day} value={n.day}>Day {n.day}{n.event?' · Event':''}</option>)}
-      </select>
+  const {reports}=issue
+  const {credible,rumours}=dispatches(issue)
+  const clashes=reports.filter(([a,b])=>direction(a)*direction(b)<0).length
+  // Use the shorter column for the weather and other notices.
+  const notices=credible.length<=rumours.length?credible:rumours
+  const almanac=<div className="almanac">
+    {issue.outlook&&<div className="weather"><CloudSun size={24} aria-hidden/>
+      <span><b>Weather · </b>{forecasts[issue.outlook]}</span></div>}
+    <p className="market-note">Forecasts can be wrong. A verified opening quote confirms only the starting price.</p>
+  </div>
+  function column(title:string,items:typeof credible){
+    return <section className="news-column">
+      <h3>{title}</h3>
+      {items.length===0&&<p>None in this edition.</p>}
+      {items.map(({index,source,report})=>{
+        const movement=direction(report)
+        const from=start?.[index]??reports[index][0].quote
+        const assessment=review(report,from,close?.prices[index])
+        return <div className="news-item" key={source+index}>
+          <div><strong>{goods[index]}</strong>
+            <b className={movement===1?'gain':movement===-1?'loss':''}>
+              {movement===1?'↑ Upward pressure':movement===-1?'↓ Downward pressure':'Direction unclear'}
+            </b>
+          </div>
+          <small>{source}{assessment&&' · '+assessment}</small>
+        </div>
+      })}
+      {items===rumours&&<Tips intel={s.intel} day={day}/>}
+      {items===notices&&almanac}
+    </section>
+  }
+  return <section className="gazette" aria-label="The Valoria Herald">
+    <div className="masthead">
+      <span className="engraving herald-rider" aria-hidden/>
+      <h2><small>Kingdom of Valoria</small>The Valoria Herald</h2>
+      <span className="engraving herald-port" aria-hidden/>
     </div>
     <div className="dispatch-line">
       <b>{live?'Morning edition':close?'Market closed':'No settlement'}</b>
       <span>{clashes===0?'No opposing forecasts':'Sources disagree on '+clashes+(clashes===1?' good':' goods')}</span>
+      <select value={day} aria-label="News day" onChange={e=>choose(Number(e.target.value))}>
+        {s.news.map(n=><option key={n.day} value={n.day}>Day {n.day}{n.event?' · Event':''}</option>)}
+      </select>
     </div>
-    {issue.outlook&&<div className="weather"><CloudSun size={23} aria-hidden/>
-      <span><b>Crop forecast · </b>{forecasts[issue.outlook]}</span></div>}
-    <Tips intel={s.intel} day={day}/>
+    {close&&<p className="bulletin">{headline(issue)||'No surprise event at this close.'}</p>}
+    <div className="news-columns">
+      {column('Credible reports',credible)}
+      {column('Unverified rumours',rumours)}
+    </div>
     {live?<DeskPanel s={s} desk={desk}/>:<>
       {survey&&<p className="bulletin">Private survey · {surveyNote(survey)}</p>}
       {campaign?.outcome&&<p className="bulletin">Your campaign · {campaignNote(campaign)}</p>}
     </>}
-    {close&&<p className="bulletin">{headline(issue)||'No surprise event at this close.'}</p>}
-    <p className="market-note">Arrows show expected price pressure. Rumours are unverified. Credible sources can also be wrong.</p>
-    <div className="dispatches">{issue.reports.map(([a,b],i)=>{
+    <h3 className="trade-heading">Trade notices</h3>
+    <div className="dispatches">{reports.map(([a,b],i)=>{
       const name=goods[i],Icon=symbols[i]
       const from=start?.[i]??a.quote
       const to=close?.prices[i]
       const conflict=direction(a)*direction(b)<0
+      const change=from!=null&&previous?.[i]!=null?from-previous[i]:null
       return <article key={name} aria-label={name}>
-        <header><Icon aria-hidden size={19}/><b>{name}</b>
+        <header><Icon aria-hidden size={18}/><b>{name}</b>
           {conflict&&<em>Conflicting reports</em>}
+          {a.tier==='verified'&&<span>Verified opening{change!=null&&
+            (change===0?' · flat yesterday':' · '+(change>0?'up ':'down ')+money(Math.abs(change))+' yesterday')}</span>}
+          {a.tier==='none'&&b.tier==='none'&&<span>No reports</span>}
         </header>
-        <div className="sources"><Source report={a} label="Merchant press" previous={previous?.[i]} from={from} to={to}/><Source report={b} label="Regional supplier" from={from} to={to}/></div>
         <div className="gazette-price">
           {from!=null&&<span>Open <b>{money(from)}</b></span>}
           {to!=null&&<><span>Close <b>{money(to)}</b></span>

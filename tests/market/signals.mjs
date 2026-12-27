@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {dispatches} from '../../src/editions.ts'
 import {comparison,direction,review} from '../../src/marketSignals.ts'
 import {breakEvenSale} from '../../src/trading.ts'
 
@@ -8,6 +9,11 @@ const reports=[
 ]
 for(const a of reports){
   for(const b of reports){
+    const {credible,rumours}=dispatches({reports:[[a,b]]})
+    for(const [group,tier] of [[credible,'credible'],[rumours,'unverified']]){
+      assert.deepEqual(group.map(x=>x.report),[a,b].filter(x=>x.tier===tier))
+      assert.deepEqual(group.map(x=>x.source),['Merchant press','Regional supplier'].filter((_,i)=>[a,b][i].tier===tier))
+    }
     const signs=[a.direction,b.direction].filter(Boolean)
     const expected=signs.length===0?'No clear direction':signs.length===1?'One forecast':
       signs[0]!==signs[1]?'Conflicting reports':signs[0]>0?'Both point up':'Both point down'
@@ -23,6 +29,11 @@ for(const a of reports){
 }
 assert.equal(direction({tier:'verified',quote:20,direction:1}),0)
 assert.equal(direction({tier:'none',direction:-1}),0)
+
+const issue=dispatches({reports:[[reports[0],reports[1]],[reports[2],reports[6]]]})
+assert.equal(issue.credible[0].index,1)
+assert.equal(issue.rumours[0].index,1)
+console.log('Herald source attribution, tiers and commodity indexes passed.')
 
 // Independent exhaustive tick search using the server's rounded £5 fee.
 const fee=value=>5*Math.round(value/1000)

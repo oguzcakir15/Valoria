@@ -22,6 +22,12 @@ Select **Map** during trading. Tap a building to open its screen. The marketplac
 
 Tap the cash amount for the ledger. It shows stock, available funds and planned or locked actions. Use the navy bar for History, Report, Standings or Chat. Select **Start on map** to open the kingdom at the start of each trading day on this browser. Leave it unchecked to keep opening the exchange. The artwork downloads when the map first opens.
 
+## Business District and Herald
+
+Open **Businesses** to compare all four charters. Estimated gain includes the remaining mornings at base income, the change in closing value, the price and any extra maintenance. Switch or remove a reservation before confirming End Day. The available cash figure accounts for other commitments.
+
+Open **News** to read The Valoria Herald. Each forecast keeps its source and appears under credible reports or unverified rumours. Verified openings confirm prices only. Select an older day to compare predictions with results. Only the current edition links to trading and private intelligence.
+
 ## Sound and alerts
 
 Tap the speaker in the header. The original **Moonlit Harbour** instrumental loop starts off. Effects and brief in-game alerts start on. Each can be switched independently, and this browser remembers your choices. Sound starts after interaction and pauses when the tab is hidden. Live timers keep running. Muting chat also silences its alerts.

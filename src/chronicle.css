@@ -1,0 +1,114 @@
+/* One set of printed vignettes for the charter register and the Herald. */
+.engraving{display:block;background:url('./chronicle.webp') no-repeat;background-size:200% 300%;aspect-ratio:2;mix-blend-mode:multiply;pointer-events:none}
+.estate-0{background-position:0 0}
+.estate-1{background-position:100% 0}
+.estate-2{background-position:0 50%}
+.estate-3{background-position:100% 50%}
+.herald-rider{background-position:0 100%;clip-path:inset(0 8% 0 0)}
+.herald-port{background-position:100% 100%}
+.companies{container-type:inline-size}
+.estate-head,.companies .reservation{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;padding:12px 14px;background:linear-gradient(110deg,#0b283b,#22495c);border:3px double #c7a361;color:#ffebbd}
+.estate-head h2{display:flex;gap:9px;align-items:center;font:600 clamp(18px,3cqi,25px) var(--face);margin:0}
+.estate-head svg{color:#f8cc7d}
+.estate-head span{font-size:15px}
+.estate-head b{font-size:18px;margin-left:5px}
+.companies .metrics{background:#fff5d577;padding:10px;text-align:center;border-bottom:3px double #ab8c59}
+.companies .metrics>div+div{border-left:1px solid #b49862}
+.companies .metrics b{color:#163e4e}
+.deeds{
+  border:3px double #95723e;border-spacing:0;table-layout:fixed;width:100%;text-align:center;
+  font-size:clamp(14px,2.2cqi,17px);color:#2f2516;background:linear-gradient(105deg,#eed8aa,#fff4d6 46%,#edd4a2)
+}
+.deeds th,.deeds td{padding:8px 4px;border-bottom:1px solid #96744657}
+.deeds thead th{font:600 clamp(14px,2.3cqi,19px) var(--face);vertical-align:bottom;border-bottom:3px double #947240}
+.deeds th:first-child{width:19%;text-align:left;padding-inline:10px;font-size:clamp(14px,2.1cqi,16px)}
+.deeds th+th,.deeds td{border-left:1px solid #98734070}
+.deeds .engraving{width:100%;margin:2px auto 8px;max-width:205px}
+.deeds tbody tr:nth-child(even){background:#946c3311}
+.deeds .chosen{background:#d8b16654;box-shadow:inset 1px 0 #9b7136,inset -1px 0 #9b7136}
+.deeds button,.companies .reservation .primary-action{border:1px solid #b58b50;padding:6px 2px;min-height:42px;font-weight:bold;border-radius:3px;background:linear-gradient(#274e5d,#0a2537);color:#ffeab2}
+.deeds button{font-size:clamp(14px,2cqi,17px);width:100%}
+.deeds button:disabled{opacity:1;background:#dbc19980;color:#68451e}
+.deeds .chosen button{background:#713b27;color:#fff4d2}
+.companies .reservation{margin-top:10px}
+.companies .reservation span{display:block;font-size:15px;margin-top:3px}
+.companies .reservation .primary-action{padding-inline:12px;margin:0;background:linear-gradient(#ffedbe,#d4b077);color:#302311;font:600 15px Georgia,serif}
+@container(max-width:520px){
+  .estate-head{padding:8px}
+  .estate-head h2{font-size:17px}
+  .estate-head svg,.deeds .delta svg{display:none}
+  .companies .metrics{padding:7px 2px;gap:3px}
+  .companies .metrics>div{font-size:13px}
+  .companies .metrics b{font-size:16px}
+  .deeds,.deeds thead,.deeds tbody{display:block}
+  .deeds tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .deeds thead th:first-child{display:none}
+  .deeds tbody th:first-child{grid-column:1/-1;width:100%;padding:3px 5px;background:#9f71251a;text-align:center;font:600 13px Georgia,serif;color:#59411d}
+  .deeds th,.deeds td{padding:5px 2px}
+  .deeds thead th{font:600 14px Georgia,serif}
+  .deeds button{font-size:13px;padding-inline:0}
+}
+@container(max-width:350px){
+  .deeds thead th,.deeds button{font-size:12px}
+  .deeds td{font-size:13px}
+  .estate-head{gap:4px}
+  .estate-head span,.estate-head b{font-size:14px}
+}
+
+.gazette{
+  color:#36220f;padding:clamp(9px,2cqi,22px);border:4px double #886033;
+  background:repeating-linear-gradient(1deg,#6f480807 0 1px,transparent 1px 4px),radial-gradient(ellipse,#fff6d9,#f5e1b5 78%,#e0c08b);
+  box-shadow:inset 0 0 24px #8a59212b,0 3px 9px #34170224
+}
+.gazette .masthead{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:1cqi;border-block:4px double #583b1b;padding-block:10px}
+.masthead h2{font:700 clamp(23px,5.7cqi,56px)/1.1 Georgia,serif;letter-spacing:-.04em;margin:0;text-align:center}
+.masthead h2 small{display:block;text-transform:uppercase;font:600 clamp(10px,1.45cqi,14px) var(--face);letter-spacing:.2em;color:#7b411b;margin-bottom:5px}
+.gazette .dispatch-line{font-size:16px;border-bottom:1px solid #9d784c;padding:6px 0}
+.gazette .dispatch-line b{font-variant:small-caps;letter-spacing:.05em}
+.dispatch-line select{cursor:pointer;min-height:40px;color:#40290d;background:#fff2cc;border:1px solid #91703e;border-radius:2px;padding:4px 6px;font:600 16px Georgia,serif}
+.gazette select:focus-visible{outline:3px solid #9b6323;outline-offset:2px}
+.gazette .weather{background:#ffefb833;border:0;border-block:1px solid #91642b70;color:#453311;padding:10px 4px;margin-top:12px}
+.gazette .weather svg{color:#98541e}
+.news-columns{display:grid;grid-template-columns:1fr 1fr;border-bottom:3px double #8a642e}
+.news-column{padding:0 14px 9px 0;min-width:0}
+.news-column+.news-column{padding-inline:14px 0;border-left:1px solid #95713d}
+.gazette .news-column h3,.gazette .trade-heading{font:700 clamp(18px,3cqi,25px) var(--face);text-align:center;padding:10px 0 8px;margin:0;border-bottom:3px double #795729}
+.gazette .news-column+.news-column h3{color:#7f361c}
+.news-item{padding:7px 0;border-bottom:1px solid #a8804559}
+.news-item:last-child{border:none}
+.news-item div{display:flex;align-items:baseline;justify-content:space-between;gap:3px 8px;flex-wrap:wrap}
+.news-item strong{font-size:18px}
+.news-item b{font-size:15px}
+.news-item small{display:block;font-size:14px;line-height:1.26;color:#654422;margin-top:3px}
+.gazette .trade-heading{border-block:3px double #795729;letter-spacing:.05em;padding:5px}
+.gazette .dispatches{gap:0}
+.gazette .dispatches article{background:none;border:none;border-bottom:1px solid #a47b41;padding:10px}
+.gazette .dispatches header{border:0;padding:0}
+.gazette .dispatches header span{color:#60461f;font-size:14px}
+.gazette .gazette-price{border:0}
+.gazette .gazette-price button{min-height:40px}
+.gazette .desk summary{min-height:42px;padding:11px 0 6px}
+.gazette .desk select{min-height:40px;font-size:16px}
+@container(min-width:591px){
+  .gazette .dispatches article:nth-child(even){border-left:1px solid #a47b41}
+}
+@container(max-width:510px){
+  .news-columns{grid-template-columns:1fr}
+  .news-column,.news-column+.news-column{padding-inline:0;border-left:0}
+  .news-column+.news-column{border-top:1px solid #947240}
+  .gazette .dispatch-line{font-size:14px}
+  .gazette .dispatch-line span{order:1;flex-basis:100%}
+  .gazette .dispatches article{padding:8px 0}
+  .gazette .masthead{grid-template-columns:1fr auto 1fr}
+}
+@container(max-width:335px){
+  .masthead h2{font-size:21px;max-width:148px}
+  .masthead h2 small{letter-spacing:.06em}
+  .gazette .dispatch-line select{font-size:15px}
+  .gazette .desk{padding:8px}
+}
+.gazette .news-column .tavern{padding:8px}
+.gazette .almanac .market-note{font-style:italic}
+@media(max-width:760px) and (orientation:portrait){
+  .companies,.gazette{scroll-margin-top:64px}
+}
