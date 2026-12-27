@@ -10,6 +10,12 @@ Use **Learn to play** at the inn or **Practice a trade** on Day 1. Try a £20 bu
 
 The book in the header opens the rules throughout a match. Dismiss the Day 1 tips with the cross to hide them on this browser.
 
+## Kingdom map
+
+Select **Map** during trading. Tap a building to open its screen. The marketplace opens trading, the windmill opens businesses, the castle opens royal contracts and the herald’s tower opens the news. The auction hall shows previous lots and winning bids. Timed bidding and hunts still open automatically.
+
+Tap the cash amount for the ledger. It shows stock, available funds and planned or locked actions. Use the navy bar for History, Report, Standings or Chat. Select **Start on map** to open the kingdom at the start of each trading day on this browser. Leave it unchecked to keep opening the exchange. The artwork downloads when the map first opens.
+
 ## Sound and alerts
 
 Tap the speaker in the header. The original **Moonlit Harbour** instrumental loop starts off. Effects and brief in-game alerts start on. Each can be switched independently, and this browser remembers your choices. Sound starts after interaction and pauses when the tab is hidden. Live timers keep running. Muting chat also silences its alerts.
@@ -107,6 +113,12 @@ The migration adds the 3 Valoria tables to `supabase_realtime`, with RLS per-mem
 9. Host leaves lobby with 2+ players; next member becomes host; the last player leaving deletes the empty room.
 10. Compare yesterday’s supply labels across players and check that today’s labels appear only after settlement.
 11. Add an order, reload to check the draft, then confirm the day on both devices. Compare prices and private fills and verify both reach the same final rankings.
+
+### Map regression checks
+
+- In a two-player test room, save a buy order and open Map. Check that the ledger reflects the reserved cash, open each location, then verify the draft in the exchange. Rotate the phone with the ledger expanded and check that all five buildings can still be reached.
+- Open chat from the map. Escape should return focus to Chat. Check that closing the map returns focus to Map. Block the kingdom image in a preview to check the text controls still work.
+- Enable the map for only one player. Reload, advance a day and confirm the two players see their own starting views. Check auction, hunt, results and rematch transitions. Confirm completed lot details in the auction hall.
 
 ### Chat and first load
 

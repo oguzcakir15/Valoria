@@ -367,7 +367,7 @@ export default function App(){
             </div>
           </>:
           <Suspense fallback={<p role="status">Opening the exchange…</p>}>
-          <Market online={online} key={room.id} enter={attachRoom} practice={practice} closeGuide={closeGuide} room={room} userId={userId!} home={()=>{
+          <Market chat={expandChat} online={online} key={room.id} enter={attachRoom} practice={practice} closeGuide={closeGuide} room={room} userId={userId!} home={()=>{
             currentRoomRef.current=null;localStorage.removeItem(storageKey);setRoom(null);
             setMessages([]);setMembers([]);setConnection('Disconnected');setUnread(0)
           }}/>

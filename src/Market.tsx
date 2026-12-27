@@ -18,6 +18,8 @@ import {ArrowDownLeft,ArrowUpRight,Scale,Trash2,Coins,Wheat,Trees,Pickaxe,Scroll
 import {supabase} from './client'
 import type {Room} from './types'
 import './market.css'
+import {Map} from 'lucide-react'
+import {AuctionHall,Kingdom,startsOnMap} from './Kingdom'
 
 import {accounts,History,Report,Connection,Standings,goods,money} from './Ledger'
 import {Comparison,Fill} from './Fills'
@@ -44,8 +46,8 @@ const reserve=(o:Order)=>{
 const total=(list:Order[])=>list.reduce((n,o)=>n+reserve(o),0)
 
 const symbols=[Wheat,Trees,Pickaxe,Scroll,Flower2,Gem]
-type MarketProps={online:boolean;enter:(id:string)=>Promise<void>;room:Room;userId:string;home:()=>void;practice:()=>void;closeGuide:()=>void}
-export default function Market({online,room,userId,home,practice,closeGuide,enter}:MarketProps){
+type MarketProps={chat:React.MouseEventHandler<HTMLButtonElement>;online:boolean;enter:(id:string)=>Promise<void>;room:Room;userId:string;home:()=>void;practice:()=>void;closeGuide:()=>void}
+export default function Market({chat,online,room,userId,home,practice,closeGuide,enter}:MarketProps){
   const [sheet,setSheet]=useState<Snapshot|null>(null)
   const storage='valoria:draft:'+room.id+':'+userId
   useEffect(()=>{
@@ -155,7 +157,7 @@ export default function Market({online,room,userId,home,practice,closeGuide,ente
     {online&&!sheet&&!error&&<p>Opening the exchange…</p>}
     {sheet&&('hunt' in sheet?<Hunt blocked={blocked} h={sheet.hunt} room={room.id} refresh={verify}/>:
       'auction' in sheet?<Auction blocked={blocked} key={'lot-'+sheet.day} lot={sheet.auction} room={room.id}
-      refresh={verify}/>:<Exchange storage={storage} blocked={blocked} checking={checking} verify={verify} enter={enter} practice={practice} key={sheet.day+'-'+sheet.phase} s={sheet} room={room} userId={userId}
+      refresh={verify}/>:<Exchange chat={chat} storage={storage} blocked={blocked} checking={checking} verify={verify} enter={enter} practice={practice} key={sheet.day+'-'+sheet.phase} s={sheet} room={room} userId={userId}
       refresh={reload} home={home}/>)}
   </div>
 }
@@ -170,7 +172,7 @@ function Guild({s,cap}:{s:Sheet;cap:number}){
   </details>
 }
 
-function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,checking,verify}:{storage:string;blocked:boolean;checking:boolean;verify:()=>void;enter:MarketProps['enter'];s:Sheet;practice:()=>void;room:Room;userId:string;refresh:()=>void;home:()=>void}){
+function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocked,checking,verify}:{chat:MarketProps['chat'];storage:string;blocked:boolean;checking:boolean;verify:()=>void;enter:MarketProps['enter'];s:Sheet;practice:()=>void;room:Room;userId:string;refresh:()=>void;home:()=>void}){
   const signal=useSignal()
   const [{orders:draft,business:planned,campaign:queued,quote:offered},setDraft]=useState<{orders:Order[];business:number|null;campaign:number|null;quote:number|null}>(()=>{
 
@@ -200,6 +202,18 @@ function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,che
   useEffect(()=>{if(s.ready)setError('')},[s.ready])
   const locked=s.orders.filter(o=>o.filled===null)
   const [panel,setPanel]=useState('Exchange')
+  // A trading day mounts afresh after a close. Never cover another open
+  // dialog, a timed event or the final score with the optional map.
+  const [mapOpen,setMapOpen]=useState(()=>!done&&startsOnMap()&&!document.querySelector('dialog[open]'))
+  const mapButton=useRef<HTMLButtonElement>(null)
+  function leaveMap(destination?:string){
+    setMapOpen(false)
+    if(destination)setPanel(destination)
+    requestAnimationFrame(()=>{
+      mapButton.current?.focus({preventScroll:true})
+      mapButton.current?.scrollIntoView({block:'nearest'})
+    })
+  }
   const [confirm,setConfirm]=useState(false)
   const last=s.orders.filter(o=>o.filled!==null&&o.day===s.day-1)
   const orders=s.ready?locked:draft
@@ -321,7 +335,11 @@ function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,che
         {['Exchange','News','Businesses','Contracts','History','Report','Standings'].map(tab=>
           <button key={tab} aria-pressed={panel===tab} onClick={()=>{setConfirm(false);setPanel(tab)}}>
             {tab==='Exchange'&&done?'Results':tab}</button>)}
+        {!done&&<button className="open-map" ref={mapButton} aria-haspopup="dialog"
+          onClick={()=>{setConfirm(false);setMapOpen(true)}}><Map size={16} aria-hidden/> Map</button>}
       </nav>
+      {mapOpen&&!done&&<Kingdom s={s} days={room.game_days} actions={actions} available={available}
+        blocked={blocked} visit={leaveMap} close={()=>leaveMap()} chat={chat}/>}
       <div key={panel} className="panel-change">
       {panel==='Exchange'&&s.day===1&&!done&&!s.ready&&<FirstTurn practice={practice} news={()=>{setConfirm(false);setPanel('News')}}/>}
       {panel==='Exchange'&&!done&&s.treasure&&s.treasure.day===s.day-1&&<HuntResult t={s.treasure}/>}
@@ -331,7 +349,7 @@ function Exchange({s,room,userId,refresh,home,practice,enter,storage,blocked,che
         <p className="bulletin">Treasure Hunt tonight · Stay online after the close and any auction. You’ll have three minutes to solve the clues.</p>}
       {panel==='Exchange'&&!done&&latest?.event&&<p className="bulletin">{headline(latest)}</p>}
       {panel==='Exchange'&&!done&&campaign?.outcome&&campaign.day===s.day-1&&<p className="bulletin">{campaignNote(campaign)}</p>}
-      {panel==='News'?<News s={s} open={openQuote} desk={{days:room.game_days,available,target,busy:busy||blocked,error,
+      {panel==='Auction Hall'?<AuctionHall s={s}/>:panel==='News'?<News s={s} open={openQuote} desk={{days:room.game_days,available,target,busy:busy||blocked,error,
         investigate,queue:id=>save(draft,planned,id),review:()=>setPanel('Exchange')}}/>:
         panel==='Businesses'?<Businesses book={s.business} day={s.day} days={room.game_days}
         funds={s.cash-total(orders)-rumourFee-commitment} selected={chosen} choose={id=>save(draft,id)}
