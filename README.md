@@ -52,6 +52,12 @@ Room chat and the market refresh separately. A chat burst triggers a batched mes
 
 **Standings** shows your estimated lead or deficit and the number of market closes remaining, including today. Guild bonuses and liquidation can move the final ranks. In **Contracts**, check for a thin margin warning before you submit a bid. Medium and large Crown budgets are lower in new 30-day campaigns. See the [balance trials](BALANCE.md).
 
+## Royal Contracts and the Auction House
+
+In **Contracts**, select a decree to see the quantity, deadline and payment. Compare quotes and check your delivery costs before saving a sealed quote. Preparing a buy order opens the order form. Add the order separately to include it in your plan.
+
+In **Auction Hall**, review completed sales. When a live lot opens, bid for the whole lot in £5 steps. If another merchant raises, your amount stays put. Choose **Use minimum** to match the new minimum, then confirm your bid. Earlier sales are read-only. Reloading during a live auction shows only the current lot until trading resumes.
+
 ## After the final day
 
 Review your rank, personal wealth chart and detailed receipts in **Results**. Select **Host rematch** to open a fresh lobby. Other merchants choose **Join rematch** on their results screen. Keep the lobby open until everyone is in. The next campaign starts with new funds and a separate conversation.
@@ -132,6 +138,11 @@ The migration adds the 3 Valoria tables to `supabase_realtime`, with RLS per-mem
 - In a two-player test room, save a buy order and open Map. Check that the ledger reflects the reserved cash, open each location, then verify the draft in the exchange. Rotate the phone with the ledger expanded and check that all five buildings can still be reached.
 - Open chat from the map. Escape should return focus to Chat. Check that closing the map returns focus to Map. Block the kingdom image in a preview to check the text controls still work.
 - Enable the map for only one player. Reload, advance a day and confirm the two players see their own starting views. Check auction, hunt, results and rematch transitions. Confirm completed lot details in the auction hall.
+
+### Contract and auction checks
+
+- Save a quote, review an older decree and return. Verify the quote survives a reload, locks on submission and shows the correct stock shortfall if awarded.
+- During a second auction, view an earlier sale and check that bid and pass controls disappear. Have another merchant bid, return to the live lot and verify the original amount stays unchanged. Raise by £5, have all challengers pass and check the winner’s receipt and stock.
 
 ### Chat and first load
 

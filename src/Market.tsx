@@ -5,7 +5,7 @@ import {breakEvenSale,limitComparison,fee,maxUnits,minimumQuote} from './trading
 import {Hunt,HuntResult,type Treasure} from './Hunt'
 import {Contracts,ContractNotice,activeContract,type Tender} from './Contracts'
 import {deposit,needs,estimate} from './contractPlan'
-import {Auction,AuctionResult,type Receipt} from './Auction'
+import {Auction,AuctionHall,AuctionResult,type Receipt} from './Auction'
 import {campaignNote,type Intel} from './Intelligence'
 import {MarketSignals,News} from './News'
 import {Change,opening,headline,type Edition} from './marketInfo'
@@ -18,8 +18,9 @@ import {ArrowDownLeft,ArrowUpRight,Scale,Trash2,Coins,Feather,BookOpen,Map} from
 import {supabase} from './client'
 import type {Room} from './types'
 import './market.css'
-import {Inventory,StepField,Ware} from './Inventory'
-import {AuctionHall,Kingdom,startsOnMap} from './Kingdom'
+import {Ware} from './Catalogue'
+import {Inventory,StepField} from './Inventory'
+import {Kingdom,startsOnMap} from './Kingdom'
 
 import {accounts,History,Report,Connection,Standings,goods,money} from './Ledger'
 import {Comparison,Fill} from './Fills'
@@ -118,7 +119,9 @@ export default function Market({chat,online,room,userId,home,practice,closeGuide
         }
         if(previous.current&&previous.current.revision>data.revision){pause=1500;return}
         setError('')
-        setSheet(data)
+        // Live snapshots contain just the current lot. Keep this room’s
+        // completed receipts available while bids and timer updates arrive.
+        setSheet(last=>data.auction?{...data,auctions:last&&'auctions' in last?last.auctions:[]}:data)
         setReturning(false)
         setChecking(false)
       }catch{if(visible()&&turn===submitted.current)setError('Market connection interrupted.')}
@@ -155,7 +158,7 @@ export default function Market({chat,online,room,userId,home,practice,closeGuide
     {online&&error&&<p role="alert">{error} <button onClick={reload}>Retry</button></p>}
     {online&&!sheet&&!error&&<p>Opening the exchange…</p>}
     {sheet&&('hunt' in sheet?<Hunt blocked={blocked} h={sheet.hunt} room={room.id} refresh={verify}/>:
-      'auction' in sheet?<Auction blocked={blocked} key={'lot-'+sheet.day} lot={sheet.auction} room={room.id}
+      'auction' in sheet?<Auction blocked={blocked} key={'lot-'+sheet.day} lot={sheet.auction} receipts={sheet.auctions??[]} room={room.id}
       refresh={verify}/>:<Exchange chat={chat} storage={storage} blocked={blocked} checking={checking} verify={verify} enter={enter} practice={practice} key={sheet.day+'-'+sheet.phase} s={sheet} room={room} userId={userId}
       refresh={reload} home={home}/>)}
   </div>

@@ -2,7 +2,6 @@ import {useLayoutEffect,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {BookOpen,ChartNoAxesCombined,ChevronDown,Coins,Crown,Map,MessageCircle,ScrollText,Trophy,X} from 'lucide-react'
 import type {Sheet} from './Market'
-import {AuctionResult} from './Auction'
 import {goods,money} from './marketInfo'
 import kingdom from './kingdom.webp'
 import './kingdom.css'
@@ -19,15 +18,6 @@ const locations=[
   ['square','Marketplace','Exchange','Exchange'],
   ['port','Auction Hall','Auction Hall','Auctions']
 ] as const
-
-export function AuctionHall({s}:{s:Sheet}){
-  return <section className="sale-book">
-    <h2>Auction Hall</h2>
-    <p>When a lot arrives after trading, bidding opens automatically for everyone. Bids cover the whole lot. There is no auction on the final day.</p>
-    {s.auctions.length===0?<p>No lots have come to market yet.</p>:
-      [...s.auctions].sort((a,b)=>b.day-a.day).map(lot=><AuctionResult key={lot.day} lot={lot}/>)}
-  </section>
-}
 
 type Props={
   s:Sheet;days:number;available:number;actions:string;blocked:boolean

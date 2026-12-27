@@ -1,3 +1,4 @@
+import {Ware} from './Catalogue'
 import {useId,useState} from 'react'
 import {BookOpen,Minus,Plus} from 'lucide-react'
 import {companies,sum} from './businessModel'
@@ -7,10 +8,6 @@ import type {Order} from './liquidity'
 import {inventoryRows} from './stockLedger'
 import {activeContract} from './Contracts'
 import './tradingDesk.css'
-
-export function Ware({id}:{id:number}){
-  return <span aria-hidden className="ware" style={{backgroundPosition:((id-1)%3)*50+'% '+(id>3?100:0)+'%'}}/>
-}
 
 export function StepField({label,value,change,step,max}:{
   label:string;value:string;change:(text:string)=>void;step:number;max:number

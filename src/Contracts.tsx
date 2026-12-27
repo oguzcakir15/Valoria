@@ -1,3 +1,5 @@
+import {useState} from 'react'
+import {Catalogue,Ware} from './Catalogue'
 import {minimumQuote} from './trading'
 import {bidOptions,deposit,estimate,fine,needs,type Draft} from './contractPlan'
 import {Crown,ArrowRight,LockKeyhole,TriangleAlert,PackageCheck,Clock3} from 'lucide-react'
@@ -104,8 +106,11 @@ export function Contracts({s,orders,quote,funds,locked,save,review,trade,ledger,
   const active=activeContract(s)
   const amount=s.ready?String(quote??''):text??String(quote??tender?.cap??'')
   const value=Number(amount)
-  const history=s.contracts.filter(t=>t!==tender&&t!==active)
+  const [viewDay,select]=useState<number|null>(null)
   const current=active??tender
+  const register=[...(current?[current]:[]),...s.contracts.filter(t=>t!==current).sort((a,b)=>b.day-a.day)]
+  const selected=register.find(t=>t.day===viewDay)??register[0]
+  const bidding=selected===current&&!!tender&&!active
   const {owned,missing,cover}=current?needs(s,current,orders):{owned:0,missing:0,cover:0}
   const problem=value<5||value%5!==0?'Enter a positive multiple of £5.':
     tender&&!s.ready&&value<minimumQuote(tender.cap)?'Minimum quote is '+money(minimumQuote(tender.cap))+'.':
@@ -115,25 +120,42 @@ export function Contracts({s,orders,quote,funds,locked,save,review,trade,ledger,
     bidOptions(tender.cap,estimate(s,tender,orders,ledger,0).cost,funds-cover):[]
   const payment=active?.payment??(!problem?value:null)
   const bond=active?.bond??deposit(value)
-  return <section className="contracts">
-    <div className="line-summary"><b>Royal contracts</b><span>Day {s.day}</span></div>
+  return <section className="contracts" aria-label="Royal contracts">
+    <div className="guild-ribbon"><h2><Crown size={22} aria-hidden/> Royal contracts</h2><span>Day {s.day}</span></div>
     {s.crownDebt>0&&<p role="status">Unpaid Crown fine · {money(s.crownDebt)}. Repayments come from available morning cash. Any remaining debt reduces your final score.</p>}
-    {current?<article>
-      <div className="warrant">
-        <Crown size={30} aria-hidden/>
-        <div><span>{active?'Your commission':['Small','Medium','Large'][current.due-current.day-1]+' consignment'}</span>
-          <h2>{lot(current)}</h2></div>
-        <div><span>{active?'Payment':'Crown budget'}</span><strong>{money(active?.payment??current.cap)}</strong></div>
-      </div>
-      <div className="royal-terms">
-        <span>Deliver by<b>{current.due===s.day?'Today':'Day '+current.due}</b></span>
-        <span>Stock after sales<b>{owned} / {current.qty}</b></span>
-        <span>Unit price<b>{money(s.prices[current.good-1])}</b></span>
-      </div>
-      {!active&&<p className="market-note">Quote {money(minimumQuote(current.cap))} to {money(current.cap)} for the lot in £5 steps. Lowest quote wins. Ties are drawn at random.</p>}
-      {!active&&s.ready&&!quote?<p>Orders locked without a quote.</p>:<>
+    {!current&&<p>{s.phase==='results'?'The Crown has closed its books.':'No new tender today. Invitations can appear until the last three days.'}</p>}
+    {selected&&<div className="catalogue-layout">
+      <Catalogue label="Contract register" selected={selected.day} choose={select}
+        entries={register.map(t=>({day:t.day,good:t.good,title:lot(t),status:
+          t===active?'Yours':t===tender?(active?'Unavailable':s.ready?'Locked':'Open'):t.status}))}/>
+      <article className="decree">
+        <span className="royal-crest" aria-hidden/>
+        <div className="proclamation">By royal decree</div>
+        <p>Issued on Day {selected.day}</p>
+        <div className="decree-goods"><Ware id={selected.good}/><h3>{lot(selected)}</h3></div>
+        <dl className="lot-terms">
+          <div><dt>{selected.payment!=null?'Payment':'Crown budget'}</dt><dd>{money(selected.payment??selected.cap)}</dd></div>
+          <div><dt>Deliver by</dt><dd>{selected.due===s.day?'Today':'Day '+selected.due}</dd></div>
+          {selected===current&&<>
+            <div><dt>Stock after sales</dt><dd>{owned} / {selected.qty}</dd></div>
+            <div><dt>Unit price</dt><dd>{money(s.prices[selected.good-1])}</dd></div>
+          </>}
+        </dl>
+        {bidding&&<p>Lowest sealed quote wins. The Crown draws lots to break a tie.</p>}
+        {selected===active&&<p>The Crown collects after trading on the due date. Keep the required goods in stock.</p>}
+      </article>
+      <div className="register-action">
+      {selected!==current?<section className="royal-record">
+        <h3>{selected===tender?'Tender unavailable':'Contract record'}</h3>
+        <span>{selected===tender?'Finish your current commission before bidding for another.':result(selected,selected.status==='active'?selected.day:s.day)}</span>
+        {selected.quote!=null&&<span>Your quote · {money(selected.quote)}</span>}
+        {current&&<button className="add-order" onClick={()=>select(current.day)}>Return to {active?'your commission':'open tender'}</button>}
+      </section>:<>
+        <h3><LockKeyhole size={16} aria-hidden/> {active?'Your commission':'Sealed bidding'}</h3>
+        {!active&&s.ready&&!quote?<p>Orders locked without a quote.</p>:<>
+        {!active&&<p className="market-note">Quote {money(minimumQuote(selected.cap))} to {money(selected.cap)} for the lot in £5 steps.</p>}
         {!active&&<div className="quote-fields">
-          <label><LockKeyhole size={15}/> Your total (£)
+          <label>Your total (£)
             <input inputMode="numeric" value={amount} disabled={locked} onChange={e=>{
               if(/^\d{0,9}$/.test(e.target.value))edit(e.target.value)
             }}/>
@@ -152,7 +174,7 @@ export function Contracts({s,orders,quote,funds,locked,save,review,trade,ledger,
           </button>)}
           {options[0].profit<0&&<p className="caution">Even the highest affordable quote leaves an estimated loss.</p>}
         </details>}
-        <Forecast {...{s,orders,ledger,payment,locked,trade}} t={current}/>
+        <Forecast {...{s,orders,ledger,payment,locked,trade}} t={selected}/>
         {payment!=null&&<p className="market-note"><b>Missed delivery costs {money(bond+fine(payment))}</b> · {money(bond)} deposit + {money(fine(payment))} fine. Deliver to recover the deposit.</p>}
         {!active&&missing>0&&<details className="reserve-help"><summary>How the reserve works</summary>
           <p>The reserve sets cash aside for {missing} missing units at 120% of today’s unit price, rounded to £5, less matching buy commitments. It doesn’t buy goods. Only the winner pays the deposit.</p></details>}
@@ -162,13 +184,9 @@ export function Contracts({s,orders,quote,funds,locked,save,review,trade,ledger,
           {!locked&&<button onClick={()=>save(null)}>Remove quote</button>}</div>}
         {(active||quote!=null)&&<button className="add-order" onClick={review}>{locked||active?'Back to exchange':'Review on exchange'}</button>}
         {active&&tender&&<p className="market-note">Today’s tender for {lot(tender)} is unavailable while your contract is active.</p>}
+        </>}
       </>}
-    </article>:<p>{s.phase==='results'?'The Crown has closed its books.':'No new tender today. Invitations can appear until the last three days.'}</p>}
-    {history.length>0&&<><h3>Contract register</h3>
-      {history.map(t=><div className="royal-record" key={t.day}>
-        <b>Day {t.day} · {lot(t)}</b>
-        <span>{result(t,t.status==='active'?t.day:s.day)}</span>
-        {t.quote&&!t.mine&&<span>Your quote · {money(t.quote)}</span>}
-      </div>)}</>}
+      </div>
+    </div>}
   </section>
 }

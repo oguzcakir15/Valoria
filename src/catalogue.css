@@ -1,0 +1,75 @@
+/* Catalogue layouts follow the available space beside chat. */
+.sale-book{container-type:inline-size}
+.guild-ribbon{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#ffeaba;padding:10px 14px;background:linear-gradient(115deg,#0b2637,#234b5e);border:3px double #c7a164}
+.guild-ribbon h1,.guild-ribbon h2,.register-action h3{display:flex;gap:8px;align-items:center;margin:0;font:600 clamp(18px,3.2cqi,26px) var(--face)}
+.guild-ribbon svg{color:#edc77c;flex-shrink:0}
+.guild-ribbon span{font-size:15px}
+.catalogue-layout{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.12fr) minmax(0,1.32fr);align-items:start;gap:10px;margin:12px 0}
+.catalogue-layout>*{min-width:0;overflow-wrap:anywhere}
+.catalogue-layout h3{margin:0;font:600 17px var(--face)}
+.register,.register-action,.decree,.lot-card{padding:12px;border:1px solid #ac8348;background:#fff4da73}
+.register{padding:0}
+.register h3,.register-action>h3{justify-content:center;text-align:center;padding:10px 3px;background:linear-gradient(#254956,#122f40);color:#ffebbe;border-bottom:2px solid #ba945b}
+.register h3{font-size:16px}
+.register-action>h3:first-child{margin:-12px -12px 10px}
+.register-list{max-height:52dvh;overflow-y:auto;scrollbar-color:#a07948 transparent}
+.register-list button{width:100%;display:flex;align-items:center;gap:7px;padding:10px 6px;background:#fff5da6e;border:0;border-bottom:1px solid #916d3e77;text-align:left;color:#433018}
+.register-list button:last-child{border:0}
+.register-list button:hover{background:#ffecbc}
+.register-list button:focus-visible{outline-offset:-3px}
+.register-list small{font-size:13px;display:block;margin-bottom:2px;text-transform:capitalize}
+.register-list b{font-size:16px}
+.register-icon{display:grid;place-items:center;border-radius:50%;background:#f6e2b4;border:1px solid #a77b39;padding:3px}
+.register-icon .ware{width:31px}
+.register-list button[aria-pressed=true]{background:#16394a;color:#fff1c7;box-shadow:inset 4px 0 #d0a15b}
+.register select{display:none}
+.register select:focus-visible{outline:3px solid #97641e}
+.decree,.lot-card{
+  text-align:center;padding:14px 12px;border:4px double #966b35;
+  background:radial-gradient(ellipse,#fffae2 15%,#f5dfb7 75%,#dfba7e);
+  box-shadow:inset 0 0 26px #95641e26,0 3px 9px #381b061f;color:#432a12
+}
+.royal-crest,.gavel-art{display:block;aspect-ratio:1;width:clamp(85px,15cqi,146px);margin:0 auto 10px;background:url('./regalia.webp') 0 50%/200% 100% no-repeat;mix-blend-mode:multiply}
+.gavel-art{background-position:100% 50%;margin:14px auto}
+.proclamation,.lot-origin{display:block;font:600 clamp(15px,2.1cqi,19px) var(--face);color:#71371a}
+.exchange .decree p{font-size:15px;margin:6px 0}
+.decree-goods{display:flex;justify-content:center;align-items:center;gap:6px;margin-block:10px;border-block:3px double #9a743f;padding:7px 0}
+.decree-goods h3,.lot-card h2{font:700 clamp(18px,2.5cqi,24px) Georgia,serif;margin:0}
+.decree-goods .ware{width:40px}
+.lot-card>.ware{display:block;width:clamp(96px,17cqi,180px);margin:12px auto}
+.lot-terms{margin:12px 0;font-size:15px}
+.lot-terms>div{display:flex;justify-content:space-between;text-align:left;gap:4px 10px;flex-wrap:wrap;border-bottom:1px solid #9973436b;padding-block:7px}
+.lot-terms dd{margin:0;font-weight:bold}
+.empty-sale{text-align:center;padding:20px 10px}
+.sale-book .auction-receipt{padding:9px;line-height:1.35}
+.sale-book .auction-receipt>span{margin-left:0}
+@container(max-width:680px){
+  .catalogue-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.24fr)}
+  .register{grid-column:1/-1;display:flex;align-items:center;background:#fcf0cf;gap:8px;padding:4px 8px}
+  .register-list{display:none}
+  .register h3{background:none;color:#624625;white-space:nowrap;border:none;font-size:14px}
+  .register select{display:block;flex:1;min-width:0;width:100%;padding:7px 4px;min-height:40px;background:#fffae9;color:#252116;border:1px solid #9d7742;font-size:16px}
+  .guild-ribbon{padding:8px}
+  .decree,.lot-card{padding:10px 7px}
+  .register-action{padding:8px}
+  .register-action>h3:first-child{margin:-8px -8px 8px}
+}
+@container(max-width:475px){
+  .catalogue-layout{grid-template-columns:minmax(0,1fr);gap:8px;margin:8px 0}
+  .register{padding:0;border:0}
+  .register h3,.guild-ribbon h2 svg{display:none}
+  .guild-ribbon h2{font-size:17px}
+  .guild-ribbon span{font-size:14px}
+  .decree .royal-crest{float:left;width:65px;margin:0 6px}
+  .decree-goods{margin:4px auto;border:none;padding:0}
+  .decree-goods .ware{width:28px}
+  .decree .lot-terms{clear:both;margin:8px 0 0;border-top:3px double #a37738}
+  .lot-terms>div{padding:4px 0}
+  .lot-card>.ware{width:66px;float:left;margin:0 8px}
+  .lot-card .lot-terms{margin:6px 0 0;display:flow-root}
+  .lot-card .lot-terms>div{border:none;padding-block:2px}
+  .lot-card h2{margin:4px}
+}
+@media(max-width:760px) and (orientation:portrait){
+  .contracts,.sale-book,.catalogue-layout :is(input,select,button,summary){scroll-margin-top:62px}
+}
