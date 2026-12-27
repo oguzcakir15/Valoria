@@ -48,6 +48,7 @@ Use Node 22.6 or later for the following development checks after installing dep
 
 ```bash
 npm run build -- --base /Valoria/
+node tests/startup.mjs
 python3 tests/check_security.py
 npm install --prefix tests/market
 npm test --prefix tests/market
@@ -106,6 +107,12 @@ The migration adds the 3 Valoria tables to `supabase_realtime`, with RLS per-mem
 9. Host leaves lobby with 2+ players; next member becomes host; the last player leaving deletes the empty room.
 10. Compare yesterday’s supply labels across players and check that today’s labels appear only after settlement.
 11. Add an order, reload to check the draft, then confirm the day on both devices. Compare prices and private fills and verify both reach the same final rankings.
+
+### Chat and first load
+
+- After a production build, run `node tests/startup.mjs` to check that the exchange loads separately and initial scripts and styles stay under 180 KiB gzip. The budget excludes images, audio and server data.
+- In a test room, type a draft and expand chat from the conversation, header and footer in turn. Check Tab and Shift+Tab stay in the dialog, Escape returns to the previous view and the draft survives rotation. Close chat during play and reopen it with the keyboard.
+- In a production preview, block the Market JavaScript file before the host starts. Check chat still works, unblock the file and choose **Reload game**. Verify the same room, player and messages return.
 
 ### Connection regression checks in a test room
 

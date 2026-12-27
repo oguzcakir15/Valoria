@@ -1,16 +1,25 @@
 import {queueReads} from './sync';
 import {SoundButton,useSignal} from './Soundscape';
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {BookOpen, Check, ChevronDown, Ship, ArrowRight, Crown, Expand, LogOut, MessageCircle, Moon, Send, Shield, Sun, Users, Wifi, WifiOff, X} from 'lucide-react';
 import type {RealtimeChannel} from '@supabase/supabase-js';
 import {isConfigured,supabase} from './client';
 import type {ChatMessage,ChatView,Member,Room} from './types';
 import {validCode,safeError,validNickname} from './types';
 
-import Market from './Market';
 import {recent} from './finish';
 import {Harbour,Invitation} from './Welcome';
 import {Guide,type GuideMode} from './Guide';
+
+// A stale tab can outlive a Pages deployment. Keep chat available if the new
+// match bundle cannot be fetched and let the player resume via the saved room.
+const Market=lazy(()=>import('./Market').catch(()=>({default:MarketUnavailable})));
+function MarketUnavailable(){
+  return <div className="parchment" role="alert">
+    <p>The exchange couldn’t load. Check your connection and reload to rejoin.</p>
+    <button className="primary-action" onClick={()=>window.location.reload()}>Reload game</button>
+  </div>;
+}
 
 const storageKey='valoria:last-room:v1';
 const limit=500;
@@ -38,6 +47,23 @@ export default function App(){
   const [days,setDays]=useState<10|15|30>(10);
   const [createMode,setCreateMode]=useState(true);
   const [chatView,setChatView]=useState<ChatView>('compact');
+  const chatOpener=useRef<HTMLButtonElement|null>(null);
+  const priorChat=useRef<ChatView>('compact');
+  function expandChat(event:React.MouseEvent<HTMLButtonElement>){
+    priorChat.current=chatView;
+    chatOpener.current=event.currentTarget;
+    setChatView('expanded');
+  }
+  useLayoutEffect(()=>{
+    if(chatView==='expanded'||!chatOpener.current)return;
+    const opener=chatOpener.current;
+    chatOpener.current=null;
+    // Switching panels replaces the inline expand button. Rotation can also
+    // hide the header shortcut, so return to a visible chat control.
+    const fallback=document.querySelector<HTMLButtonElement>(chatView==='closed'?'.floating-chat':'.chat-expand');
+    const pocket=document.querySelector<HTMLButtonElement>('.pocket-chat');
+    [opener,fallback,pocket].find(button=>button?.getClientRects().length)?.focus({preventScroll:true});
+  },[chatView]);
   const [unread,setUnread]=useState(0);
   const [muted,setMuted]=useState(false);
   const [connection,setConnection]=useState('Disconnected');
@@ -264,7 +290,7 @@ export default function App(){
   const playerCount=members.length;
   const headerActions=<div className="top-actions">
       {room&&<span className="connection" title={online?'Realtime connection · '+connection:'Offline'}>{connected?<Wifi size={15}/>:<WifiOff size={15}/>}<span>{!online?'Offline':connected?'Connected':'Syncing'}</span></span>}
-      {room&&<button className="icon-button pocket-chat" aria-label="Show room conversation" onClick={()=>{setChatView('expanded');setUnread(0)}}>
+      {room&&<button className="icon-button pocket-chat" aria-label="Show room conversation" aria-haspopup="dialog" onClick={expandChat}>
         <MessageCircle size={18}/>{unread>0&&<span className="unread-bubble">{Math.min(unread,99)}</span>}</button>}
       <SoundButton/>
       <button className="icon-button" aria-label="Toggle light or dark theme" onClick={()=>setDark(!dark)} title="Change theme">{dark?<Sun size={19}/>:<Moon size={19}/>}</button>
@@ -340,25 +366,38 @@ export default function App(){
               <section className="parchment invite-card"><div className="card-title"><Shield size={19}/><h2>Room Charter</h2></div><span className="field-label">INVITATION CODE</span><Invitation key={room.code} code={room.code}/><div className="charter-line"><span>Campaign</span><strong>{room.game_days} days</strong></div><div className="charter-line"><span>Participation</span><strong>{playerCount} of 4 merchants</strong></div><div className="charter-line"><span>Room privacy</span><strong>Invitation only</strong></div><div className="charter-actions">{isHost?<button disabled={!online||busy||!canStart} className="primary-action" onClick={start}>{busy?'Opening…':'Begin the Journey'}<ArrowRight size={16} aria-hidden/></button>:<div className="muted waiting-text">Waiting for the guild master to begin…</div>}<button disabled={!online||busy} className="text-action" onClick={leave}><LogOut size={15}/> Leave the Inn</button></div></section>
             </div>
           </>:
+          <Suspense fallback={<p role="status">Opening the exchange…</p>}>
           <Market online={online} key={room.id} enter={attachRoom} practice={practice} closeGuide={closeGuide} room={room} userId={userId!} home={()=>{
             currentRoomRef.current=null;localStorage.removeItem(storageKey);setRoom(null);
             setMessages([]);setMembers([]);setConnection('Disconnected');setUnread(0)
-          }}/>}
+          }}/>
+          </Suspense>}
         </section>
-        <ChatPanel key={room.id} online={online} view={chatView} room={room} myId={userId!} names={visibleNames} messages={messages} onSend={send} onExpand={()=>setChatView(chatView==='expanded'?'compact':'expanded')} onClose={()=>setChatView('closed')} muted={muted} onMute={()=>setMuted(v=>!v)}/>
-        {chatView==='closed'&&<button className="floating-chat" onClick={()=>{setChatView('compact');setUnread(0)}} aria-label={`Open room chat${unread?' '+unread+' unread messages':''}`}><MessageCircle size={22}/>{unread>0&&<span className="unread-bubble">{Math.min(unread,99)}</span>}</button>}
+        <ChatPanel key={room.id} online={online} view={chatView} room={room} myId={userId!} names={visibleNames} messages={messages} onSend={send} onExpand={expandChat} onCompact={()=>setChatView('compact')} onCancel={()=>setChatView(priorChat.current)} onClose={event=>{chatOpener.current??=event.currentTarget;setChatView('closed')}} muted={muted} onMute={()=>setMuted(v=>!v)}/>
+        {chatView==='closed'&&<button className="floating-chat" onClick={event=>{chatOpener.current=event.currentTarget;setChatView('compact')}} aria-label={`Open room chat${unread?' '+unread+' unread messages':''}`}><MessageCircle size={22}/>{unread>0&&<span className="unread-bubble">{Math.min(unread,99)}</span>}</button>}
       </main>}
-    <footer className="footer"><span>✦ THE GUILD OF VALORIA ✦</span><span className="footer-controls">{room?<><span>{room.phase==='lobby'?'THE INN · '+room.code:'THE REALM'}</span><button className="footer-chat" onClick={()=>{setChatView('expanded');setUnread(0)}}><MessageCircle size={15}/> Chat{unread?` (${unread})`:''}</button></>:<span>MERCHANTS OF THE KINGDOM</span>}</span></footer>
+    <footer className="footer"><span>✦ THE GUILD OF VALORIA ✦</span><span className="footer-controls">{room?<><span>{room.phase==='lobby'?'THE INN · '+room.code:'THE REALM'}</span><button className="footer-chat" aria-haspopup="dialog" onClick={expandChat}><MessageCircle size={15}/> Chat{unread?` (${unread})`:''}</button></>:<span>MERCHANTS OF THE KINGDOM</span>}</span></footer>
   </div>;
 }
 
-interface ChatProps {online:boolean;room:Room; myId:string;names:Map<string,string>;messages:ChatMessage[];view:ChatView;onSend:(body:string,nonce:string)=>Promise<void>;onExpand:()=>void;onClose:()=>void;muted:boolean;onMute:()=>void}
-function ChatPanel({online,room,myId,names,messages,view,onSend,onExpand,onClose,muted,onMute}:ChatProps){
+interface ChatProps {online:boolean;room:Room; myId:string;names:Map<string,string>;messages:ChatMessage[];view:ChatView;onSend:(body:string,nonce:string)=>Promise<void>;onExpand:React.MouseEventHandler<HTMLButtonElement>;onCompact:()=>void;onCancel:()=>void;onClose:React.MouseEventHandler<HTMLButtonElement>;muted:boolean;onMute:()=>void}
+function ChatPanel({online,room,myId,names,messages,view,onSend,onExpand,onCompact,onCancel,onClose,muted,onMute}:ChatProps){
   const [draft,setDraft]=useState('');
   const [sending,setSending]=useState(false);
   const [sendError,setSendError]=useState('');
   const logRef=useRef<HTMLDivElement|null>(null);
   const following=useRef(true);
+  const scrollPosition=useRef(0);
+  const dialog=useRef<HTMLDialogElement>(null);
+  useLayoutEffect(()=>{
+    const modal=dialog.current;
+    if(!modal)return;
+    modal.showModal();
+    return ()=>modal.close();
+  },[view]);
+  useLayoutEffect(()=>{
+    if(logRef.current&&!following.current)logRef.current.scrollTop=scrollPosition.current;
+  },[view]);
   const retry=useRef<{body:string;nonce:string}|null>(null);
   const latest=messages.at(-1);
   useEffect(()=>{
@@ -387,17 +426,23 @@ function ChatPanel({online,room,myId,names,messages,view,onSend,onExpand,onClose
     finally{setSending(false)}
   };
   if(view==='closed')return null;
-  return <aside className={`chat-panel ${view==='expanded'?'expanded':''} ${room.phase==='lobby'?'chat-lobby':'chat-game'}`} aria-label="Room chat">
-    <div className="chat-header"><div className="chat-header-title"><MessageCircle size={20}/><div><strong>Room Chat</strong><small>THE GUILD'S CONVERSATION</small></div></div><div className="chat-tools"><button onClick={onMute} title={muted?'Unmute chat indicators':'Mute chat indicators'} aria-label={muted?'Unmute chat':'Mute chat'}>{muted?'♩':'♫'}</button><button onClick={onExpand} title={view==='expanded'?'Compact chat':'Expand chat'} aria-label={view==='expanded'?'Compact chat':'Expand chat'}>{view==='expanded'?<ChevronDown size={19}/>:<Expand size={16}/>}</button>{room.phase!=='lobby'&&<button onClick={onClose} aria-label="Close chat"><X size={18}/></button>}</div></div>
+  const panel='chat-panel '+(room.phase==='lobby'?'chat-lobby':'chat-game');
+  const content=<>
+    <div className="chat-header"><div className="chat-header-title"><MessageCircle size={20}/><div><strong>Room Chat</strong><small>THE GUILD'S CONVERSATION</small></div></div><div className="chat-tools"><button onClick={onMute} title={muted?'Unmute chat indicators':'Mute chat indicators'} aria-label={muted?'Unmute chat':'Mute chat'}>{muted?'♩':'♫'}</button><button className="chat-expand" aria-haspopup={view==='expanded'?undefined:'dialog'} onClick={view==='expanded'?onCompact:onExpand} title={view==='expanded'?'Compact chat':'Expand chat'} aria-label={view==='expanded'?'Compact chat':'Expand chat'}>{view==='expanded'?<ChevronDown size={19}/>:<Expand size={16}/>}</button>{room.phase!=='lobby'&&<button onClick={onClose} aria-label="Close chat"><X size={18}/></button>}</div></div>
     <div className="chat-rule"><span>✦</span> ONE CONVERSATION THROUGHOUT THE MATCH <span>✦</span></div>
     <div className="messages" ref={logRef} onScroll={e=>{
       const log=e.currentTarget;
+      scrollPosition.current=log.scrollTop;
       following.current=log.scrollHeight-log.scrollTop-log.clientHeight<48;
-    }} role="log" aria-live="polite" aria-relevant="additions text">
+    }} tabIndex={0} aria-label="Room messages" role="log" aria-live="polite" aria-relevant="additions text">
       {messages.length===0?<div className="chat-empty"><span>❦</span><h3>The tavern awaits its first tale.</h3><p>Greet your fellow merchants.</p></div>:<>
         {messages.length===100&&<p className="history-note">Showing the newest 100 messages; older history remains saved.</p>}
         {messages.map((msg,i)=>{const mine=msg.sender_id===myId;return <div className={`chat-message ${mine?'mine':''}`} key={msg.id}><div className={`chat-avatar chat-avatar-${i%4}`}>{mine?'✦':names.get(msg.sender_id)?.[0]?.toUpperCase()??'?'}</div><div className="chat-message-content"><div className="message-meta"><strong>{mine?'You':names.get(msg.sender_id)??'Former merchant'}</strong><time dateTime={msg.created_at}>{new Date(msg.created_at).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})}</time></div><p>{msg.body}</p></div></div>})}</>}
     </div>
     <form className="chat-compose" onSubmit={e=>{e.preventDefault();void submit()}}><div className="compose-line"><input value={draft} onChange={e=>setDraft(e.target.value.slice(0,limit))} aria-label="Chat message" placeholder="Speak to the guild…" maxLength={limit} autoComplete="off"/><button type="submit" disabled={!online||sending||!draft.trim()} className="send-button" aria-label="Send chat message"><Send size={17}/></button></div><div className="compose-hint"><span>{sendError?<span className="chat-error" role="alert">{sendError}</span>:"Messages are visible only to room members"}</span><span>{draft.length}/{limit}</span></div></form>
-  </aside>;
+  </>;
+  return view==='expanded'
+    ? <dialog ref={dialog} className={panel+' expanded'} aria-label="Room chat"
+        onCancel={event=>{event.preventDefault();onCancel()}}>{content}</dialog>
+    : <aside className={panel} aria-label="Room chat">{content}</aside>;
 }
