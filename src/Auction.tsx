@@ -62,7 +62,7 @@ export function AuctionHall({s}:{s:{auctions:Receipt[]}}){
         {selected.winner&&<p>Paid per unit · {money(Math.round(selected.price*100/selected.quantity)/100)}</p>}
         <span className="gavel-art" aria-hidden/>
       </section>
-    </div>:<div className="empty-sale"><span className="gavel-art" aria-hidden/><h3>No lots have come to market yet.</h3></div>}
+    </div>:<div className="empty-sale"><span className="gavel-art" aria-hidden/><h3>Awaiting the first consignment</h3></div>}
     <p className="market-note">Bidding opens automatically when a lot arrives after trading. There is no auction on the final day.</p>
   </section>
 }
@@ -126,6 +126,7 @@ export function Auction({lot,receipts,room,refresh,blocked}:{receipts:Receipt[];
           <div><span>{leader?'Leading offer':'Reserve'}</span><strong>{money(lot.price||lot.reserve)}</strong></div>
           <div><span>Your bid limit</span><strong>{money(lot.budget)}</strong></div>
         </div>
+        <p className="bid-rule">Bids are binding. Passing is final.</p>
         {!seconds?<p role="status">Checking the final bid…</p>:mine.leading?
           <p role="status" className="auction-state">You lead at {money(lot.price)}. Your offer stands unless someone raises.</p>:
           mine.passed?<p className="auction-state">You passed on this lot. Waiting for bidding to end.</p>:
@@ -144,7 +145,7 @@ export function Auction({lot,receipts,room,refresh,blocked}:{receipts:Receipt[];
             <button className="pass" disabled={blocked||busy} onClick={()=>act('pass')}>Pass for this lot</button>
           </>}
         {error&&!mine.leading&&!mine.passed&&<p role="alert">{error}</p>}
-        <p className="market-note">Public bids are binding. Passing is final.</p>
+
         <h3>Merchants</h3>
         {lot.players.map(p=><div className="auction-line" key={p.name}>
           <b>{p.name}{p.mine?' (you)':''}</b><span>{p.leading?'Leading':p.passed?'Passed':'In'}</span></div>)}
@@ -154,6 +155,6 @@ export function Auction({lot,receipts,room,refresh,blocked}:{receipts:Receipt[];
         </>}
       </div>
     </div>
-    <p className="market-note">Your bid covers the entire lot. Your limit protects £75, committed purchases, debts and cash for missing contract goods. Raise by £5 or more. Each late bid leaves at least 8 seconds to respond. If all challengers pass, bidding ends immediately.</p>
+    <details className="bid-help"><summary>Bid limits & closing rules</summary><p className="market-note">Your public bid covers the entire lot. Your limit protects £75, committed purchases, debts and cash for missing contract goods. Raise by £5 or more. Each late bid leaves at least 8 seconds to respond. If all challengers pass, bidding ends immediately.</p></details>
   </section>
 }

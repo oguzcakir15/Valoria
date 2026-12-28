@@ -5,8 +5,8 @@ import './chronicle.css'
 
 const markets=['Wheat','Wood','Iron','All goods']
 
-export function Businesses({book,day,days,funds,selected,choose,locked,done,review}:{
-  book:BusinessBook;day:number;days:number;funds:number;selected:number|null
+export function Businesses({pocket,book,day,days,funds,selected,choose,locked,done,review}:{
+  pocket:boolean;book:BusinessBook;day:number;days:number;funds:number;selected:number|null
   choose:(id:number|null)=>void;locked:boolean;done:boolean;review:()=>void
 }){
   const owned=book.holdings
@@ -19,26 +19,22 @@ export function Businesses({book,day,days,funds,selected,choose,locked,done,revi
   const projected=closingValue(sum(proposed))
   const canBuy=!done&&!locked&&owned.length<3
   const remaining=funds-(selected?book.costs[selected-1]:0)
+  function purchase(i:number){
+    const active=selected===i+1
+    const short=book.costs[i]-funds
+    const label=active?'Remove':short>0?money(short)+' short':selected?'Switch':'Reserve'
+    return <button aria-pressed={active} disabled={!active&&short>0}
+      aria-label={label+(label==='Switch'?' to ':' ')+companies[i]}
+      onClick={()=>choose(active?null:i+1)}>{label}</button>
+  }
+  const gain=(i:number)=>purchaseGain(costs,book.costs[i],book.base[i],day,days)
   function line(label:string,cell:(i:number)=>React.ReactNode){
     return <tr>
       <th scope="row">{label}</th>
       {companies.map((name,i)=><td key={name} className={selected===i+1?'chosen':undefined}>{cell(i)}</td>)}
     </tr>
   }
-  return <section className="companies" aria-label="Business District">
-    <div className="estate-head">
-      <h2><Landmark size={21} aria-hidden/> Business District</h2>
-      {!done&&<span>Available <b>{money(remaining)}</b></span>}
-    </div>
-    <div className="metrics">
-      <div>Owned<b>{owned.length} / 3</b></div>
-      <div>Income today<b>{money(sum(current?.income??[]))}</b></div>
-      <div>Closing value<b>{money(book.value)}</b></div>
-    </div>
-    <p className="market-note">{done?'Your final portfolio.':locked?'Your selection is locked for today.':
-      owned.length===3?'You own the maximum of three businesses.':
-      'Reserve one purchase per day, separate from your four trades. You may buy the same business again.'}
-      {' '}{!done&&(day===days?'A purchase today earns no income.':'Income starts the next morning and changes with the market.')}</p>
+  const comparison=(
     <table className="deeds" aria-label="Compare businesses">
       <thead><tr>
         <th scope="col">Charters</th>
@@ -52,26 +48,59 @@ export function Businesses({book,day,days,funds,selected,choose,locked,done,revi
         {line('Market',i=>markets[i])}
         {line('Owned',i=>owned.filter(id=>id===i+1).length)}
         {owned.length>0&&line('Earned today',i=>money(current?.income[i]??0))}
-        {canBuy&&line('Est. gain',i=><Change value={purchaseGain(costs,book.costs[i],book.base[i],day,days)}/>)}
-        {canBuy&&line('Purchase',i=>{
-          const active=selected===i+1
-          const short=book.costs[i]-funds
-          const label=active?'Remove':short>0?money(short)+' short':selected?'Switch':'Reserve'
-          return <button aria-pressed={active} disabled={!active&&short>0}
-            aria-label={label+(label==='Switch'?' to ':' ')+companies[i]}
-            onClick={()=>choose(active?null:i+1)}>{label}</button>
-        })}
+        {canBuy&&line('Est. gain',i=><Change value={gain(i)}/>)}
+        {canBuy&&line('Purchase',purchase)}
       </tbody>
     </table>
+  )
+  return <section className="companies" aria-label="Business District">
+    <div className="estate-head">
+      <h2><Landmark size={21} aria-hidden/> Business District</h2>
+      {!done&&<span>Available <b>{money(remaining)}</b></span>}
+    </div>
+    <div className="metrics">
+      <div>Owned<b>{owned.length} / 3</b></div>
+      <div>Income today<b>{money(sum(current?.income??[]))}</b></div>
+      <div>Closing value<b>{money(book.value)}</b></div>
+    </div>
+    <p className="market-note">{done?'Your final portfolio.':locked?'Your selection is locked for today.':
+      owned.length===3?'You own the maximum of three businesses.':
+      'Reserve one purchase per day, separate from trades. Repeat purchases are allowed.'}
+      {' '}{!done&&(day===days?'A purchase today earns no income.':'Income starts tomorrow and varies with the market.')}</p>
+    {pocket?<div className="charter-list">
+      {companies.map((name,i)=>{
+        const count=owned.filter(id=>id===i+1).length
+        return <details key={name} className={selected===i+1?'chosen':''}>
+          <summary>
+            <span className={'engraving estate-'+i} aria-hidden/>
+            <span><b>{name}{count>0?' × '+count:''}</b>
+              <small>{selected===i+1?(locked?'Locked':'Reserved'):money(book.base[i])+' base / day'}</small>
+            </span>
+            <strong>{money(book.costs[i])}</strong>
+          </summary>
+          <div className="charter-detail">
+            <div>Market <b>{markets[i]}</b></div>
+            <div>Base income <b>{money(book.base[i])} / day</b></div>
+            <div>Owned <b>{count}</b></div>
+            {count>0&&<div>Earned today <b>{money(current?.income[i]??0)}</b></div>}
+            {canBuy&&<div>Est. gain by the end <Change value={gain(i)}/></div>}
+            {canBuy&&purchase(i)}
+          </div>
+        </details>
+      })}
+    </div>:comparison}
     {selected&&!done&&<div className="reservation">
       <div role="status"><strong>{companies[selected-1]} · {money(book.costs[selected-1])} {locked?'locked':'reserved'}</strong>
         <span>Cash available {money(remaining)} · New closing value {money(projected)}</span></div>
-      {!locked&&<button className="primary-action" onClick={review}>Review on Exchange →</button>}
+      {!locked&&<button className="primary-action" onClick={review}>Review orders →</button>}
     </div>}
+    {pocket&&<details className="compare-charters"><summary>Compare all four businesses</summary>{comparison}</details>}
+    <details className="charter-rules" open={!pocket}><summary>Income, closing value & maintenance</summary>
     {canBuy&&<p className="market-note">Estimated gain compares buying today with skipping the purchase. It includes {days-day} mornings at base income and the change in closing value, less the price and extra maintenance. Actual income varies.</p>}
     <p className="market-note">Businesses count for 85% of their combined cost at the finish, rounded to £5.
       {' '}{done?'':days!==30?'No maintenance in this campaign.':nextLevy<=days?
         'Day '+nextLevy+' maintenance at this ownership level is '+money(estimate)+'. Every fifth morning each business costs 1.5%, 2.25% or 3% with one, two or three owned.':'No maintenance days remain.'}
       {book.debt>0&&' Outstanding maintenance of '+money(book.debt)+'.'}</p>
+    </details>
   </section>
 }

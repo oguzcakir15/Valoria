@@ -1,3 +1,4 @@
+import {PocketNav} from './PocketNav'
 import {eventClock,queueReads} from './sync'
 import {Results} from './Results'
 import {FirstTurn} from './Welcome'
@@ -46,8 +47,8 @@ const reserve=(o:Order)=>{
 }
 const total=(list:Order[])=>list.reduce((n,o)=>n+reserve(o),0)
 
-type MarketProps={seats:string[];chat:React.MouseEventHandler<HTMLButtonElement>;online:boolean;enter:(id:string)=>Promise<void>;room:Room;userId:string;home:()=>void;practice:()=>void;closeGuide:()=>void}
-export default function Market({seats,chat,online,room,userId,home,practice,closeGuide,enter}:MarketProps){
+type MarketProps={pocket:boolean;seats:string[];chat:React.MouseEventHandler<HTMLButtonElement>;online:boolean;enter:(id:string)=>Promise<void>;room:Room;userId:string;home:()=>void;practice:()=>void;closeGuide:()=>void}
+export default function Market({pocket,seats,chat,online,room,userId,home,practice,closeGuide,enter}:MarketProps){
   const [sheet,setSheet]=useState<Snapshot|null>(null)
   const storage='valoria:draft:'+room.id+':'+userId
   useEffect(()=>{
@@ -159,7 +160,7 @@ export default function Market({seats,chat,online,room,userId,home,practice,clos
     {online&&!sheet&&!error&&<p>Opening the exchange…</p>}
     {sheet&&('hunt' in sheet?<Hunt blocked={blocked} h={sheet.hunt} room={room.id} refresh={verify}/>:
       'auction' in sheet?<Auction blocked={blocked} key={'lot-'+sheet.day} lot={sheet.auction} receipts={sheet.auctions??[]} room={room.id}
-      refresh={verify}/>:<Exchange seats={seats} chat={chat} storage={storage} blocked={blocked} checking={checking} verify={verify} enter={enter} practice={practice} key={sheet.day+'-'+sheet.phase} s={sheet} room={room} userId={userId}
+      refresh={verify}/>:<Exchange pocket={pocket} seats={seats} chat={chat} storage={storage} blocked={blocked} checking={checking} verify={verify} enter={enter} practice={practice} key={sheet.day+'-'+sheet.phase} s={sheet} room={room} userId={userId}
       refresh={reload} home={home}/>)}
   </div>
 }
@@ -174,7 +175,7 @@ function Guild({s,cap}:{s:Sheet;cap:number}){
   </details>
 }
 
-function Exchange({seats,chat,s,room,userId,refresh,home,practice,enter,storage,blocked,checking,verify}:{seats:string[];chat:MarketProps['chat'];storage:string;blocked:boolean;checking:boolean;verify:()=>void;enter:MarketProps['enter'];s:Sheet;practice:()=>void;room:Room;userId:string;refresh:()=>void;home:()=>void}){
+function Exchange({pocket,seats,chat,s,room,userId,refresh,home,practice,enter,storage,blocked,checking,verify}:{pocket:boolean;seats:string[];chat:MarketProps['chat'];storage:string;blocked:boolean;checking:boolean;verify:()=>void;enter:MarketProps['enter'];s:Sheet;practice:()=>void;room:Room;userId:string;refresh:()=>void;home:()=>void}){
   const signal=useSignal()
   const [{orders:draft,business:planned,campaign:queued,story:draftStory,quote:offered},setDraft]=useState<{orders:Order[];business:number|null;campaign:number|null;story:number|null;quote:number|null}>(()=>{
 
@@ -198,10 +199,10 @@ function Exchange({seats,chat,s,room,userId,refresh,home,practice,enter,storage,
   const [error,setError]=useState('')
   const done=s.phase==='results'
   const [panel,setPanel]=useState('Exchange')
-  useLayoutEffect(()=>{
-    document.querySelector('.market-scroll')?.scrollTo(0,0)
-    window.scrollTo(0,0)
-  },[done,panel])
+  const [page,setPage]=useState<'prices'|'ticket'|'orders'>(s.ready?'orders':'prices')
+  const reviewing=panel==='Exchange'&&page==='orders'&&!done
+  const screen=pocket&&panel==='Exchange'?page:panel
+  useLayoutEffect(topOfDesk,[done,screen])
   useEffect(()=>{if(s.ready)setError('')},[s.ready])
   const locked=s.orders.filter(o=>o.filled===null)
   const [newsPage,setNewsPage]=useState('Herald')
@@ -214,14 +215,30 @@ function Exchange({seats,chat,s,room,userId,refresh,home,practice,enter,storage,
   })
   const [mapOpen,setMapOpen]=useState(()=>!done&&startsOnMap()&&!document.querySelector('dialog[open]'))
   const mapButton=useRef<HTMLButtonElement>(null)
+  function visit(place:string){
+    setConfirm(false)
+    if(place==='Map'){setMapOpen(true);return}
+    if(place==='Orders'){
+      setPanel('Exchange')
+      setPage('orders')
+      if(!pocket)jumpTo('#order-list')
+      else if(reviewing)topOfDesk()
+      return
+    }
+    if(place==='Exchange')setPage('prices')
+    const shortcut=place==='Tavern'||place==='Spy Report'
+    setNewsPage(shortcut?place:'Herald')
+    setPanel(shortcut?'News':place)
+    topOfDesk()
+  }
+  function topOfDesk(){
+    document.querySelector('.market-scroll')?.scrollTo(0,0)
+    window.scrollTo(0,0)
+  }
   function leaveMap(destination?:string){
     setMapOpen(false)
-    if(destination){
-      const shortcut=destination==='Tavern'||destination==='Spy Report'
-      setNewsPage(shortcut?destination:'Herald')
-      setPanel(shortcut?'News':destination)
-    }
-    requestAnimationFrame(()=>{
+    if(destination)visit(destination)
+    if(!pocket&&destination!=='Orders')requestAnimationFrame(()=>{
       mapButton.current?.focus({preventScroll:true})
       mapButton.current?.scrollIntoView({block:'nearest'})
     })
@@ -310,20 +327,24 @@ function Exchange({seats,chat,s,room,userId,refresh,home,practice,enter,storage,
   function openInventory(){
     setConfirm(false)
     setPanel('Inventory')
-    requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.merchant-book [aria-selected=true]')?.focus({preventScroll:true}))
+    if(!pocket)requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.merchant-book [aria-selected=true]')?.focus({preventScroll:true}))
   }
   function backToTicket(){
     setPanel('Exchange')
-    jumpTo('.order-ticket')
+    setPage('ticket')
+    if(!pocket)jumpTo('.order-ticket')
   }
   function tradeGood(id:number){
     if(id!==good)pick(id)
-    if(document.querySelector('.return-prices')?.getClientRects().length)jumpTo('.order-ticket')
+    setPage('ticket')
+    if(!pocket&&document.querySelector('.return-prices')?.getClientRects().length)jumpTo('.order-ticket')
   }
   function openQuote(id:number,units?:number){
-    pick(id)
+    if(id!==good||units!=null)pick(id)
     if(units!=null)setQuantity(String(units))
     setPanel('Exchange')
+    setPage('ticket')
+    if(pocket)return
     requestAnimationFrame(()=>{
       const quote=units!=null?document.querySelector<HTMLInputElement>('.market-fields input'):document.getElementById('quote-'+id)
       quote?.focus({preventScroll:true})
@@ -371,58 +392,60 @@ function Exchange({seats,chat,s,room,userId,refresh,home,practice,enter,storage,
   const inBook=panel==='Inventory'&&!done
   const scene=atMarket?' trading':inBook?' treasury':inHall?' hall':''
   return <>
+    {pocket&&!mapOpen&&<PocketNav panel={panel} done={done} reviewing={reviewing} ready={s.ready} count={orders.length} visit={visit}/>}
     <div className="section-strap"><span>{s.abandoned?'Match abandoned':done?'Final standings':'Day '+s.day+' of '+room.game_days}</span>
       <span className="journey" aria-hidden>{Array.from({length:room.game_days},(_,i)=><i key={i} className={i<s.day?'lit':''}/>)}</span>
-      {atMarket&&<button className="notices-link" onClick={()=>jumpTo('.desk-notices')}>Day notices</button>}
+      {atMarket&&(!pocket||page==='prices')&&<button className="notices-link" onClick={()=>jumpTo('.desk-notices')}>Day notices</button>}
       <span>{done?'Market closed':ready+' / '+s.players.length+' ready'}</span></div>
-    <section className={'parchment exchange'+scene}>
-      {!inHall&&<div className="market-title">
-        {atMarket&&<button className="sheet-link" onClick={()=>jumpTo('#order-list')}>Orders · {orders.length}/4</button>}
+    <section className={'parchment exchange'+scene+(pocket?' pocket':'')} data-page={atMarket?page:undefined}>
+      {!inHall&&(!pocket||inBook||atMarket&&page==='prices')&&<div className="market-title">
+        {atMarket&&<button className="sheet-link" onClick={()=>pocket?openInventory():jumpTo('#order-list')}>{pocket?'Inventory':'Orders · '+orders.length+'/4'}</button>}
         <h1>{!scene&&<Scale size={22}/>} {inBook?'Inventory & Finances':atMarket?'Marketplace':s.abandoned?'Match ended':done?'The final reckoning':'Merchant Exchange'}</h1>
         {!inBook&&<div className="cash"><Coins aria-hidden size={19}/>Cash <strong>{money(s.cash)}</strong></div>}
       </div>}
       <Connection s={s} room={room.id} refresh={refresh}/>
-      <nav aria-label="Market views" className="views">
+      {!pocket&&<nav aria-label="Market views" className="views">
         {['Exchange','News','Businesses','Contracts','History','Report','Standings'].map(tab=>
           <button key={tab} aria-pressed={panel===tab} onClick={()=>{setConfirm(false);setNewsPage('Herald');setPanel(tab)}}>
             {tab==='Exchange'&&done?'Results':tab}</button>)}
         {!done&&<button className="find-book" aria-pressed={inBook} onClick={openInventory}><BookOpen aria-hidden size={15}/> Inventory</button>}
         {!done&&<button className="open-map" ref={mapButton} aria-haspopup="dialog"
           onClick={()=>{setConfirm(false);setMapOpen(true)}}><Map size={16} aria-hidden/> Map</button>}
-      </nav>
+      </nav>}
       {mapOpen&&!done&&<Kingdom s={s} days={room.game_days} actions={actions} available={available}
         blocked={blocked} visit={leaveMap} close={()=>leaveMap()} chat={chat}/>}
       <div key={panel} className="panel-change">
       {inBook?<Inventory s={s} orders={orders} chosen={chosen} available={available} reservations={reservations}
-        select={id=>{if(id!==good)pick(id);backToTicket()}} ticket={backToTicket}
-        businesses={()=>{setConfirm(false);setPanel('Businesses');jumpTo('.views [aria-pressed=true]')}}/>:
-        panel==='Auction Hall'?<AuctionHall s={s}/>:panel==='News'?<News s={s} page={newsPage} show={setNewsPage} open={openQuote} desk={{days:room.game_days,available,target,story,busy:busy||blocked,error,
-        investigate,queue:(id,template)=>save(draft,planned,id,quote,template),review:()=>setPanel('Exchange')}}/>:
-        panel==='Businesses'?<Businesses book={s.business} day={s.day} days={room.game_days}
+        select={id=>{if(id!==good)pick(id);backToTicket()}} ticket={pocket?()=>visit('Orders'):backToTicket}
+        businesses={()=>visit('Businesses')}/>:
+        panel==='Auction Hall'?<AuctionHall s={s}/>:panel==='News'?<News pocket={pocket} s={s} page={newsPage} show={setNewsPage} open={openQuote} desk={{days:room.game_days,available,target,story,busy:busy||blocked,error,
+        investigate,queue:(id,template)=>save(draft,planned,id,quote,template),review:()=>visit('Orders')}}/>:
+        panel==='Businesses'?<Businesses pocket={pocket} book={s.business} day={s.day} days={room.game_days}
         funds={s.cash-total(orders)-rumourFee-commitment} selected={chosen} choose={id=>save(draft,id)}
-        locked={s.ready||busy} done={done} review={()=>setPanel('Exchange')}/>:
+        locked={s.ready||busy} done={done} review={()=>visit('Orders')}/>:
         panel==='Contracts'?<Contracts s={s} orders={orders} quote={quote} funds={available+commitment}
           ledger={ledger} text={quoteText} edit={v=>{setQuoteText(v);setQuoteEdited(true)}}
-          locked={s.ready||busy} save={v=>{save(draft,planned,queued,v);setQuoteEdited(false)}} review={()=>setPanel('Exchange')} trade={openQuote}/>:
+          locked={s.ready||busy} save={v=>{save(draft,planned,queued,v);setQuoteEdited(false)}} review={()=>visit('Orders')} trade={openQuote}/>:
         panel==='History'?<History s={s} initial={good-1}/>:panel==='Report'?<Report s={s}/>:
         panel==='Standings'?<Standings s={s} days={room.game_days}/>:<>
       {done?<Results seats={seats} s={s} blocked={blocked} room={room} guest={userId} enter={enter} home={home}/>:
       <div className="exchange-grid">
         <section className="price-board desk-paper" aria-label="Market prices">
           <h2 className="desk-heading">Today’s prices</h2>
-          <div className="quotes"><span>Goods</span><span>Quote</span><span>Change</span></div>
+          <div className="quotes"><span>Goods</span><span>Quote</span>{pocket&&<span>Owned</span>}<span>Change</span></div>
           {goods.map((name,i)=><button key={name} id={'quote-'+(i+1)} className="quotes" aria-pressed={good===i+1}
             onClick={()=>tradeGood(i+1)}><strong><Ware id={i+1}/>{name}{orders.some(o=>o.good===i+1)&&<span aria-label="Order saved">•</span>}</strong>
-            <span>{money(s.prices[i])}</span><span>{previous?<Change value={s.prices[i]-previous[i]}/>:"—"}</span></button>)}
-          <p className="market-note">Change since the previous quote. Orders may fill in part.</p>
+            <span>{money(s.prices[i])}</span>{pocket&&<span>{s.stock[i]}</span>}<span>{previous?<Change value={s.prices[i]-previous[i]}/>:"—"}</span></button>)}
+          <p className="market-note">{pocket?'Tap a good to trade. Orders can fill in part.':'Change since the previous quote. Orders may fill in part.'}</p>
         </section>
         <section className="order-ticket desk-paper" tabIndex={-1} aria-label="Order ticket">
+          <div className="ticket-editor">
           <h2 className="desk-heading">Order ticket<span aria-hidden><Feather size={17}/></span></h2>
           <div className="ticket-good" aria-live="polite"><Ware id={good}/>
             <div><strong>{goods[good-1]}</strong><span>{money(s.prices[good-1])} per unit · {owned} owned</span></div>
           </div>
-          <button className="return-prices book-action" onClick={()=>jumpTo('#quote-'+good)}>Change goods</button>
-          {!s.ready&&<form onChange={()=>setConfirm(false)} onSubmit={e=>{e.preventDefault();if(!problem&&!busy)save([...others,candidate])}}>
+          <button className="return-prices book-action" onClick={()=>pocket?visit('Exchange'):jumpTo('#quote-'+good)}>Change goods</button>
+          {!s.ready&&<form onChange={()=>setConfirm(false)} onSubmit={e=>{e.preventDefault();if(!problem&&!busy){save([...others,candidate]);if(pocket)visit('Orders')}}}>
             <div className="side-picker">{(['buy','sell'] as const).map(x=><button key={x}
               type="button" aria-pressed={side===x} onClick={()=>{setSide(x);setConfirm(false)}}>
               {x==='buy'?<ArrowDownLeft size={16}/>:<ArrowUpRight size={16}/>}{x} {goods[good-1]}</button>)}</div>
@@ -457,9 +480,16 @@ function Exchange({seats,chat,s,room,userId,refresh,home,practice,enter,storage,
             <button className="add-order" disabled={busy||!!problem}>{others.length<draft.length?'Update':'Add'} {side} order</button>
             {validLimit&&<Comparison history={s.history} orders={s.orders} order={candidate}/>}
           </form>}
+          {pocket&&s.ready&&<p>Today’s trading is locked.</p>}
+          </div>
+          <div className="daily-sheet">
           <h3 id="order-list" tabIndex={-1}>Private orders · {orders.length}/4</h3>
+          {pocket&&!s.ready&&changed&&<button className="resume-edit" onClick={backToTicket}>Unsaved {goods[good-1]} changes · Return to ticket</button>}
+          {pocket&&!orders.length&&<p className="market-note">No trades saved. You can still end the day.</p>}
           {orders.map(o=><div key={o.good} className="ledger-row"><span>{o.side} {o.qty} {goods[o.good-1]} @ {money(o.price_limit)}</span>
+            {pocket&&!s.ready&&<button aria-label={'Edit '+goods[o.good-1]} onClick={()=>{pick(o.good);setPage('ticket')}}>Edit</button>}
             {!s.ready&&<button aria-label={'Remove '+goods[o.good-1]} disabled={busy} onClick={()=>removeOrder(o.good)}><Trash2 size={15}/></button>}</div>)}
+          {pocket&&!s.ready&&orders.length<4&&<button className="book-action" onClick={()=>visit('Exchange')}>{orders.length?'Add another trade':'Choose goods'}</button>}
           {morning&&<p className="market-note">Morning income {money(sum(morning.income))} · Maintenance paid {money(morning.paid)}</p>}
           {chosen&&<div className="ledger-row"><b>{companies[chosen-1]} · {money(price)}</b>
             <button onClick={()=>{setConfirm(false);setPanel('Businesses')}}>{s.ready?'View':'Edit'}</button></div>}
@@ -474,7 +504,7 @@ function Exchange({seats,chat,s,room,userId,refresh,home,practice,enter,storage,
           {!s.ready&&(blocked||checking)?<p role="status">{checking?'Checking your latest decisions…':'Waiting for current prices. You can still edit your draft.'}</p>:
             !s.ready&&error&&<p role="alert">{error}</p>}
           {s.ready?<strong>Orders locked for today.</strong>:confirm?
-            <div className="confirm-orders">
+            <div className="confirm-orders" tabIndex={-1}>
               {changed&&<p role="alert">The order form has unsaved changes. Only the saved order sheet will be locked. Cancel to {existing?'update':'add'} your order.</p>}
               <strong>Day {s.day} · {orders.length?'Orders to lock':'No trades queued'}</strong>
               {orders.map(o=><div className="review-trade" key={o.good}><span>{o.side==='buy'?'Buy':'Sell'} {o.qty} {goods[o.good-1]}</span>
@@ -493,10 +523,11 @@ function Exchange({seats,chat,s,room,userId,refresh,home,practice,enter,storage,
               <button className="primary-action full" disabled={blocked||busy||available<0||!!invalidQuote} onClick={submit}>{busy?'Saving…':'Confirm End Day'}</button>
               <button className="text-action" disabled={busy} onClick={()=>setConfirm(false)}>Cancel</button>
             </div>:
-            <button disabled={blocked||busy||available<0||!!invalidQuote} className="primary-action full" onClick={()=>setConfirm(true)}>
-              {actions?'End Day · '+actions:'End Day without trading'}</button>}
+            <button disabled={blocked||busy||available<0||!!invalidQuote} className="primary-action full" onClick={()=>{setConfirm(true);if(pocket)jumpTo('.confirm-orders')}}>
+              {actions?(pocket?'End Day':'End Day · '+actions):'End Day without trading'}</button>}
+          </div>
         </section>
-        <Holdings s={s} orders={orders} available={available} select={tradeGood} open={openInventory}/>
+        {!pocket&&<Holdings s={s} orders={orders} available={available} select={tradeGood} open={openInventory}/>}
         <div className="desk-notices" tabIndex={-1}>
           {s.day===1&&!s.ready&&<FirstTurn practice={practice} news={()=>{setConfirm(false);setNewsPage('Herald');setPanel('News')}}/>}
           {s.treasure&&s.treasure.day===s.day-1&&<HuntResult t={s.treasure}/>}

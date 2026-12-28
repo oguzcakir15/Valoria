@@ -15,7 +15,7 @@ const locations=[
   ['castle','Royal Castle','Contracts','Contracts'],
   ['mills','Business District','Businesses','Businesses'],
   ['tower','Herald’s Office','News','News'],
-  ['square','Marketplace','Exchange','Exchange'],
+  ['square','Marketplace','Exchange','Trade'],
   ['port','Auction Hall','Auction Hall','Auctions']
 ] as const
 
@@ -71,7 +71,7 @@ export function Kingdom({s,days,available,actions,blocked,visit,close,chat}:Prop
         <p>{s.ready?'Locked':'Planned'} · {actions||'No orders or commitments'}</p>
         <dl>{goods.map((name,i)=><div key={name}><dt>{name}</dt><dd>{s.stock[i]}</dd></div>)}</dl>
         <div className="ledger-visits">
-          <button onClick={()=>visit('Exchange')}>Review orders</button>
+          <button onClick={()=>visit('Orders')}>Review orders</button>
           <button onClick={()=>visit('Inventory')}>Inventory</button>
         </div>
         <div className="ledger-visits">

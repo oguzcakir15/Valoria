@@ -73,3 +73,34 @@
 @media(max-width:760px) and (orientation:portrait){
   .contracts,.sale-book,.catalogue-layout :is(input,select,button,summary){scroll-margin-top:62px}
 }
+
+/* The decree and auction catalogue share a bound register. */
+.inside .catalogue-layout .register,.inside .register-action{
+  border:3px double #98612e;border-radius:5px;background:#fff3ce63
+}
+.inside .decree,.inside .lot-card{
+  box-shadow:0 2px 5px #4b230f52,inset 0 0 0 3px #f9d494,inset 0 0 0 4px #97561f,inset 0 0 22px #94481680
+}
+.decree .proclamation,.lot-card .lot-origin{font:bold small-caps clamp(18px,2.3cqi,24px) Georgia,serif;color:#752616}
+.inside .catalogue-layout .register h3,.inside .catalogue-layout .register-action>h3{margin-block:0;font:600 17px Georgia,serif}
+.inside .auction .register-action>h3{margin-top:10px}
+.inside .catalogue-layout .register-action>h3:first-child{margin:-12px -12px 9px}
+.inside .catalogue-layout .register-action .ledger-row button{min-height:44px}
+@container (max-width:680px){
+  .inside .catalogue-layout .register.only-entry{display:none}
+  .inside .catalogue-layout .register:not(.only-entry){background:none;padding:0;border:none}
+  .inside .catalogue-layout .register h3{display:none}
+  .inside .catalogue-layout .register-action>h3:first-child{margin:-8px -8px 7px}
+  .register select{min-height:44px}
+}
+@container(max-width:475px){
+  .decree .lot-terms{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-top:7px;padding-top:4px}
+  .decree .lot-terms>div{display:block;border-bottom:0;text-align:center;padding:3px}
+  .decree .lot-terms>div:nth-child(even){border-left:1px solid #a26736aa}
+  .decree .lot-terms dd{font-size:18px}
+  .exchange .decree p{font-size:14px;margin:3px 0}
+  .decree .royal-crest{width:56px;margin:0 0 0 4px}
+  .decree .proclamation{font-size:18px}
+  .lot-card>.ware{width:54px;margin-inline:4px}
+  .lot-card .lot-terms{margin-inline:5px}
+}

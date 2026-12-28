@@ -130,7 +130,7 @@ export function Contracts({s,orders,quote,funds,locked,save,review,trade,ledger,
           t===active?'Yours':t===tender?(active?'Unavailable':s.ready?'Locked':'Open'):t.status}))}/>
       <article className="decree">
         <span className="royal-crest" aria-hidden/>
-        <div className="proclamation">By royal decree</div>
+        <div className="proclamation">By Royal Decree</div>
         <p>Issued on Day {selected.day}</p>
         <div className="decree-goods"><Ware id={selected.good}/><h3>{lot(selected)}</h3></div>
         <dl className="lot-terms">
@@ -141,7 +141,7 @@ export function Contracts({s,orders,quote,funds,locked,save,review,trade,ledger,
             <div><dt>Unit price</dt><dd>{money(s.prices[selected.good-1])}</dd></div>
           </>}
         </dl>
-        {bidding&&<p>Lowest sealed quote wins. The Crown draws lots to break a tie.</p>}
+        {bidding&&<p>Lowest quote wins. Ties are drawn by lot.</p>}
         {selected===active&&<p>The Crown collects after trading on the due date. Keep the required goods in stock.</p>}
       </article>
       <div className="register-action">
@@ -155,7 +155,7 @@ export function Contracts({s,orders,quote,funds,locked,save,review,trade,ledger,
         {!active&&s.ready&&!quote?<p>Orders locked without a quote.</p>:<>
         {!active&&<p className="market-note">Quote {money(minimumQuote(selected.cap))} to {money(selected.cap)} for the lot in £5 steps.</p>}
         {!active&&<div className="quote-fields">
-          <label>Your total (£)
+          <label>Your quote (£)
             <input inputMode="numeric" value={amount} disabled={locked} onChange={e=>{
               if(/^\d{0,9}$/.test(e.target.value))edit(e.target.value)
             }}/>
@@ -175,14 +175,14 @@ export function Contracts({s,orders,quote,funds,locked,save,review,trade,ledger,
           {options[0].profit<0&&<p className="caution">Even the highest affordable quote leaves an estimated loss.</p>}
         </details>}
         <Forecast {...{s,orders,ledger,payment,locked,trade}} t={selected}/>
-        {payment!=null&&<p className="market-note"><b>Missed delivery costs {money(bond+fine(payment))}</b> · {money(bond)} deposit + {money(fine(payment))} fine. Deliver to recover the deposit.</p>}
+        {payment!=null&&<p className="market-note delivery-risk"><b>Missed delivery costs {money(bond+fine(payment))}</b> · {money(bond)} deposit + {money(fine(payment))} fine. Deliver to recover the deposit.</p>}
         {!active&&missing>0&&<details className="reserve-help"><summary>How the reserve works</summary>
           <p>The reserve sets cash aside for {missing} missing units at 120% of today’s unit price, rounded to £5, less matching buy commitments. It doesn’t buy goods. Only the winner pays the deposit.</p></details>}
         {!active&&!locked&&<button className="royal-submit" disabled={!!problem||quote===value} onClick={()=>save(value)}>
           {quote===value?'Quote added':quote?'Update quote':'Add sealed quote'}</button>}
         {!active&&quote!=null&&<div className="ledger-row"><b>{s.ready?'Sealed':'Draft'} · {money(quote)}</b>
           {!locked&&<button onClick={()=>save(null)}>Remove quote</button>}</div>}
-        {(active||quote!=null)&&<button className="add-order" onClick={review}>{locked||active?'Back to exchange':'Review on exchange'}</button>}
+        {(active||quote!=null)&&<button className="add-order" onClick={review}>Review orders</button>}
         {active&&tender&&<p className="market-note">Today’s tender for {lot(tender)} is unavailable while your contract is active.</p>}
         </>}
       </>}

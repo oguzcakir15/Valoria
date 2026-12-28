@@ -41,3 +41,14 @@
 .quote-options>button[aria-pressed=true] .delta {color:inherit}
 .quote-options .delta,.quote-options>div>:last-child {justify-self:end}
 @container(max-width:360px){.quote-options>button{font-size:14px}.quote-options .delta svg{display:none}}
+.contracts .delivery-risk{border-left:3px solid #96391d;padding:6px 9px;color:#67290c;background:#fff4d07a}
+.contracts .supply-link{background:#ffedbc;min-height:44px}
+@container(max-width:475px){
+  .contracts .quote-fields{display:grid;grid-template-columns:1.28fr .88fr 1fr;text-align:center;gap:4px;padding:4px;font-size:14px}
+  .contracts .quote-fields input{font-size:18px;text-align:center;min-height:44px}
+  .contracts .quote-fields b{font-size:17px}
+  .contracts .register-action .market-note{margin:6px 0}
+  .contracts .supply-advice{padding:6px 9px}
+  .contracts .contract-estimate{margin:0;padding:6px}
+  .contracts .quote-options,.contracts .reserve-help{margin:0}
+}

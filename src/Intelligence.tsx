@@ -186,7 +186,7 @@ export function WhisperNetwork({s,desk}:Props){
           </div>
         </>}
         <div role="status">{desk.target&&<p><b>{desk.story?tales[desk.story-1].title:'Shortage'} · {goods[desk.target-1]} · £15 {s.ready?'locked':'reserved'}</b>
-          {!s.ready&&<button onClick={desk.review}>Review on Exchange →</button>}</p>}</div>
+          {!s.ready&&<button onClick={desk.review}>Review orders →</button>}</p>}</div>
         {desk.error&&<p role="alert">{desk.error}</p>}
       </div>
       <aside className="intel-side">

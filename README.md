@@ -10,6 +10,18 @@ Use **How to Play → Practice trade** on the title screen, **Learn to play** at
 
 The book in the header opens the rules throughout a match. Dismiss the Day 1 tips with the cross to hide them on this browser.
 
+## Playing on a phone
+
+The map opens at the start of each day unless you switch it off. Choose a landmark, or close the map to use the navigation bar. The bar sits along the bottom in portrait and moves to the side on short landscape screens.
+
+- **Trade** shows six prices, your quantities and changes. Tap a good to open its ticket. Saving a trade opens **Orders**.
+- **Orders** lists saved decisions. Edit or remove a trade, choose another good or confirm End Day. If the ticket has unsaved changes, follow the link to finish editing it. **Locked** opens the same sheet after submitting.
+- **News** opens the Herald. Tap a good to compare both sources, see which reports are rumours and go to its ticket. The tabs above the paper open the Spy Report and Tavern.
+- **More** opens Inventory, Businesses, Contracts, Auction Hall, History, Report and Standings. In **Businesses**, expand a charter to read the terms or open the full comparison.
+- **Map** returns to the kingdom. Use the chat icon at the top to see the room conversation.
+
+Auctions and hunts open automatically. The ordinary navigation bar returns when the timed activity ends.
+
 ## Marketplace and inventory
 
 At the illustrated market stall, select any of the six goods on the price board or in Your holdings to open its ticket. **Day notices** jumps to announcements and **Orders** to your private order sheet. Use the plus and minus controls or enter whole units and a limit in £5 steps. **Add order** saves the draft. Select the good again to edit the order, or remove it from Private orders. Confirm End Day to lock up to four orders.
@@ -26,7 +38,7 @@ Tap the cash amount for the ledger. It shows stock, available funds and planned 
 
 Open **Businesses** to compare all four charters. Estimated gain includes the remaining mornings at base income, the change in closing value, the price and any extra maintenance. Switch or remove a reservation before confirming End Day. The available cash figure accounts for other commitments.
 
-Open **News** to read The Valoria Herald. Each forecast keeps its source and appears under credible reports or unverified rumours. Verified openings confirm prices only. Select an older day to compare predictions with results. Only the current edition links to trading.
+Open **News** to read The Valoria Herald. Each forecast keeps its source and credibility. Wide screens separate credible reports from unverified rumours. Verified openings confirm prices only. Select an older day to compare predictions with results. Only the current edition links to trading.
 
 In **News → Spy Report**, select a good and expand **Investigate**. Confirming spends £15 immediately. Reports stay private and show actual supply after the close. In **News → Tavern**, choose one of eight stories, pick the good and reserve £15. You can replace or remove it before confirming End Day. Published whispers appear anonymously the next morning.
 
@@ -44,7 +56,7 @@ Keep the same tab and browser. A banner shows when the browser is offline. You c
 
 If **Confirm End Day** loses its reply, wait for the exchange to check the server. A locked day stays locked. If the server still shows an open day, review the draft and confirm again. The game never submits a turn automatically. Chat checks a message’s ID against the room history so it can recognise a successful send even when the reply was lost.
 
-On narrow landscape screens and small tablets, open the conversation with the chat button in the header. The draft stays in the composer when you rotate. Room chat and the market refresh separately. A chat burst triggers a batched message check. Only one market read runs at a time while connected. Changes arriving during that read request one follow-up. Supabase database requests have a 10-second timeout. After a timeout, check the latest state before trying an action again because the server may already have accepted it.
+On phones and small tablets, open the conversation with the chat button in the header. The draft stays in the composer when you rotate. Room chat and the market refresh separately. A chat burst triggers a batched message check. Only one market read runs at a time while connected. Changes arriving during that read request one follow-up. Supabase database requests have a 10-second timeout. After a timeout, check the latest state before trying an action again because the server may already have accepted it.
 
 ## What you can play
 
@@ -150,6 +162,12 @@ The November selections are the visual baseline. Keep the crowned lion, night bl
 - Item 18 C uses an open book for the Merchant Hall of Fame. Check a solo winner from a later lobby seat, joint winners, long names and an abandoned game. Portraits follow lobby order. Settled wealth determines rank. Only the player’s own breakdown and business receipts appear below.
 - Compare the hunt summary with the torchlit chest and parchment results design. Test single, shared and unclaimed prizes. Use server values for every award. The sample amounts printed in concept art are illustrative.
 - Check both title themes, keyboard focus, create and join, return to menu, help and settings. On a saved seat a refresh restores the room directly.
+
+### Phone regression checks
+
+- At 320, 390 and 844 pixels wide, open Trade from the map, read the Herald and pick a good. Check the ticket opens with today's quote. Edit the quantity, rotate the screen and check both fields. Open Orders before saving and return to the unfinished ticket.
+- Save two trades. Change one, remove the other and compare available cash in Inventory. Add a business and a sealed quote. Review the combined reservations, cancel confirmation and reload. Check that all three saved decisions survive. Lock the day, have the other player finish and review the earlier edition. Historical reports must have no trade button.
+- Check that chat drafts survive rotation. Verify the game bar stays clear of alerts and disappears during a timed auction, the hunt and the map. Test the smallest keyboard on a physical phone before release.
 
 ### Map regression checks
 

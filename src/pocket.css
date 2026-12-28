@@ -1,0 +1,131 @@
+/* The dock is portalled out of the market animation. Its space belongs
+   to the game, never to the timed auction, hunt or a modal. */
+.pocket-nav{
+  position:fixed;inset:auto 0 0;z-index:8;display:flex;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background:var(--enamel);border-top:3px double #dea445;box-shadow:0 -3px 10px #10090661
+}
+.pocket-nav button{
+  display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-width:0;min-height:55px;position:relative;border:0;border-right:1px solid #b792554d;
+  background:transparent;color:#fff1cf;font:bold 14px Georgia,serif;padding:4px 1px
+}
+.pocket-nav svg{color:#ffd27c;width:21px;height:21px}
+.pocket-nav button[aria-pressed=true],.pocket-places button[aria-pressed=true]{background:var(--paper-art);color:#4a210b}
+.pocket-nav button[aria-pressed=true] svg{color:#7c3610}
+.pocket-nav button:focus-visible{outline-offset:-4px}
+.pocket-nav .order-key b{
+  position:absolute;left:54%;top:2px;background:#841e19;color:#fff3cb;border:1px solid #efb757;
+  font:700 13px/17px Georgia,serif;min-width:19px;border-radius:50%
+}
+body:has(.pocket-menu[open]){overflow:hidden}
+.pocket-menu{width:min(94%,450px);max-width:none;max-height:88dvh;padding:0;background:var(--paper-art);border:4px double #aa6b22;border-radius:11px;color:#4c230b;overscroll-behavior:contain}
+.pocket-menu::backdrop{background:#030917b8}
+.pocket-menu header{display:flex;align-items:center;justify-content:space-between;padding-left:16px;background:var(--enamel);color:#ffda8f}
+.pocket-menu h2{font:bold 20px Georgia,serif;margin:0}
+.pocket-menu button{background:none;border:0;color:inherit;display:flex;align-items:center;gap:8px;min-height:48px;min-width:44px}
+.pocket-places{display:grid;grid-template-columns:1fr 1fr;padding:8px 12px 14px;gap:0 8px}
+.pocket-places button{border-bottom:1px solid #945a2580;font-weight:bold;text-align:left;font-size:16px}
+.pocket-places svg{width:20px;flex-shrink:0;color:#883215}
+.inside.dialog-chat .room-layout.is-game{padding:5px}
+.inside.dialog-chat .footer{display:none}
+body:has(.pocket-nav) .inside .market-scroll{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+body:has(.pocket-nav) .inside .market-scroll :is(button,input,summary,select){scroll-margin-bottom:70px}
+body:has(.pocket-nav) .inside .room-layout.is-game{grid-template-columns:minmax(0,1fr)}
+@media (orientation:landscape) and (max-height:530px){
+  .pocket-nav{inset:0 0 0 auto;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;border:0;border-left:3px double #dea445;overflow:auto}
+  .pocket-nav button{width:68px;min-height:45px;border:0;border-bottom:1px solid #ae845568}
+  body:has(.pocket-nav) .app-shell.inside{margin-right:calc(71px + env(safe-area-inset-right));padding-right:0}
+  body:has(.pocket-nav) .inside .market-scroll{padding-bottom:10px}
+  body:has(.pocket-nav) .inside .market-scroll :is(button,input,summary,select){scroll-margin-bottom:8px}
+  .inside.dialog-chat .header-center{display:none}
+}
+@media (max-width:360px){
+  .pocket-places button{font-size:14px;padding-inline:2px}
+  .pocket-nav button{font-size:13px}
+}
+.inside .exchange.pocket:not(.trading,.hall,.treasury){padding:9px}
+.inside .exchange.pocket{min-height:0}
+.pocket.trading .exchange-grid{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:0 2.5%}
+.pocket.trading[data-page=prices] .order-ticket,
+.pocket.trading[data-page=prices] .price-notes,
+.pocket.trading:not([data-page=prices]) :is(.price-board,.desk-notices,.receipts,.panel-change>.text-action),
+.pocket.trading[data-page=ticket] .daily-sheet,
+.pocket.trading[data-page=orders] :is(.ticket-editor,.price-notes){display:none}
+.exchange.pocket:is(.trading,.treasury,.hall):before{top:0;height:64cqi}
+.exchange.pocket.trading:before{background-position:top;height:54cqi}
+.pocket.trading .price-board{margin-top:0}
+.pocket.trading .price-board button.quotes{min-height:48px;font-size:17px}
+.pocket .price-board .ware{width:32px}
+.pocket.trading .desk-notices{display:flex;flex-direction:column;gap:10px}
+.pocket.trading .desk-notices>*{flex:none}
+.pocket.trading .desk-notices:empty{display:none}
+.pocket.trading :is(.book-action,.step-field button,.side-picker button,.trade-tools button,.ledger-row button,.first-turn button){min-height:44px}
+.pocket.trading .step-field>div{grid-template-columns:44px 1fr 44px}
+.pocket.trading .step-field label{font-size:15px}
+.pocket.trading .return-prices{display:flex;min-height:44px}
+.pocket.trading .order-ticket{padding:0 13px 12px}
+.pocket.trading .ticket-good .ware{width:54px}
+.pocket.trading:not([data-page=prices]) .order-ticket{margin-top:12px}
+.pocket .daily-sheet #order-list{text-align:center;font:700 22px Georgia,serif;border-bottom:3px double #995822;padding-bottom:10px}
+.pocket .daily-sheet .ledger-row{font-size:16px;gap:5px}
+.pocket .ledger-row>span{flex:1}
+.pocket .daily-sheet .ledger-row button{min-width:44px}
+.pocket .confirm-orders{font-size:16px;line-height:1.35}
+.pocket .confirm-orders [role=alert]{color:#842812;font-weight:bold}
+.pocket .price-notes .sources{grid-template-columns:1fr 1fr}
+.pocket.trading .first-turn{font-size:15px}
+.pocket :is(.press-nav button,.royal-submit,.register select,.quote-options button,.book-action){min-height:44px}
+@container market-desk (min-width:510px){
+  .pocket.trading[data-page=ticket] .exchange-grid,.pocket.trading[data-page=prices] .exchange-grid{
+    display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto;align-items:start
+  }
+  .pocket.trading[data-page=ticket] .order-ticket,.pocket.trading .price-board{grid-area:1/1}
+  .pocket.trading .price-notes,.pocket.trading .desk-notices{grid-area:1/2;margin-top:12px}
+  .pocket.trading .price-board{margin-top:12px}
+  .pocket.trading[data-page=orders] .order-ticket{max-width:580px;width:100%;align-self:center}
+  .exchange.pocket.trading .market-title{min-height:14cqi;display:flex;flex-wrap:nowrap;padding:6px 2%}
+  .exchange.pocket.trading .market-title h1{font-size:22px;padding-inline:9px}
+  .pocket.trading .price-board button.quotes{font-size:16px}
+}
+body:has(.pocket-nav) .guild-alert{bottom:calc(65px + env(safe-area-inset-bottom))}
+@media(orientation:landscape) and (max-height:530px){
+  body:has(.pocket-nav) .guild-alert{bottom:6px;max-width:68vw}
+}
+.inside .pocket.trading .price-board .quotes{grid-template-columns:minmax(0,1fr) 19% 19% 22%;gap:2px;padding-inline:8px}
+.inside .pocket.trading .price-board div.quotes{background:#17223b;color:#ffe4a3;font-size:14px}
+.pocket .resume-edit{border:0;border-block:1px solid #ad7232;color:#792b0c;background:#fff1be;min-height:44px;font-weight:bold;width:100%}
+.pocket .ticket-editor .market-note{font-size:15px}
+@container market-desk (max-width:355px){
+  .inside .pocket.trading .price-board .quotes{font-size:15px;padding-inline:5px}
+  .inside .pocket.trading .price-board div.quotes{font-size:13px}
+  .pocket.trading .price-board .ware{width:25px}
+  .pocket.trading .price-board .delta{font-size:14px}
+}
+.pocket.trading .daily-sheet .text-action,.pocket.trading .daily-sheet .primary-action,.pocket .contracts .register-action button{min-height:44px}
+.pocket .desk-notices .first-turn{color:#35200c}
+.pocket .desk-notices .first-turn button[aria-label]{min-width:44px}
+.pocket .daily-sheet button{overflow-wrap:anywhere}
+.pocket.trading[data-page=orders] .order-ticket{background:var(--paper-art)}
+@media (orientation:landscape) and (max-height:530px){
+  body:has(.pocket-nav) .inside .header .brand-sub{display:none}
+}
+.pocket.trading .confirm-orders{scroll-margin-top:66px}
+.dialog-chat .exchange.pocket.trading:before,.dialog-chat .exchange.pocket.treasury:before{top:0}
+.pocket .order-ticket .step-field>div{grid-template-columns:44px minmax(0,1fr) 44px}
+.inside .pocket .order-ticket .side-picker button{min-height:44px}
+.pocket .order-ticket .step-field input{font-size:16px}
+@media(orientation:landscape) and (max-height:530px){
+  .dialog-chat .exchange.pocket.trading .market-title{display:flex;min-height:58px;padding:4px 2%;gap:4px}
+  .dialog-chat .exchange.pocket.trading .market-title h1{font-size:19px;padding:5px 8px}
+  .dialog-chat .exchange.pocket.trading .market-title .cash,.dialog-chat .sheet-link{font-size:14px;padding:4px 8px;min-height:40px}
+  .dialog-chat .exchange.pocket.trading .market-title .cash strong{font-size:16px}
+  .dialog-chat .exchange.pocket.trading .market-title svg{display:none}
+  .dialog-chat .exchange.pocket.trading .market-title h1:before,.dialog-chat .exchange.pocket.trading .market-title h1:after{display:none}
+  .pocket.trading .confirm-orders{scroll-margin-top:4px}
+  .pocket.trading .ticket-editor .ticket-good{padding-right:118px;min-height:60px}
+  .pocket.trading .ticket-editor .ticket-good .ware{width:39px}
+  .pocket.trading .ticket-editor .ticket-good strong{font-size:18px}
+  .pocket.trading .ticket-editor .ticket-good>div span{font-size:14px}
+  .pocket.trading .ticket-editor .return-prices{position:absolute;top:59px;right:0;font-size:14px;padding:4px 6px;margin:0}
+  .pocket.trading .ticket-editor{position:relative}
+}

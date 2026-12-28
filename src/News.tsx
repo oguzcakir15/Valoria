@@ -2,9 +2,10 @@ import {supplyRun} from './liquidity'
 import {SpyReport,WhisperNetwork,Tips,campaignNote,surveyNote,type Desk} from './Intelligence'
 import {comparison,direction,review} from './marketSignals'
 import {useState} from 'react'
-import {CloudSun, Wheat, Trees, Pickaxe, Scroll, Gem, Flower2} from 'lucide-react'
+import {Wheat, Trees, Pickaxe, Scroll, Gem, Flower2} from 'lucide-react'
 import {SupplyLabel,Change,goods,headline,money,opening,type Report} from './marketInfo'
 import type {Sheet} from './Market'
+import {Ware} from './Catalogue'
 import {dispatches} from './editions'
 
 const symbols=[Wheat,Trees,Pickaxe,Scroll,Flower2,Gem]
@@ -57,16 +58,16 @@ export function MarketSignals({s,good,previous}:{s:Sheet;good:number;previous?:n
   </section>
 }
 
-export function News({s,open,desk,page,show}:{s:Sheet;desk:Desk;page:string;show:(label:string)=>void;open:(good:number)=>void}){
+export function News({s,pocket,open,desk,page,show}:{s:Sheet;pocket:boolean;desk:Desk;page:string;show:(label:string)=>void;open:(good:number)=>void}){
   return <>
     <nav className="press-nav" aria-label="News and intelligence">
       {['Herald','Spy Report','Tavern'].map(label=><button key={label} aria-pressed={page===label} onClick={()=>show(label)}>{label}</button>)}
     </nav>
-    {page==='Herald'?<Herald s={s} open={open}/>:page==='Spy Report'?<SpyReport s={s} desk={desk}/>:<WhisperNetwork s={s} desk={desk}/>}
+    {page==='Herald'?<Herald s={s} pocket={pocket} open={open}/>:page==='Spy Report'?<SpyReport s={s} desk={desk}/>:<WhisperNetwork s={s} desk={desk}/>}
   </>
 }
 
-function Herald({s,open}:{s:Sheet;open:(good:number)=>void}){
+function Herald({s,pocket,open}:{s:Sheet;pocket:boolean;open:(good:number)=>void}){
   const [day,choose]=useState(s.news[0]?.day)
   const issue=s.news.find(n=>n.day===day)
   if(!issue)return <p>{s.phase==='results'?'No editions were recorded for this match.':'The first edition arrives next trading day.'}</p>
@@ -79,11 +80,16 @@ function Herald({s,open}:{s:Sheet;open:(good:number)=>void}){
   const {reports}=issue
   const {credible,rumours}=dispatches(issue)
   const clashes=reports.filter(([a,b])=>direction(a)*direction(b)<0).length
-  // Use the shorter column for the weather and other notices.
+  // The lead uses published information only. A rumour never becomes a fact.
+  const divided=reports.findIndex(([a,b])=>direction(a)*direction(b)<0)
+  const agreement=reports.findIndex(([a,b])=>direction(a)*direction(b)>0)
+  const lead=close&&issue.event?headline(issue):
+    divided>=0?'Merchants divided over '+goods[divided].toLowerCase():
+    agreement>=0?'Two sources predict '+(direction(reports[agreement][0])>0?'a rise':'a fall')+' in '+goods[agreement].toLowerCase():
+    issue.outlook==='poor'?'Growers fear a lean harvest':issue.outlook==='good'?'A promising season for wheat':'Word from the trading floor'
+  // Keep the forecast note in the shorter column.
   const notices=credible.length<=rumours.length?credible:rumours
   const almanac=<div className="almanac">
-    {issue.outlook&&<div className="weather"><CloudSun size={24} aria-hidden/>
-      <span><b>Weather · </b>{forecasts[issue.outlook]}</span></div>}
     <p className="market-note">Forecasts can be wrong. A verified opening quote confirms only the starting price.</p>
   </div>
   function column(title:string,items:typeof credible){
@@ -115,22 +121,61 @@ function Herald({s,open}:{s:Sheet;open:(good:number)=>void}){
     </div>
     <div className="dispatch-line">
       <b>{live?'Morning edition':close?'Market closed':'No settlement'}</b>
-      <span>{clashes===0?'No opposing forecasts':'Sources disagree on '+clashes+(clashes===1?' good':' goods')}</span>
+      {!pocket&&<span>{clashes===0?'No opposing forecasts':'Sources disagree on '+clashes+(clashes===1?' good':' goods')}</span>}
       <select value={day} aria-label="News day" onChange={e=>choose(Number(e.target.value))}>
         {s.news.map(n=><option key={n.day} value={n.day}>Day {n.day}{n.event?' · Event':''}</option>)}
       </select>
     </div>
-    {close&&<p className="bulletin">{headline(issue)||'No surprise event at this close.'}</p>}
-    <div className="news-columns">
+    <header className="lead-story">
+      <h3>{lead}</h3>
+      {issue.outlook&&<p>{forecasts[issue.outlook]}</p>}
+      {close&&!issue.event&&<p>No surprise event at this close.</p>}
+    </header>
+    {!pocket&&<div className="news-columns">
       {column('Credible reports',credible)}
       {column('Unverified rumours',rumours)}
-    </div>
+    </div>}
+    {pocket&&<Tips intel={s.intel} day={day}/>}
     {!live&&<>
       {survey&&<p className="bulletin">Private survey · {surveyNote(survey)}</p>}
       {campaign?.outcome&&<p className="bulletin">Your campaign · {campaignNote(campaign)}</p>}
     </>}
-    <h3 className="trade-heading">Trade notices</h3>
-    <div className="dispatches">{reports.map(([a,b],i)=>{
+    <h3 className="trade-heading">{pocket?'Reports & prices':'Trade notices'}</h3>
+    {pocket&&<div className="herald-list" key={day}>
+      {reports.map(([a,b],i)=>{
+        const name=goods[i],from=start?.[i]??a.quote,to=close?.prices[i]
+        const moves=[direction(a),direction(b)]
+        const d=moves[0]||moves[1]
+        const rated=[a,b].some(r=>r.tier==='credible'&&direction(r)!==0)
+        const label=moves[0]*moves[1]<0?'Sources disagree':!d?'No clear forecast':
+          (rated?'Credible':'Rumour')+(d>0?' · rise':' · fall')
+        return <details key={name}>
+          <summary><Ware id={i+1}/><span><b>{name}</b><small>{label}</small></span>
+            <strong>{to!=null?money(to):from!=null?money(from):'—'}</strong>
+          </summary>
+          <div className="dispatch-sources">
+            {[a,b].map((report,j)=>{
+              const assessment=review(report,from,to)
+              return <div key={j}>
+                <Source report={report} label={j?'Regional supplier':'Merchant press'} previous={previous?.[i]}/>
+                {assessment&&<small>{assessment}</small>}
+              </div>
+            })}
+          </div>
+          <div className="gazette-price">
+            {from!=null&&<span>Open <b>{money(from)}</b></span>}
+            {to!=null&&<><span>Close <b>{money(to)}</b></span>
+              {from!=null&&(to===from?<b>Unchanged</b>:<Change value={to-from}/>)}</>}
+            <SupplyLabel level={close?.supply?.[i]}/>
+            {live&&<button aria-label={'View '+name+' quote'} onClick={()=>open(i+1)}>{s.ready?'View quote':'Trade '+name} →</button>}
+          </div>
+        </details>
+      })}
+      <p className="market-note">{clashes===0?'No opposing forecasts.':'Sources disagree on '+clashes+(clashes===1?' good.':' goods.')}</p>
+      {almanac}
+    </div>}
+
+    {!pocket&&<div className="dispatches">{reports.map(([a,b],i)=>{
       const name=goods[i],Icon=symbols[i]
       const from=start?.[i]??a.quote
       const to=close?.prices[i]
@@ -151,6 +196,6 @@ function Herald({s,open}:{s:Sheet;open:(good:number)=>void}){
           {live&&<button aria-label={'View '+name+' quote'} onClick={()=>open(i+1)}>View quote →</button>}
         </div>
       </article>
-    })}</div>
+    })}</div>}
   </section>
 }

@@ -54,7 +54,7 @@ export default function App(){
   // landscape phone uses the conversation dialog instead of a sidebar.
   const [narrowGame,setNarrowGame]=useState(false);
   useLayoutEffect(()=>{
-    const screen=matchMedia('(max-width: 960px) and (orientation: landscape), (min-width: 761px) and (max-width: 960px)');
+    const screen=matchMedia('(max-width: 960px)');
     const resize=()=>setNarrowGame(screen.matches);
     resize();
     screen.addEventListener('change',resize);
@@ -388,7 +388,7 @@ export default function App(){
             </div>
           </>:
           <Suspense fallback={<p role="status">Opening the exchange…</p>}>
-          <Market seats={members.map(m=>m.nickname)} chat={expandChat} online={online} key={room.id} enter={attachRoom} practice={practice} closeGuide={closeGuide} room={room} userId={userId!} home={()=>{
+          <Market pocket={narrowGame} seats={members.map(m=>m.nickname)} chat={expandChat} online={online} key={room.id} enter={attachRoom} practice={practice} closeGuide={closeGuide} room={room} userId={userId!} home={()=>{
             currentRoomRef.current=null;localStorage.removeItem(storageKey);setRoom(null);
             setMessages([]);setMembers([]);setConnection('Disconnected');setUnread(0)
           }}/>

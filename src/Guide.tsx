@@ -5,6 +5,7 @@ import {fee} from './trading'
 
 const chapters=[
   ['Starting a match','Create a room and share the four digits privately, including any initial zero. Two to four players can play. Wait for everyone before the host starts. The code stops working once play begins. Return in the same browser to resume your guest session. Chat stays with the room.'],
+  ['Playing on a phone','Tap a landmark on the map, or close the map to see the navigation bar. Trade opens the price list. Tap a good for its order ticket. Orders shows your saved decisions and End Day. More opens the ledger, businesses, contracts, auction records and reports. Tap a good in News to compare sources.'],
   ['How to win','Start with £2,000 each. Finish with the highest wealth. Standings estimate wealth during play. At the finish, stock is sold at liquidation prices, businesses count for 85% of their combined cost rounded to £5, and unpaid debts reduce your score. Check Report for your transactions and History for closing prices.'],
   ['Orders and End Day','Select a good, choose Buy or Sell and enter units and a price in £5 steps. A buy sets your maximum, a sale sets your minimum. Add or update the order on your sheet. You can trade up to four different goods each day. Confirm End Day to lock the sheet, even when skipping a day. When everyone locks, each good clears at one price. Orders may fill partly or miss. Each trade costs 0.5% rounded to £5.'],
   ['Reading the market','Select a good to compare today’s two reports. A verified quote only describes the opening price. Check earlier News editions to see how forecasts turned out. A wider limit can help an order fill at a worse price. Check the cash difference before saving. Break-even estimates assume full orders and include fees. Compare your limit with up to five recent closing prices. The bars in History show units traded across the whole market, including background merchants. Even at a price you accept, you share available units with other eligible orders. Report shows whether you missed on price or received fewer units.'],
@@ -47,7 +48,7 @@ export function Guide({initial,close}:{initial:GuideMode;close:()=>void}){
         <button aria-pressed={mode==='rules'} onClick={()=>setMode('rules')}><BookOpen size={17}/>Game rules</button>
       </div>
       <div ref={page} className="book-page">
-        {mode==='rules'?chapters.map(([name,body],i)=><details key={name} open={i===1}>
+        {mode==='rules'?chapters.map(([name,body])=><details key={name} open={name==='How to win'}>
           <summary>{name}</summary><p>{body}</p></details>):
         <>
           <div className="lesson-index">Step {step+1} of 3 <span>Example only · Live timers keep running</span></div>
