@@ -57,8 +57,7 @@ export function MarketSignals({s,good,previous}:{s:Sheet;good:number;previous?:n
   </section>
 }
 
-export function News({s,open,desk}:{s:Sheet;desk:Desk;open:(good:number)=>void}){
-  const [page,show]=useState('Herald')
+export function News({s,open,desk,page,show}:{s:Sheet;desk:Desk;page:string;show:(label:string)=>void;open:(good:number)=>void}){
   return <>
     <nav className="press-nav" aria-label="News and intelligence">
       {['Herald','Spy Report','Tavern'].map(label=><button key={label} aria-pressed={page===label} onClick={()=>show(label)}>{label}</button>)}

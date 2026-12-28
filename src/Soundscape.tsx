@@ -7,6 +7,8 @@ const Signal=createContext<(notice:Notice)=>void>(()=>{})
 const Controls=createContext<{open:()=>void;silent:boolean}>({open:()=>{},silent:false})
 export const useSignal=()=>useContext(Signal)
 
+export function useSoundSettings(){return useContext(Controls).open}
+
 export function SoundButton(){
   const {open,silent}=useContext(Controls)
   const Icon=silent?VolumeX:Volume2

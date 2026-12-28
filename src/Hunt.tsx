@@ -26,6 +26,43 @@ export function HuntResult({t}:{t:Treasure}){
   </section>
 }
 
+export function Discovery({t,proceed}:{t:Treasure;proceed:()=>void}){
+  const title=useRef<HTMLHeadingElement>(null)
+  useEffect(()=>{
+    if(!document.querySelector('dialog[open]'))title.current?.focus({preventScroll:true})
+    title.current?.closest(".discovery")?.scrollIntoView({block:'start'})
+  },[])
+  const count=t.winners.length
+  return <section className="discovery" aria-label="Treasure Hunt Results">
+    <div className="reward-scene">
+      <div className="reward-page">
+        <h1 ref={title} tabIndex={-1}>Treasure Hunt Results</h1>
+        <h2>{count?'The treasure has been found!':'The treasure went unclaimed'}</h2>
+        <div className="prize-columns">
+          <div className="prize-list">
+            <span aria-hidden className="prize-crest"/>
+            <b>{count>1?'Joint winners':count?'Winner':'Hidden at'}</b>
+            {count?t.winners.map((name,i)=><strong key={i}>{name}</strong>):<strong>{sites[t.site-1]}</strong>}
+            {count>0&&<span className="prize-coin">{money(t.prize/count)}{count>1?' each':''}</span>}
+          </div>
+          <div>
+            <h3>Prize distribution</h3>
+            <dl className="lot-terms">
+              <div><dt>Treasure at the {sites[t.site-1]}</dt><dd>{money(t.prize)}</dd></div>
+              <div><dt>Your award</dt><dd>{money(t.award)}</dd></div>
+              <div><dt>Puzzle mistakes</dt><dd>{t.mistakes}</dd></div>
+              <div><dt>Wrong searches</dt><dd>{t.misses}</dd></div>
+            </dl>
+            <b>{verdict(t)}</b>
+            <p>{t.award>0?'Your share has been added to your cash.':count?'Fewest puzzle mistakes wins. Wrong searches break ties.':'No eligible merchant found the treasure.'}</p>
+          </div>
+        </div>
+      </div>
+      <button className="reward-next" onClick={proceed}>Continue</button>
+    </div>
+  </section>
+}
+
 function Terrain(){
   return <svg className="terrain" aria-hidden viewBox="0 0 400 280" preserveAspectRatio="none">
     <defs>

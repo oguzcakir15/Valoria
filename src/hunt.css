@@ -53,3 +53,51 @@
  .hunt-map button span{width:37px;height:37px}
  .hunter{gap:6px}
 }
+
+.discovery{container-type:inline-size;padding:3px;scroll-margin-top:60px}
+.reward-scene{display:grid;justify-items:center;align-content:center;gap:14px;min-height:clamp(440px,58cqw,680px);padding:4% 4% 4% 32%;border:4px double #dda342;position:relative;isolation:isolate;background:radial-gradient(ellipse,#8a4620,#290f04);box-shadow:inset 0 0 26px #230904}
+.reward-scene:before{content:'';z-index:-1;position:absolute;inset:0;background:url('./halls.webp') left bottom/100% 200% no-repeat}
+.reward-page{padding:clamp(14px,2.3cqw,30px);width:100%;text-align:center}
+.reward-page h1{font:700 clamp(23px,3.7cqw,45px) Georgia,serif;color:#431504;outline:none;border-block:3px double #9a4b1c;margin:0;padding:8px 0;background:#ffce70a1}
+.reward-page h2{font:700 clamp(18px,2.5cqw,31px) Georgia,serif;color:#6f1c0c;margin:14px 0}
+.prize-columns{display:grid;grid-template-columns:1fr 1.22fr;align-items:center;gap:15px;overflow-wrap:anywhere}
+.prize-columns h3{margin:0;background:linear-gradient(#ffe6a6,#f2b141);border:3px double #853514;padding:5px;color:#4b1705}
+.prize-columns p{margin:5px 0;font-size:15px}
+.prize-list{display:flex;align-items:center;flex-direction:column;gap:8px;padding:4px 8px;border-right:1px solid #8d551e;min-width:0}
+.prize-list strong{font:700 clamp(20px,3cqw,32px) Georgia,serif;max-width:100%}
+.prize-list b{color:#80220c;font-size:18px}
+.prize-crest{width:clamp(54px,10cqw,128px);aspect-ratio:7/8}
+.prize-coin{display:inline-block;font:bold clamp(19px,3cqw,35px) Georgia,serif;background:linear-gradient(#a32610,#550e05);border:3px double #f2a422;border-radius:22px;color:#ffde83;padding:5px 18px}
+.reward-next{padding:9px 32px;min-width:54%;font-size:23px}
+@container(max-width:700px){
+ .reward-scene{padding:38cqw 3% 4%}
+ .reward-scene:before{height:48cqw;mask-image:linear-gradient(black 75%,transparent)}
+ .reward-page{padding:12px}
+ .prize-columns{gap:8px}
+ .reward-page h2{margin:9px 0}
+}
+@container(max-width:530px){
+ .reward-scene{padding-top:54cqw}
+ .reward-scene:before{height:65cqw;background-size:135% 200%}
+ .prize-columns{grid-template-columns:1fr}
+ .prize-list{border:0;gap:4px}
+ .prize-crest{width:46px}
+ .prize-columns .lot-terms{margin:6px 0}
+ .reward-next{font-size:18px}
+}
+.inside .hunt-title{padding:10px 14px;background:var(--enamel);border:3px double #cf842a;color:#ffde92;text-shadow:0 1px 3px #290c02}
+.inside .hunt-title strong{color:#ffecae}
+.inside .hunt-title .short{background:#8e260a;color:white;padding:5px}
+.inside .hunt-map{background:var(--paper-art);box-shadow:inset 0 0 16px #78300280,0 4px 6px #4422014d}
+.inside .hunt-map button span{background:var(--leaf);border-color:#56280a;color:#411301}
+.inside .hunt-map button[aria-pressed=true] span{background:#7e1d12;color:#ffe4a8}
+.inside .hunt .hunter{border-radius:0 0 12px 12px;background:#60200f}
+.inside .hunt .answers button{border:3px double #995319}
+.inside .hunt .answers button[aria-pressed=true]{background:var(--enamel);border-color:#dba140}
+@container(max-width:360px){
+ .inside .hunt-title{padding:6px;font-size:14px}
+ .inside .hunt-title h1{font-size:17px}
+ .inside .hunt-title strong{font-size:17px}
+}
+@media(max-width:760px) and (orientation:portrait){.hunt{scroll-margin-top:58px}}
+@media(orientation:portrait){body:has(.discovery) .guild-alert{bottom:auto;top:calc(60px + env(safe-area-inset-top))}}

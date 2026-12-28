@@ -2,7 +2,7 @@ import {eventClock,queueReads} from './sync'
 import {Results} from './Results'
 import {FirstTurn} from './Welcome'
 import {breakEvenSale,limitComparison,fee,maxUnits,minimumQuote} from './trading'
-import {Hunt,HuntResult,type Treasure} from './Hunt'
+import {Discovery,Hunt,HuntResult,type Treasure} from './Hunt'
 import {Contracts,ContractNotice,activeContract,type Tender} from './Contracts'
 import {deposit,needs,estimate} from './contractPlan'
 import {Auction,AuctionHall,AuctionResult,type Receipt} from './Auction'
@@ -205,13 +205,23 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
   useEffect(()=>{if(s.ready)setError('')},[s.ready])
   const locked=s.orders.filter(o=>o.filled===null)
   const [panel,setPanel]=useState('Exchange')
+  const [newsPage,setNewsPage]=useState('Herald')
   // A trading day mounts afresh after a close. Never cover another open
   // dialog, a timed event or the final score with the optional map.
+  const rewardKey=storage+':hunt:'+s.treasure?.day
+  const [showReward,setShowReward]=useState(()=>{
+    if(done||s.treasure?.day!==s.day-1||document.querySelector('dialog[open]'))return false
+    try{return sessionStorage.getItem(rewardKey)!=='seen'}catch{return true}
+  })
   const [mapOpen,setMapOpen]=useState(()=>!done&&startsOnMap()&&!document.querySelector('dialog[open]'))
   const mapButton=useRef<HTMLButtonElement>(null)
   function leaveMap(destination?:string){
     setMapOpen(false)
-    if(destination)setPanel(destination)
+    if(destination){
+      const shortcut=destination==='Tavern'||destination==='Spy Report'
+      setNewsPage(shortcut?destination:'Herald')
+      setPanel(shortcut?'News':destination)
+    }
     requestAnimationFrame(()=>{
       mapButton.current?.focus({preventScroll:true})
       mapButton.current?.scrollIntoView({block:'nearest'})
@@ -344,6 +354,10 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
     }catch{setError(uncertain)}
     finally{setConfirm(false);verify();setBusy(false)}
   }
+  if(showReward&&s.treasure&&!done)return <Discovery t={s.treasure} proceed={()=>{
+    try{sessionStorage.setItem(rewardKey,'seen')}catch{/* Still dismiss in this tab. */}
+    setShowReward(false)
+  }}/>
   return <>
     <div className="section-strap"><span>{s.abandoned?'Match abandoned':done?'Final standings':'Day '+s.day+' of '+room.game_days}</span>
       <span className="journey" aria-hidden>{Array.from({length:room.game_days},(_,i)=><i key={i} className={i<s.day?'lit':''}/>)}</span>
@@ -354,7 +368,7 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
       <Connection s={s} room={room.id} refresh={refresh}/>
       <nav aria-label="Market views" className="views">
         {['Exchange','News','Businesses','Contracts','History','Report','Standings'].map(tab=>
-          <button key={tab} aria-pressed={panel===tab} onClick={()=>{setConfirm(false);setPanel(tab)}}>
+          <button key={tab} aria-pressed={panel===tab} onClick={()=>{setConfirm(false);setNewsPage('Herald');setPanel(tab)}}>
             {tab==='Exchange'&&done?'Results':tab}</button>)}
         {!done&&<button className="find-book" onClick={()=>{
           setConfirm(false);setPanel('Exchange');jumpTo('.merchant-book [aria-selected=true]')
@@ -366,7 +380,7 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
         blocked={blocked} visit={leaveMap} close={()=>leaveMap()} chat={chat}/>}
       <div key={panel} className="panel-change">
       <div className="desk-notices">
-      {panel==='Exchange'&&s.day===1&&!done&&!s.ready&&<FirstTurn practice={practice} news={()=>{setConfirm(false);setPanel('News')}}/>}
+      {panel==='Exchange'&&s.day===1&&!done&&!s.ready&&<FirstTurn practice={practice} news={()=>{setConfirm(false);setNewsPage('Herald');setPanel('News')}}/>}
       {panel==='Exchange'&&!done&&s.treasure&&s.treasure.day===s.day-1&&<HuntResult t={s.treasure}/>}
       {panel==='Exchange'&&!done&&<ContractNotice s={s} orders={orders} ledger={ledger} funds={available+commitment} quote={quote} open={()=>{setConfirm(false);setPanel('Contracts')}}/>}
       {panel==='Exchange'&&sale&&!done&&<AuctionResult lot={sale}/>}
@@ -375,7 +389,7 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
       {panel==='Exchange'&&!done&&latest?.event&&<p className="bulletin">{headline(latest)}</p>}
       {panel==='Exchange'&&!done&&campaign?.outcome&&campaign.day===s.day-1&&<p className="bulletin">{campaignNote(campaign)}</p>}
       </div>
-      {panel==='Auction Hall'?<AuctionHall s={s}/>:panel==='News'?<News s={s} open={openQuote} desk={{days:room.game_days,available,target,story,busy:busy||blocked,error,
+      {panel==='Auction Hall'?<AuctionHall s={s}/>:panel==='News'?<News s={s} page={newsPage} show={setNewsPage} open={openQuote} desk={{days:room.game_days,available,target,story,busy:busy||blocked,error,
         investigate,queue:(id,template)=>save(draft,planned,id,quote,template),review:()=>setPanel('Exchange')}}/>:
         panel==='Businesses'?<Businesses book={s.business} day={s.day} days={room.game_days}
         funds={s.cash-total(orders)-rumourFee-commitment} selected={chosen} choose={id=>save(draft,id)}

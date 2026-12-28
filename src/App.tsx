@@ -8,7 +8,8 @@ import type {ChatMessage,ChatView,Member,Room} from './types';
 import {validCode,safeError,validNickname} from './types';
 
 import {recent} from './finish';
-import {Harbour,Invitation} from './Welcome';
+import {Invitation} from './Welcome';
+import {TitleScreen} from './TitleScreen';
 import {Guide,type GuideMode} from './Guide';
 
 // A stale tab can outlive a Pages deployment. Keep chat available if the new
@@ -45,6 +46,8 @@ export default function App(){
   const [roomCode,setRoomCode]=useState('');
   const [nickname,setNickname]=useState(()=>localStorage.getItem('valoria:nickname')??'');
   const [days,setDays]=useState<10|15|30>(10);
+  const [entering,setEntering]=useState(false);
+  useEffect(()=>{if(room)setEntering(false)},[room]);
   const [createMode,setCreateMode]=useState(true);
   const [chatView,setChatView]=useState<ChatView>('compact');
   const chatOpener=useRef<HTMLButtonElement|null>(null);
@@ -299,7 +302,8 @@ export default function App(){
   const lastFinish=!room&&userId?recent(userId)[0]:null;
   const visibleNames=useMemo(()=>new Map(members.map(m=>[m.user_id,m.nickname])),[members]);
 
-  return <div className={'app-shell '+(room?'inside':'arrival')}>
+  const title=!room&&!entering&&!booting;
+  return <div className={'app-shell '+(room?'inside'+(room.phase==='lobby'?' at-inn':''):title?'arrival at-title':'arrival at-inn')}>
     <div className="stars" aria-hidden="true"/>
     <header className="header">
       <div className="brand" role="banner"><span className="brand-mark"><Ship aria-hidden/></span><span className="brand-word">VALORIA</span><span className="brand-sub">MERCHANTS OF THE KINGDOM</span></div>
@@ -314,14 +318,19 @@ export default function App(){
     {guide&&<Guide initial={guide} close={closeGuide}/>}
     {!isConfigured&&<div className="setup-banner" role="status"><Shield size={18}/> Supabase is not configured. Add the public URL and publishable key to <code>.env</code> to activate rooms and chat. No live multiplayer connection is available in this preview.</div>}
     {booting?<main className="center-stage"><div className="crest-large">✦</div><h1>Opening the kingdom gates…</h1><p>Preparing your guest identity.</p></main>:
-      !room?<main className="entry-layout">
-        <Harbour practice={practice}/>
+      title?<TitleScreen dark={dark} toggle={()=>setDark(!dark)} guide={()=>setGuide('rules')}
+        enter={mode=>{setCreateMode(mode);setEntering(true);setError('')}}
+        resume={lastFinish&&!busy&&!restoreFailed&&online?()=>void act(()=>attachRoom(lastFinish.id)):undefined}/>:
+      !room?<main className="entry-layout" onKeyDown={event=>{
+        if(event.key==='Escape'&&!busy){setEntering(false);setError('')}
+      }}>
         <form className="parchment entry-panel" onSubmit={event=>{
           event.preventDefault()
           if(!online||restoreFailed||busy||!userId||!isConfigured)return
           if(createMode)create()
           else if(validCode(roomCode,legacy))join()
         }}>
+          <button type="button" className="inn-back" disabled={busy} onClick={()=>{setEntering(false);setError('')}}>‹ Main menu</button>
           <div className="inn-mark" aria-hidden><span/><Crown size={24}/><span/></div>
           <h2>The Merchant’s Inn</h2>
           <div className="tab-line">{[true,false].map(mode=>
@@ -329,7 +338,7 @@ export default function App(){
               className={createMode===mode?'selected':''} disabled={busy}
               onClick={()=>{setCreateMode(mode);setError('')}}>{mode?'Create room':'Join room'}</button>)}</div>
           <label className="field-label" htmlFor="nickname">Your merchant name</label>
-          <input id="nickname" maxLength={24} autoComplete="nickname" placeholder="e.g. The Golden Fox" value={nickname} onChange={e=>setNickname(e.target.value)}/>
+          <input autoFocus id="nickname" maxLength={24} autoComplete="nickname" placeholder="e.g. The Golden Fox" value={nickname} onChange={e=>setNickname(e.target.value)}/>
           {createMode?<fieldset className="campaigns">
             <legend className="field-label">Campaign length</legend>
             <div>{([10,15,30] as const).map((length,i)=>
@@ -361,7 +370,7 @@ export default function App(){
             <div className="room-heading"><div><span className="kicker">WELCOME, {myName.toUpperCase()}</span><h1>The Merchant’s Inn</h1><p>{playerCount<2?'Invite at least one more merchant to begin.':isHost?'Start once everyone has joined.':'The host will start the game.'}</p></div><button className="tutorial-link" onClick={practice}><BookOpen size={17}/> Learn to play</button></div>
             <div className="lobby-columns">
               <section className="parchment room-card"><div className="card-title"><Users size={19}/> <h2>The Merchant Council</h2><span className="pill">{playerCount} / 4</span></div>
-                <div className="player-list">{members.map((m,i)=><div className="player-entry" key={m.user_id}><span className={`avatar avatar-${i}`} aria-hidden="true">{['♜','♞','♟','♛'][i]}</span><div className="player-descriptor"><strong>{m.nickname}</strong><small>{m.user_id===room.host_id?'Guild master':m.user_id===userId?'You · Merchant':'Fellow merchant'}</small></div>{m.user_id===room.host_id?<Crown size={17} className="gold"/>:<Check size={16}/>}</div>)}{Array.from({length:Math.max(0,4-playerCount)}).map((_,i)=><div className="waiting-player" key={i}><span className="waiting-avatar">+</span><span>Awaiting a merchant…</span></div>)}</div>
+                <div className="player-list">{members.map((m,i)=><div className="player-entry" key={m.user_id}><span className={`avatar avatar-${i}`} aria-hidden="true">{['I','II','III','IV'][i]}</span><div className="player-descriptor"><strong>{m.nickname}</strong><small>{m.user_id===room.host_id?'Guild master':m.user_id===userId?'You · Merchant':'Fellow merchant'}</small></div>{m.user_id===room.host_id?<Crown size={17} className="gold"/>:<Check size={16}/>}</div>)}{Array.from({length:Math.max(0,4-playerCount)}).map((_,i)=><div className="waiting-player" key={i}><span className="waiting-avatar">+</span><span>Awaiting a merchant…</span></div>)}</div>
               </section>
               <section className="parchment invite-card"><div className="card-title"><Shield size={19}/><h2>Room Charter</h2></div><span className="field-label">INVITATION CODE</span><Invitation key={room.code} code={room.code}/><div className="charter-line"><span>Campaign</span><strong>{room.game_days} days</strong></div><div className="charter-line"><span>Participation</span><strong>{playerCount} of 4 merchants</strong></div><div className="charter-line"><span>Room privacy</span><strong>Invitation only</strong></div><div className="charter-actions">{isHost?<button disabled={!online||busy||!canStart} className="primary-action" onClick={start}>{busy?'Opening…':'Begin the Journey'}<ArrowRight size={16} aria-hidden/></button>:<div className="muted waiting-text">Waiting for the guild master to begin…</div>}<button disabled={!online||busy} className="text-action" onClick={leave}><LogOut size={15}/> Leave the Inn</button></div></section>
             </div>

@@ -136,3 +136,32 @@ dialog.kingdom{
   .map-ready{font-size:13px}
   .kingdom header{gap:10px}
 }
+
+/* Manuscript map, gilt borders and the compact merchant ledger. */
+.kingdom .royal-name svg{display:none}
+.kingdom .royal-name:before{content:'';width:30px;height:35px}
+.kingdom header,.kingdom nav{background:var(--enamel);border-color:#d89c35}
+.kingdom header{color:#ffdfa0}
+.kingdom nav button{color:#ffe5a2;text-shadow:0 1px #371402;font-weight:bold}
+.kingdom nav button svg{color:#ffc85d}
+.map-site span,.kingdom .map-ledger button{border:3px double #ffbd43;color:#ffe5a1;background:var(--enamel);border-radius:16px 4px;box-shadow:0 2px 0 #452209,0 5px 9px #230e039c}
+.map-settings,.kingdom .map-ledger{background:var(--paper-art)}
+.map-region{outline:4px double #aa6919;outline-offset:-4px}
+.map-land{background:radial-gradient(ellipse,#133752 0%,#040f25 95%)}
+.map-region:after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 19px 2px #4217047d}
+.map-site{z-index:1}
+.kingdom .map-ledger{border-radius:6px;box-shadow:inset 0 0 17px #ab632866,0 3px 14px #040915b3}
+.kingdom .map-ledger h2{font-family:Georgia,serif;color:#53240b}
+.kingdom .map-ledger button{font-weight:bold}
+@media(max-width:520px){
+ .kingdom .map-site span{border-width:2px;border-style:solid;padding:3px 5px;border-radius:6px}
+}
+@media(orientation:portrait){
+ .map-land{justify-content:flex-start;gap:1dvh;padding-block:6px}
+ .map-region{height:min(74cqw,45cqh);max-height:none}
+ .kingdom .map-ledger{max-height:none}
+}
+.ledger-visits{display:flex;gap:8px;margin-top:7px}
+.kingdom .ledger-visits button{background:#ffefc588;color:#42260e;border-color:#975726;font-size:15px;box-shadow:none}
+.kingdom .ledger-visits button:hover{background:#fff5dc}
+@media(orientation:portrait){.map-land{justify-content:safe center}}

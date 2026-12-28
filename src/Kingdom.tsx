@@ -8,7 +8,7 @@ import './kingdom.css'
 
 const preference='valoria:start-on-map'
 export function startsOnMap(){
-  try{return localStorage.getItem(preference)==='yes'}catch{return false}
+  try{return localStorage.getItem(preference)!=='no'}catch{return true}
 }
 
 const locations=[
@@ -71,6 +71,10 @@ export function Kingdom({s,days,available,actions,blocked,visit,close,chat}:Prop
         <p>{s.ready?'Locked':'Planned'} · {actions||'No orders or commitments'}</p>
         <dl>{goods.map((name,i)=><div key={name}><dt>{name}</dt><dd>{s.stock[i]}</dd></div>)}</dl>
         <button onClick={()=>visit('Exchange')}>Review orders</button>
+        <div className="ledger-visits">
+          <button onClick={()=>visit('Spy Report')}>Spy Report</button>
+          <button onClick={()=>visit('Tavern')}>Tavern</button>
+        </div>
       </div>
     </div>
     <div className="map-settings">

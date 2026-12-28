@@ -6,7 +6,7 @@ Two to four merchants trade for 10, 15 or 30 days. Create a lobby, share its fou
 
 ## Your first turn
 
-Use **Learn to play** at the inn or **Practice a trade** on Day 1. Try a £20 buy limit and then £25 for two units of wheat. The practice market closes at £25. This lesson runs locally and leaves the saved order sheet and cash untouched. Live timers continue while help is open.
+Use **How to Play → Practice trade** on the title screen, **Learn to play** at the inn or **Practice a trade** on Day 1. Try a £20 buy limit and then £25 for two units of wheat. The practice market closes at £25. This lesson runs locally and leaves the saved order sheet and cash untouched. Live timers continue while help is open.
 
 The book in the header opens the rules throughout a match. Dismiss the Day 1 tips with the cross to hide them on this browser.
 
@@ -18,9 +18,9 @@ Select any of the six goods to open its ticket. Use the plus and minus controls 
 
 ## Kingdom map
 
-Select **Map** during trading. Tap a building to open its screen. The marketplace opens trading, the windmill opens businesses, the castle opens royal contracts and the herald’s tower opens the news. The auction hall shows previous lots and winning bids. Timed bidding and hunts still open automatically.
+The kingdom opens by default. Select **Map** during trading to return to it. Tap a building to open its screen. The marketplace opens trading, the windmill opens businesses, the castle opens royal contracts and the herald’s tower opens the news. The auction hall shows previous lots and winning bids. Timed bidding and hunts still open automatically.
 
-Tap the cash amount for the ledger. It shows stock, available funds and planned or locked actions. Use the navy bar for History, Report, Standings or Chat. Select **Start on map** to open the kingdom at the start of each trading day on this browser. Leave it unchecked to keep opening the exchange. The artwork downloads when the map first opens.
+Tap the cash amount for the ledger. It shows stock, available funds and planned or locked actions. You can open the **Spy Report** and **Tavern** directly from the ledger. Use the navy bar for History, Report, Standings or Chat. Uncheck **Start on map** to open the exchange each morning instead. The browser remembers your choice. The artwork downloads when the map first opens.
 
 ## Business District and Herald
 
@@ -30,9 +30,13 @@ Open **News** to read The Valoria Herald. Each forecast keeps its source and app
 
 In **News → Spy Report**, select a good and expand **Investigate**. Confirming spends £15 immediately. Reports stay private and show actual supply after the close. In **News → Tavern**, choose one of eight stories, pick the good and reserve £15. You can replace or remove it before confirming End Day. Published whispers appear anonymously the next morning.
 
+## Treasure Hunt
+
+On night 5, 8 or 15 (for 10, 15 or 30 days), use three clues to find one of eight sites. The results screen shows the actual prize, the winners and your share. Awards are credited automatically. **Continue** returns to the next day. Revisit the hunt in **Report** for that night.
+
 ## Sound and alerts
 
-Tap the speaker in the header. The original **Moonlit Harbour** instrumental loop starts off. Effects and brief in-game alerts start on. Each can be switched independently, and this browser remembers your choices. Sound starts after interaction and pauses when the tab is hidden. Live timers keep running. Muting chat also silences its alerts.
+Choose **Settings** on the title screen or tap the speaker in the header. The original **Moonlit Harbour** instrumental loop starts off. Effects and brief in-game alerts start on. Each can be switched independently, and this browser remembers your choices. Sound starts after interaction and pauses when the tab is hidden. Live timers keep running. Muting chat also silences its alerts.
 
 ## If the connection drops
 
@@ -134,6 +138,15 @@ The migration adds the 3 Valoria tables to `supabase_realtime`, with RLS per-mem
 9. Host leaves lobby with 2+ players; next member becomes host; the last player leaving deletes the empty room.
 10. Compare yesterday’s supply labels across players and check that today’s labels appear only after settlement.
 11. Add an order, reload to check the draft, then confirm the day on both devices. Compare prices and private fills and verify both reach the same final rankings.
+
+### Visual references and checks
+
+The November selections are the visual baseline. Keep the crowned lion, night blue and gilt trim, manuscript illustrations and parchment surfaces. The title uses the original Item 25 moonlit castle with the menu at right, and its daylight counterpart. Each illustrated control is a native button with text fallback. Keep the main scene readable when stacking controls on phones.
+
+- Compare the Merchant’s Inn with the fireplace lobby and portrait council designs. Verify the actual seat count, four-digit code and chat at narrow widths.
+- Check the country map with its compact ledger, the illustrated marketplace with its order ticket, and the Herald, contract and auction panels against their individual references. Maintain the Spy Report’s collapsible commission and the Tavern’s categorised choices.
+- Compare the hunt summary with the torchlit chest and parchment results design. Test single, shared and unclaimed prizes. Use server values for every award. The sample amounts printed in concept art are illustrative.
+- Check both title themes, keyboard focus, create and join, return to menu, help and settings. On a saved seat a refresh restores the room directly.
 
 ### Map regression checks
 

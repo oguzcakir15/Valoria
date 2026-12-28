@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {BookOpen,Check,Copy,Users,Coins,ArrowRight,X} from 'lucide-react'
+import {Check,Copy,X} from 'lucide-react'
 
 export function Invitation({code}:{code:string}){
   const [reply,setReply]=useState('')
@@ -16,16 +16,6 @@ export function Invitation({code}:{code:string}){
     </div>
     <div className="copy-status" role="status">{reply||'Share privately before the host starts.'}</div>
   </>
-}
-
-export function Harbour({practice}:{practice:()=>void}){
-  return <section className="entry-art">
-    <div className="guild-label"><span/>The merchant guild<span/></div>
-    <h1>Valoria</h1>
-    <p>Trade goods, win royal contracts and build the greatest fortune in the kingdom.</p>
-    <div className="game-facts"><span><Users size={17}/>2–4 players</span><span><Coins size={17}/>£2,000 each</span></div>
-    <button className="tutorial-link" onClick={practice}><BookOpen size={18}/> Learn to play <ArrowRight size={16}/></button>
-  </section>
 }
 
 export function FirstTurn({practice,news}:{practice:()=>void;news:()=>void}){

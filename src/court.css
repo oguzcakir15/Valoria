@@ -1,0 +1,102 @@
+/* Title art is loaded once per selected theme. Native controls remain usable
+   with failed downloads, forced colours and keyboard navigation. */
+.at-title :is(.header,.footer,.stars){display:none}
+.title-stage{flex:1;display:grid;place-items:center;min-height:0;position:relative;background:#061320;isolation:isolate}
+.title-stage.illustrated:before{content:'';position:absolute;inset:0;z-index:-1;background:var(--painting) center/cover;filter:blur(24px) brightness(.36)}
+.title-board{position:relative;width:min(100%,196dvh);height:min(100dvh,66vw);isolation:isolate;box-shadow:0 8px 42px #030914}
+.title-board img{position:absolute;width:100%;height:100%;inset:0;pointer-events:none;visibility:hidden}
+.title-board :where(h1,button:not(.last-finish)){position:absolute;margin:0;left:var(--x);top:var(--y);width:var(--w);height:var(--h);display:grid;place-items:center;font:600 clamp(16px,2.5vw,37px) Georgia,serif;color:#ffe8aa;padding:0;border:0;background:#132842}
+.title-board h1{font-size:clamp(32px,6vw,106px);background:none}
+.title-board button.sky-switch{font-size:16px}
+.illustrated .title-board img{visibility:visible}
+.illustrated .title-board :where(h1,button:not(.last-finish)){background:var(--painting) var(--position)/var(--size) no-repeat;font-size:0;color:transparent}
+.title-board button:not(.last-finish):is(:hover,:focus-visible){filter:brightness(1.38) saturate(1.25);outline:2px solid #ffe48b;outline-offset:-3px;border-radius:30px}
+.title-board button:active{filter:brightness(.78)}
+.title-board .last-finish{position:absolute;left:50%;bottom:1.5%;transform:translateX(-50%);background:#101e35;color:#ffe19a;border:3px double #ecb349;min-height:40px;width:max-content;max-width:92%;padding:6px 16px;font-size:16px;border-radius:20px}
+@media(max-aspect-ratio:6/5),(max-width:535px){
+ .title-stage{overflow:hidden}
+ .title-board{display:flex;flex-direction:column;align-items:center;justify-content:space-between;width:100%;min-height:max(100dvh,490px);height:auto;box-shadow:inset 0 0 0 3px #bd812b,inset 0 0 0 6px #39200a;padding:clamp(48px,7dvh,90px) 0 max(6dvh,env(safe-area-inset-bottom))}
+ .title-board img{display:none}
+ .illustrated .title-board:before{content:'';position:absolute;inset:clamp(48px,7dvh,90px) 5px 5px;z-index:-1;background:var(--painting) left top / 207% auto no-repeat;mask-image:linear-gradient(transparent 30vw,#000 40vw,#000 81vw,transparent 110vw)}
+ .illustrated.sunlit .title-board:before{background-size:224% auto;mask-image:linear-gradient(transparent 35vw,#000 45vw,#000 88vw,transparent 120vw)}
+ .sunlit .title-board{background:linear-gradient(#d59743,#f8ce84,#88491a)}
+ .moonlit .title-board{background:linear-gradient(#04162a,#081a28,#05101e)}
+ .title-board h1,.title-board nav button,.title-board .last-finish{position:relative;inset:auto;transform:none;width:min(96vw,620px);height:auto;aspect-ratio:var(--ratio)}
+ .illustrated .title-board h1{mask-image:linear-gradient(transparent,#000 6%,#000 86%,transparent),linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-composite:intersect}
+ .title-board button.sky-switch{left:auto;top:max(8px,env(safe-area-inset-top));right:12px;width:88px;height:44px;border-radius:24px}
+ .title-board nav{width:min(82vw,410px,45dvh);display:grid;gap:clamp(4px,1dvh,14px);margin-top:auto}
+ .title-board nav button{width:100%;min-height:44px;font-size:21px}
+ .illustrated .title-board nav button{clip-path:polygon(0 50%,7% 27%,10% 6%,90% 6%,94% 30%,100% 50%,94% 68%,90% 94%,10% 94%,6% 68%)}
+ .title-board .last-finish{margin-top:15px;width:auto}
+}
+@media(forced-colors:active){
+ .title-board img{display:none}
+ .illustrated .title-board :where(h1,button:not(.last-finish)){background:Canvas;color:CanvasText;font-size:1.1rem;border:1px solid;clip-path:none;mask:none}
+}
+
+/* The two paintings in halls.webp share one download. */
+:root{
+ --paper-art:url('./vellum.svg'),radial-gradient(ellipse at 45% 37%,#fff0c7,#f6d397 78%,#c38646);
+ --enamel:linear-gradient(170deg,#203e65,#081633 55%,#0c2340);
+ --leaf:linear-gradient(115deg,#7d4512,#ffc252 18%,#ffde8c 26%,#9f5e13 55%,#f7bd4d 82%,#78440a)
+}
+:root[data-theme=light]{--paper-art:url('./vellum.svg'),radial-gradient(ellipse,#fff6dd,#ffe4ae 80%,#cf9d5c);--enamel:linear-gradient(160deg,#355881,#183455 58%,#224264)}
+.at-inn .stars{position:fixed;inset:0;height:100dvh;background:linear-gradient(#190d0630,transparent 55%,#190d061a),url('./halls.webp') center top/max(100%,201dvh) auto no-repeat}
+.app-shell .header,.app-shell .footer{background:var(--enamel);border-color:#ce9445;border-style:double;border-width:0 0 3px}
+.app-shell .footer{border-width:3px 0 0}
+.app-shell .brand-mark,.royal-name:before,.prize-crest{background:url('./court-night.webp') 33% 5%/1143% 562.5% no-repeat;clip-path:polygon(50% 0,96% 12%,92% 65%,75% 86%,50% 100%,25% 86%,7% 65%,4% 12%)}
+.brand-mark svg{display:none}
+.app-shell .brand-word{font-family:Georgia,serif;font-weight:700;color:#ffcd65;text-shadow:0 2px 1px #370902}
+.at-inn .entry-layout{display:grid;width:min(100%,540px);grid-template-columns:100%;gap:0;align-content:center;margin:auto;padding:20px}
+.at-inn .entry-panel{padding:26px 32px}
+.at-inn .entry-panel h2{font:700 clamp(23px,3vw,32px) Georgia,serif;color:#48210e;margin:6px 0 16px}
+.at-inn .inn-mark{margin:0}
+.inn-back{background:none;border:0;color:#48210e;min-height:38px;font-weight:600;padding:3px 5px;position:absolute;left:14px;top:12px}
+.inn-back:hover{text-decoration:underline}
+.at-inn .entry-panel,.at-inn .lobby-columns,.reward-page,.inside .parchment:not(.trading),.app-shell .chat-panel:not(.expanded){
+ background:var(--paper-art);border:4px double #754011;box-shadow:0 0 0 1px #e7b061,0 5px 16px #13070194,inset 0 0 0 3px #ffdfa5,inset 0 0 0 4px #ac6f2d,inset 0 0 30px #8645116b;border-radius:10px;color:#342010
+}
+.at-inn .room-heading{background:linear-gradient(90deg,transparent,#130904cf 9%,#180e0bbb 75%,transparent);padding-inline:18px}
+.at-inn .lobby-columns{gap:0;padding:12px;align-items:stretch}
+.at-inn .lobby-columns .parchment{border:0;box-shadow:none;border-radius:0;background:none;padding:14px}
+.at-inn .lobby-columns .room-card{border-right:1px solid #986030;align-self:stretch}
+.at-inn .card-title h2,.at-inn .card-title{color:#532b12}
+.at-inn .avatar{width:clamp(43px,5vw,68px);height:auto;aspect-ratio:1;background-image:url('./council.webp');background-position:var(--seat,10%) 33.4%;background-size:690% auto;font-size:0;border:2px solid #b77b23;box-shadow:0 0 0 1px #542e11}
+.at-inn .avatar-1{--seat:29.3%}
+.at-inn .avatar-2{--seat:48.6%}
+.at-inn .avatar-3{--seat:68%}
+.at-inn .player-descriptor{min-width:0;overflow-wrap:anywhere}
+.at-inn .player-descriptor small,.at-inn .waiting-player{color:#633e1d}
+.at-inn .code-row{border:3px double #f8b544;background:var(--enamel);color:#ffdc82;border-radius:9px;box-shadow:0 2px 3px #35140388}
+.at-inn .code-row button{color:#ffd077}
+.at-inn .section-strap{color:#ffe4a1;background:#140b079e;text-shadow:0 2px 2px #190500}
+.at-inn .entry-panel .selected,.campaigns input:checked+span,.inside .chat-header,.inside .guild-ribbon,.inside .desk-heading,.inside .intel-grid h3:not(.dispatch-paper h3),.inside .register h3,.inside .register-action>h3,.inside .hunter{background:var(--enamel);color:#ffdd93}
+.at-inn .primary-action,.app-shell .hunt-submit,.reward-next,.inside .primary-action,.inside .royal-submit,.inside .chat-header,.inside .tutorial-link{
+ background:var(--enamel);color:#ffdd8e;border:3px double #dc9b32;border-radius:8px;box-shadow:0 2px 1px #502709,0 4px 7px #4226074a,inset 0 0 6px #040916;text-shadow:0 1px #361601
+}
+.at-inn .primary-action,.reward-next{font:700 18px Georgia,serif;letter-spacing:0}
+.at-inn .primary-action:enabled:hover,.app-shell .hunt-submit:enabled:hover,.reward-next:hover{filter:brightness(1.25)}
+.at-inn .invite-card .small-icon{background:none}
+.inside .chat-panel:not(.expanded){overflow:hidden}
+.inside .chat-compose,.inside .messages,.inside .chat-rule{background:#fff6df54}
+.inside .desk-paper,.inside .price-notes,.inside .dispatch-paper,.inside .decree,.inside .lot-card{background:var(--paper-art);border-color:#874b16}
+@media(max-width:760px) and (orientation:portrait){
+ .at-inn .entry-layout{padding:14px}
+ .at-inn .entry-panel{padding:46px 18px 18px}
+ .at-inn .lobby-columns{padding:6px}
+ .at-inn .lobby-columns .room-card{border-right:none}
+ .at-inn .room-heading{padding:12px}
+}
+@media(max-width:750px) and (orientation:landscape){
+ .at-inn .lobby-columns .room-card{border-right:none}
+}
+@media(max-height:570px) and (orientation:landscape){
+ .at-inn .entry-layout{padding:8px}
+ .at-inn .entry-panel{padding:12px 18px}
+ .at-inn .entry-panel h2{font-size:18px;margin:5px 0 10px}
+ .at-inn .inn-back{top:6px;font-size:14px}
+ .at-inn .lobby-columns{padding:5px}
+ .at-inn .lobby-columns .parchment{padding:8px}
+ .at-inn .room-heading{padding:5px}
+ .at-inn .primary-action{font-size:15px}
+}
