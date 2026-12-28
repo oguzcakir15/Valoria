@@ -17,7 +17,7 @@ create function realtime.topic() returns text language sql as $$ select 'test' $
 create publication supabase_realtime;`)
 for(let u of users) await q('insert into auth.users values ($1)',[u])
 const dir=new URL('../../supabase/migrations/',import.meta.url)
-const [a,b,c,businesses,news,gazette,intel,auctions,contracts,hunt,review,replay,liquidity,supply,guild,commissions]=fs.readdirSync(dir).filter(n=>n.endsWith('.sql')).sort().map(n=>fs.readFileSync(new URL(n,dir),'utf8'))
+const [a,b,c,businesses,news,gazette,intel,auctions,contracts,hunt,review,replay,liquidity,supply,guild,commissions,whispers]=fs.readdirSync(dir).filter(n=>n.endsWith('.sql')).sort().map(n=>fs.readFileSync(new URL(n,dir),'utf8'))
 await db.exec(a)
 await as(0)
 const create=()=>q("select public.valoria_create_room('Aaa',10) v")
@@ -785,5 +785,51 @@ assert.ok(trial.trimEnd().endsWith('commit;'))
 await checkPremium(db,trial.slice(0,trial.lastIndexOf('commit;')),true)
 await db.exec('rollback')
 await checkPremium(db,commissions)
+await db.exec('reset role')
+await db.exec(whispers)
+await db.exec(whispers)
+assert.equal(await q("select has_function_privilege('anon','public.valoria_lock_day(uuid,int,jsonb,int,int,int,int)','execute') v"),false)
+await db.exec('set role authenticated')
+await as(0)
+const inn=await create(),invite=await code(inn)
+await as(3);await join(invite,'Guest')
+await as(0);await q('select valoria_start_room($1)',[inn])
+const gossip=(good,story)=>q("select valoria_lock_day($1,1,'[]',null,$2,null,$3)",[inn,good,story])
+const peek=()=>q('select valoria_market($1) v',[inn])
+await as(1);await assert.rejects(gossip(2,4),/member/)
+await as(0)
+for(const [good,story] of [[null,1],[1,0],[1,9]])await assert.rejects(gossip(good,story),/Invalid rumour/)
+await db.exec('begin')
+for(let story=1;story<=8;story++){
+  let seen=false
+  for(let i=0;i<40&&!seen;i++){
+    await db.exec('savepoint edition')
+    await q('select setseed($1)',[i/40])
+    await as(0);await gossip(2,story)
+    assert.equal((await peek()).intel.campaigns[0].story,story)
+    await as(3);assert.deepEqual((await peek()).intel.campaigns,[])
+    // An older client still submits the six original parameters.
+    await q("select valoria_lock_day($1,1,'[]',null,null,null)",[inn])
+    const rival=await peek()
+    if(!rival.auction){
+      await as(0)
+      const mine=await peek()
+      assert.equal(mine.cash,1985-mine.intel.campaigns[0].fine)
+      assert.deepEqual(rival.intel.campaigns,[])
+      assert.deepEqual(mine.intel.tips,rival.intel.tips)
+      if(mine.intel.campaigns[0].outcome==='published'){
+        const tips=rival.intel.tips[0].stories.filter(t=>t.good===2)
+        assert.equal(tips.length,1)
+        assert.equal(tips[0].story,story)
+        assert.deepEqual(Object.keys(tips[0]).sort(),['good','story','wide'])
+        seen=true
+      }
+    }
+    await db.exec('rollback to edition;release edition')
+  }
+  assert.ok(seen)
+}
+await db.exec('rollback')
+console.log('Eight anonymous stories, private drafts, fees, old clients and rejection of invalid templates OK')
 }catch(e){console.error(e.stack,e.where,e.hint,e.position);process.exitCode=1}
 await db.close()

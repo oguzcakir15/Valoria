@@ -26,7 +26,9 @@ Tap the cash amount for the ledger. It shows stock, available funds and planned 
 
 Open **Businesses** to compare all four charters. Estimated gain includes the remaining mornings at base income, the change in closing value, the price and any extra maintenance. Switch or remove a reservation before confirming End Day. The available cash figure accounts for other commitments.
 
-Open **News** to read The Valoria Herald. Each forecast keeps its source and appears under credible reports or unverified rumours. Verified openings confirm prices only. Select an older day to compare predictions with results. Only the current edition links to trading and private intelligence.
+Open **News** to read The Valoria Herald. Each forecast keeps its source and appears under credible reports or unverified rumours. Verified openings confirm prices only. Select an older day to compare predictions with results. Only the current edition links to trading.
+
+In **News → Spy Report**, select a good and expand **Investigate**. Confirming spends £15 immediately. Reports stay private and show actual supply after the close. In **News → Tavern**, choose one of eight stories, pick the good and reserve £15. You can replace or remove it before confirming End Day. Published whispers appear anonymously the next morning.
 
 ## Sound and alerts
 

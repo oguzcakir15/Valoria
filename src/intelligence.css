@@ -1,0 +1,74 @@
+.press-nav{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:4px;max-width:560px;margin:0 auto 12px}
+.press-nav button,.intel button,.intel select{min-height:42px;background:#fff3d680;border:1px solid #a58249;color:#3f2a12;font:600 16px Georgia,serif;padding:7px;cursor:pointer}
+.intel{container-type:inline-size;line-height:1.32;overflow-wrap:anywhere}
+.intel .guild-ribbon{flex-wrap:wrap}
+.intel-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.68fr) minmax(0,1.08fr);gap:10px;align-items:start;margin-top:12px}
+.intel-grid>*{min-width:0;border:1px solid #a68048;background:#fffae56b}
+.intel-menu h3,.intel-side h3{font:600 17px var(--face);text-align:center;margin:0;padding:8px 3px;color:#ffe9b6;background:linear-gradient(#214960,#102b3f);border-bottom:2px solid #ba9558}
+.intel-side h3:not(:first-child){margin-top:12px}
+.intel-side p,.intel-side details,.tip-record{margin:10px;font-size:15px}
+.intel-side summary{cursor:pointer;min-height:42px;color:#16394a;font-weight:bold;padding:8px 0}
+.intel-side summary:hover{text-decoration:underline}
+.intel-side details p,.tip-record p{margin:6px 0}
+.tip-record{padding-bottom:6px;border-bottom:1px solid #ab813e80}
+.tip-record small{display:block;font-size:14px;color:#77421c}
+.intel button,.intel select{display:block;width:100%;min-width:0}
+.intel button:hover:not(:disabled,[aria-pressed=true]),.press-nav button:hover:not([aria-pressed=true]){background:#ffe7ac}
+.intel button[aria-pressed=true]{box-shadow:inset 4px 0 #d7a757}
+.intel .target-list button,.story-list b,.story-target{display:flex;align-items:center;gap:8px}
+.intel .ware{width:34px;flex-shrink:0}
+.intel .target-list button,.intel .story-list button,.intel .report-link{border:0;border-bottom:1px solid #aa834666;text-align:left}
+.intel .story-list button{font-size:15px;padding-inline:12px 4px}
+.story-list b{color:#633114;background:#e6c68869;padding:8px 5px;gap:5px}
+.story-list svg{flex-shrink:0}
+.intel-menu select{display:none}
+.intel .dispatch-paper{padding:12px;text-align:center;background:radial-gradient(ellipse,#fff9e1 20%,#f8e5bc 75%,#dfbb80);border:4px double #966b35;box-shadow:inset 0 0 20px #85451424,0 3px 9px #381b061f}
+.informant{display:block;aspect-ratio:1;width:clamp(100px,17cqi,172px);background:url('./whispers.webp') 0 50%/200% 100% no-repeat;mix-blend-mode:multiply;margin:0 auto}
+.whispers .informant{background-position:100% 50%}
+.dispatch-paper h3{font:700 clamp(19px,3cqi,28px) Georgia,serif;color:#693415;margin:7px 0}
+.dispatch-paper .claim{font:italic 17px/1.35 Georgia,serif}
+.dispatch-paper .lot-terms{border-top:3px double #9d7540}
+.dispatch-paper dd{text-transform:capitalize}
+.story-target{border-block:1px solid #a7824a;padding:6px 0;font-weight:bold}
+.story-target select{flex:1;background:#fff9e6}
+.intel .intel-action{background:linear-gradient(#913e24,#6c2419);border:3px double #d7ae6e;color:#fff4d2}
+.intel button.intel-action:hover:not(:disabled){background:#933a21}
+.intel button:disabled{opacity:.8;cursor:default}
+.story-actions,.intel-side details button+button{margin-top:6px}
+.story-actions{display:flex;gap:5px;flex-wrap:wrap}
+.story-actions button{flex:1 1 95px}
+.story-actions .intel-action{flex:2 1 170px}
+.intel :is(select,button,summary):focus-visible,.press-nav button:focus-visible{outline:3px solid #b96a13;outline-offset:-3px}
+@container(max-width:685px){
+  .intel-grid{grid-template-columns:minmax(0,1.32fr) minmax(0,1fr)}
+  .intel-menu{grid-column:1/-1}
+  .intel-menu select{display:block;background:#fff4da}
+  .story-list,.intel-menu h3{display:none}
+  .target-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .intel .target-list button{padding:6px 3px;justify-content:center;font-size:15px;gap:4px}
+  .target-list .ware{width:26px}
+  .informant{width:84px}
+}
+@container(max-width:475px){
+  .intel-grid{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px}
+  .intel .dispatch-paper{padding:8px}
+  .dispatch-paper .lot-terms>div{padding:5px 0}
+  .intel .guild-ribbon span{font-size:14px}
+  .intel .guild-ribbon h2{font-size:17px}
+  .intel .guild-ribbon svg{display:none}
+  .intel .target-list button{font-size:14px;gap:2px}
+  .target-list .ware{width:22px}
+  .intel .dispatch-paper p{font-size:15px}
+}
+@media(max-width:760px) and (orientation:portrait){
+  .intel :is(button,summary,select),.press-nav button{scroll-margin-top:64px}
+  .press-nav button{font-size:15px;padding-inline:3px}
+}
+.intel .target-list button[aria-pressed=true] .ware{background-color:#efdaa8;border-radius:50%;background-blend-mode:normal;mix-blend-mode:normal}
+@media(max-width:760px) and (orientation:portrait){.press-nav{scroll-margin-top:62px}}
+.tale-heading{display:flex;align-items:center;justify-content:center;gap:10px}
+.tale-heading .informant{flex:none;width:clamp(68px,10cqi,95px);margin:0}
+.whispers .dispatch-paper p,.whispers .lot-terms{margin:7px 0}
+.whispers .lot-terms>div{padding-block:4px}
+.whispers .dispatch-paper dd{text-transform:none}
+.whispers .dispatch-paper p:not(.claim){font-size:15px}

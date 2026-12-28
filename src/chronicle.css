@@ -87,8 +87,6 @@
 .gazette .dispatches header span{color:#60461f;font-size:14px}
 .gazette .gazette-price{border:0}
 .gazette .gazette-price button{min-height:40px}
-.gazette .desk summary{min-height:42px;padding:11px 0 6px}
-.gazette .desk select{min-height:40px;font-size:16px}
 @container(min-width:591px){
   .gazette .dispatches article:nth-child(even){border-left:1px solid #a47b41}
 }
@@ -105,7 +103,6 @@
   .masthead h2{font-size:21px;max-width:148px}
   .masthead h2 small{letter-spacing:.06em}
   .gazette .dispatch-line select{font-size:15px}
-  .gazette .desk{padding:8px}
 }
 .gazette .news-column .tavern{padding:8px}
 .gazette .almanac .market-note{font-style:italic}

@@ -176,17 +176,18 @@ function Guild({s,cap}:{s:Sheet;cap:number}){
 
 function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocked,checking,verify}:{chat:MarketProps['chat'];storage:string;blocked:boolean;checking:boolean;verify:()=>void;enter:MarketProps['enter'];s:Sheet;practice:()=>void;room:Room;userId:string;refresh:()=>void;home:()=>void}){
   const signal=useSignal()
-  const [{orders:draft,business:planned,campaign:queued,quote:offered},setDraft]=useState<{orders:Order[];business:number|null;campaign:number|null;quote:number|null}>(()=>{
+  const [{orders:draft,business:planned,campaign:queued,story:draftStory,quote:offered},setDraft]=useState<{orders:Order[];business:number|null;campaign:number|null;story:number|null;quote:number|null}>(()=>{
 
     try{
       const saved=JSON.parse(localStorage.getItem(storage)??'null')
       if(saved?.day===s.day&&Array.isArray(saved.orders)){
         const id=saved.business
         const tip=saved.campaign
-        return {orders:saved.orders,quote:Number.isInteger(saved.quote)&&saved.quote>0?saved.quote:null,campaign:Number.isInteger(tip)&&tip>=1&&tip<=6?tip:null,business:Number.isInteger(id)&&id>=1&&id<=4?id:null}
+        const story=Number.isInteger(saved.story)&&saved.story>=1&&saved.story<=8?saved.story:null
+        return {orders:saved.orders,story,quote:Number.isInteger(saved.quote)&&saved.quote>0?saved.quote:null,campaign:Number.isInteger(tip)&&tip>=1&&tip<=6?tip:null,business:Number.isInteger(id)&&id>=1&&id<=4?id:null}
       }
     }catch{/* Discard unreadable drafts. */}
-    return {orders:[],business:null,campaign:null,quote:null}
+    return {orders:[],business:null,campaign:null,story:null,quote:null}
   })
   const [good,setGood]=useState(draft[0]?.good??1)
   const [side,setSide]=useState<Side>(draft[0]?.side??'buy')
@@ -224,6 +225,7 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
   const price=chosen?s.business.costs[chosen-1]:0
   const campaign=s.intel.campaigns[0]
   const target=done?null:s.ready?(campaign?.outcome===null?campaign.good:null):queued
+  const story=target?(s.ready?campaign?.story??null:draftStory):null
   const rumourFee=target?15:0
   const [quoteText,setQuoteText]=useState<string|null>(null)
   const [quoteEdited,setQuoteEdited]=useState(false)
@@ -272,10 +274,11 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
   const lotCost=side==='buy'?reserve(candidate):average===null?null:average*candidate.qty
   const floor=problem||lotCost===null||(side==='buy'&&s.day===room.game_days)?null:
     breakEvenSale(candidate.qty,lotCost)
-  function save(list:Order[],business=planned,campaign=queued,bid=quote){
+  function save(list:Order[],business=planned,campaign=queued,bid=quote,template=draftStory){
+    const story=campaign?template:null
     signal({sound:'wood'})
-    setConfirm(false);setDraft({orders:list,business,campaign,quote:bid})
-    try{localStorage.setItem(storage,JSON.stringify({day:s.day,orders:list,business,campaign,quote:bid}))}
+    setConfirm(false);setDraft({orders:list,business,campaign,story,quote:bid})
+    try{localStorage.setItem(storage,JSON.stringify({day:s.day,orders:list,business,campaign,story,quote:bid}))}
     catch{setError('Draft kept in this tab only. Reloading may lose your changes.')}
   }
   function removeOrder(g:number){
@@ -317,13 +320,17 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
       else save([],null,null,null)
     }finally{setBusy(false)}
   }
+  const surveyInterrupted='Survey reply interrupted. Check your reports before trying again.'
+  useEffect(()=>{
+    if(s.intel.surveys[0]?.day===s.day&&error===surveyInterrupted)setError('')
+  },[s.day,s.intel.surveys,error])
   async function investigate(id:number){
     if(blocked||busy||s.ready||available<15)return
     setBusy(true);setError('')
     try{
-      const {error}=await supabase!.rpc('valoria_investigate',{p_room:room.id,p_day:s.day,p_good:id})
-      if(error)setError(error.message)
-    }finally{refresh();setBusy(false)}
+      const {error,status}=await supabase!.rpc('valoria_investigate',{p_room:room.id,p_day:s.day,p_good:id})
+      if(error)setError(status===0?surveyInterrupted:error.message)
+    }catch{setError(surveyInterrupted)}finally{verify();setBusy(false)}
   }
   async function submit(){
     if(busy||blocked||s.ready)return
@@ -331,7 +338,7 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
     const uncertain='The server still shows this day as open. Review your draft and confirm again.'
     try{
       const {error,status}=await supabase!.rpc('valoria_lock_day',{
-        p_room:room.id,p_day:s.day,p_orders:draft,p_business:chosen,p_campaign:target,p_quote:quote
+        p_room:room.id,p_day:s.day,p_orders:draft,p_business:chosen,p_campaign:target,p_quote:quote,...(story?{p_story:story}:{})
       })
       if(error)setError(status===0?uncertain:error.message)
     }catch{setError(uncertain)}
@@ -368,8 +375,8 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
       {panel==='Exchange'&&!done&&latest?.event&&<p className="bulletin">{headline(latest)}</p>}
       {panel==='Exchange'&&!done&&campaign?.outcome&&campaign.day===s.day-1&&<p className="bulletin">{campaignNote(campaign)}</p>}
       </div>
-      {panel==='Auction Hall'?<AuctionHall s={s}/>:panel==='News'?<News s={s} open={openQuote} desk={{days:room.game_days,available,target,busy:busy||blocked,error,
-        investigate,queue:id=>save(draft,planned,id),review:()=>setPanel('Exchange')}}/>:
+      {panel==='Auction Hall'?<AuctionHall s={s}/>:panel==='News'?<News s={s} open={openQuote} desk={{days:room.game_days,available,target,story,busy:busy||blocked,error,
+        investigate,queue:(id,template)=>save(draft,planned,id,quote,template),review:()=>setPanel('Exchange')}}/>:
         panel==='Businesses'?<Businesses book={s.business} day={s.day} days={room.game_days}
         funds={s.cash-total(orders)-rumourFee-commitment} selected={chosen} choose={id=>save(draft,id)}
         locked={s.ready||busy} done={done} review={()=>setPanel('Exchange')}/>:
@@ -443,7 +450,7 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
           {invalidQuote&&<p role="alert">Edit or remove the saved quote to match today’s Crown budget.</p>}
           {available<0&&<p role="alert">Reduce a reservation before ending the day.</p>}
           {s.ready&&<p>Waiting for {s.players.filter(p=>!p.ready).map(p=>p.name).join(', ')}.</p>}
-          {!s.ready&&(blocked||checking)?<p role="status">{checking?'Checking whether your orders are locked…':'Waiting for current prices. You can still edit your draft.'}</p>:
+          {!s.ready&&(blocked||checking)?<p role="status">{checking?'Checking your latest decisions…':'Waiting for current prices. You can still edit your draft.'}</p>:
             !s.ready&&error&&<p role="alert">{error}</p>}
           {s.ready?<strong>Orders locked for today.</strong>:confirm?
             <div className="confirm-orders">

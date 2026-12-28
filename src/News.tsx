@@ -1,5 +1,5 @@
 import {supplyRun} from './liquidity'
-import {DeskPanel,Tips,campaignNote,surveyNote,type Desk} from './Intelligence'
+import {SpyReport,WhisperNetwork,Tips,campaignNote,surveyNote,type Desk} from './Intelligence'
 import {comparison,direction,review} from './marketSignals'
 import {useState} from 'react'
 import {CloudSun, Wheat, Trees, Pickaxe, Scroll, Gem, Flower2} from 'lucide-react'
@@ -58,6 +58,16 @@ export function MarketSignals({s,good,previous}:{s:Sheet;good:number;previous?:n
 }
 
 export function News({s,open,desk}:{s:Sheet;desk:Desk;open:(good:number)=>void}){
+  const [page,show]=useState('Herald')
+  return <>
+    <nav className="press-nav" aria-label="News and intelligence">
+      {['Herald','Spy Report','Tavern'].map(label=><button key={label} aria-pressed={page===label} onClick={()=>show(label)}>{label}</button>)}
+    </nav>
+    {page==='Herald'?<Herald s={s} open={open}/>:page==='Spy Report'?<SpyReport s={s} desk={desk}/>:<WhisperNetwork s={s} desk={desk}/>}
+  </>
+}
+
+function Herald({s,open}:{s:Sheet;open:(good:number)=>void}){
   const [day,choose]=useState(s.news[0]?.day)
   const issue=s.news.find(n=>n.day===day)
   if(!issue)return <p>{s.phase==='results'?'No editions were recorded for this match.':'The first edition arrives next trading day.'}</p>
@@ -116,7 +126,7 @@ export function News({s,open,desk}:{s:Sheet;desk:Desk;open:(good:number)=>void})
       {column('Credible reports',credible)}
       {column('Unverified rumours',rumours)}
     </div>
-    {live?<DeskPanel s={s} desk={desk}/>:<>
+    {!live&&<>
       {survey&&<p className="bulletin">Private survey · {surveyNote(survey)}</p>}
       {campaign?.outcome&&<p className="bulletin">Your campaign · {campaignNote(campaign)}</p>}
     </>}
