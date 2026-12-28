@@ -70,7 +70,10 @@ export function Kingdom({s,days,available,actions,blocked,visit,close,chat}:Prop
         <div className="map-amounts"><span>Cash <b>{money(s.cash)}</b></span><span>Available <b>{money(available)}</b></span></div>
         <p>{s.ready?'Locked':'Planned'} · {actions||'No orders or commitments'}</p>
         <dl>{goods.map((name,i)=><div key={name}><dt>{name}</dt><dd>{s.stock[i]}</dd></div>)}</dl>
-        <button onClick={()=>visit('Exchange')}>Review orders</button>
+        <div className="ledger-visits">
+          <button onClick={()=>visit('Exchange')}>Review orders</button>
+          <button onClick={()=>visit('Inventory')}>Inventory</button>
+        </div>
         <div className="ledger-visits">
           <button onClick={()=>visit('Spy Report')}>Spy Report</button>
           <button onClick={()=>visit('Tavern')}>Tavern</button>

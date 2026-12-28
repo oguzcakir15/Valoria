@@ -12,9 +12,9 @@ The book in the header opens the rules throughout a match. Dismiss the Day 1 tip
 
 ## Marketplace and inventory
 
-Select any of the six goods to open its ticket. Use the plus and minus controls or enter whole units and a limit in £5 steps. **Add order** saves the draft. Select the good again to edit the order, or remove it from Private orders. Confirm End Day to lock up to four orders.
+At the illustrated market stall, select any of the six goods on the price board or in Your holdings to open its ticket. **Day notices** jumps to announcements and **Orders** to your private order sheet. Use the plus and minus controls or enter whole units and a limit in £5 steps. **Add order** saves the draft. Select the good again to edit the order, or remove it from Private orders. Confirm End Day to lock up to four orders.
 
-**Inventory** opens your private ledger. Goods shows current stock and the quantity still free after saved sales and royal deliveries. A buy adds stock only when it fills. Businesses lists holdings, today's income and any pending purchase. Finances separates available cash from reservations and shows the game's current wealth estimate. Use the arrow keys to switch tabs.
+**Inventory** opens your private ledger from the market or the map’s cash panel. **Open ledger** under Your holdings goes to the same screen. Goods shows the value at current quotes, current stock and the quantity still free after saved sales and royal deliveries. A buy adds stock only when it fills. Businesses lists holdings, today's income and any pending purchase. Finances separates available cash from reservations and shows the game's current wealth estimate. Use the arrow keys to switch tabs. Select a good to trade it or choose **Back to orders** to keep editing the ticket.
 
 ## Kingdom map
 
@@ -44,7 +44,7 @@ Keep the same tab and browser. A banner shows when the browser is offline. You c
 
 If **Confirm End Day** loses its reply, wait for the exchange to check the server. A locked day stays locked. If the server still shows an open day, review the draft and confirm again. The game never submits a turn automatically. Chat checks a message’s ID against the room history so it can recognise a successful send even when the reply was lost.
 
-Room chat and the market refresh separately. A chat burst triggers a batched message check. Only one market read runs at a time while connected. Changes arriving during that read request one follow-up. Supabase database requests have a 10-second timeout. After a timeout, check the latest state before trying an action again because the server may already have accepted it.
+On narrow landscape screens and small tablets, open the conversation with the chat button in the header. The draft stays in the composer when you rotate. Room chat and the market refresh separately. A chat burst triggers a batched message check. Only one market read runs at a time while connected. Changes arriving during that read request one follow-up. Supabase database requests have a 10-second timeout. After a timeout, check the latest state before trying an action again because the server may already have accepted it.
 
 ## What you can play
 
@@ -66,7 +66,7 @@ In **Auction Hall**, review completed sales. When a live lot opens, bid for the 
 
 ## After the final day
 
-Review your rank, personal wealth chart and detailed receipts in **Results**. Select **Host rematch** to open a fresh lobby. Other merchants choose **Join rematch** on their results screen. Keep the lobby open until everyone is in. The next campaign starts with new funds and a separate conversation.
+Open **Results** to see the Merchant Hall of Fame. When merchants tie for first place, each appears on the left page. Share is the percentage of all settled wealth held by each merchant. Scroll past the rematch controls for your own wealth chart, individual business income and detailed receipts. Select **Host rematch** to open a fresh lobby. Other merchants choose **Join rematch** on their results screen. Keep the lobby open until everyone is in. The next campaign starts with new funds and a separate conversation.
 
 If a host or join confirmation goes missing, the game checks the lobby without resending the action. Select **Reopen rematch** when the server confirms your seat. If that check also fails, use **Refresh** once you reconnect.
 
@@ -145,6 +145,9 @@ The November selections are the visual baseline. Keep the crowned lion, night bl
 
 - Compare the Merchant’s Inn with the fireplace lobby and portrait council designs. Verify the actual seat count, four-digit code and chat at narrow widths.
 - Check the country map with its compact ledger, the illustrated marketplace with its order ticket, and the Herald, contract and auction panels against their individual references. Maintain the Spy Report’s collapsible commission and the Tavern’s categorised choices.
+- Item 9 B uses a central parchment order ticket between Today’s prices and Your holdings. At phone widths the controls stack. Select a good and verify the ticket opens at the correct row and quote. Check the £5 limit controls and drafts after rotation.
+- Item 10 A uses the tabbed ledger and treasury summary. Check owned, free and reserved quantities after a sale and a royal delivery. Verify all three tabs work with the keyboard and the ledger opens directly from the map.
+- Item 18 C uses an open book for the Merchant Hall of Fame. Check a solo winner from a later lobby seat, joint winners, long names and an abandoned game. Portraits follow lobby order. Settled wealth determines rank. Only the player’s own breakdown and business receipts appear below.
 - Compare the hunt summary with the torchlit chest and parchment results design. Test single, shared and unclaimed prizes. Use server values for every award. The sample amounts printed in concept art are illustrative.
 - Check both title themes, keyboard focus, create and join, return to menu, help and settings. On a saved seat a refresh restores the room directly.
 

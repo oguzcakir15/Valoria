@@ -3,22 +3,12 @@
 .victory>svg{color:#ffdb8e;filter:drop-shadow(0 2px 6px #24160a)}
 .victory h2{font:600 clamp(23px,4cqw,36px)/1.2 var(--face);max-width:100%;overflow-wrap:anywhere;margin:0;text-shadow:0 2px 6px #04131e}
 .exchange .victory p{color:#ffedcb;margin:0;max-width:38em;overflow-wrap:anywhere;text-shadow:0 1px 5px #07131f}
-.victory div{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 15px;margin-top:5px}
-.victory strong{color:#ffda89;font-size:24px}
-.victory span{font-size:16px}
 @media(prefers-reduced-motion:no-preference){
   .triumph>svg{animation:crown-arrives .7s ease-out both}
   .triumph:after{content:'';position:absolute;pointer-events:none;inset:0;background:linear-gradient(110deg,transparent 38%,#fff4b63d,transparent 64%) 0 0/300% 100% no-repeat;animation:glint 1.65s ease-in-out both}
   @keyframes crown-arrives{0%{transform:translateY(-14px) scale(.6);opacity:0}70%{transform:scale(1.12)}100%{transform:none;opacity:1}}
   @keyframes glint{from{background-position:100% 0}to{background-position:0 0}}
 }
-.finish-ranks{margin:12px 0 16px;padding:0;list-style:none}
-.finish-ranks li{display:grid;grid-template-columns:28px minmax(0,1fr) auto minmax(80px,auto);align-items:center;gap:12px;padding:10px 13px;border-bottom:1px solid #b19866a8;font-size:17px}
-.finish-ranks li.self{background:#fff7dcaa;box-shadow:inset 3px 0 #90641e}
-.finish-ranks li>span:first-of-type{font-weight:600;overflow-wrap:anywhere}
-.finish-ranks li b{display:flex;justify-content:center;color:#80591f}
-.finish-ranks li strong{text-align:right}
-.finish-ranks li .delta{font-size:15px}
 .replay{border:1px solid #ac8c50;border-radius:4px;background:#fffae65e;padding:14px 18px}
 .replay-title,.replay-choice,.finish-stat,.honours,.campaign-graph div,.campaign-graph div>span{display:flex;gap:9px;align-items:center}
 .replay-title{color:#17344b}
@@ -52,21 +42,102 @@
 @container (max-width:630px){
   .finish-grid{grid-template-columns:minmax(0,1fr);gap:5px}
   .victory{background:linear-gradient(#081f30ab,#06192ede),url('./harbour.webp') 36% 54%/cover}
-  .finish-ranks li{padding:10px 6px;gap:6px;font-size:16px;grid-template-columns:25px minmax(0,1fr) auto auto}
-  .finish-ranks li .delta svg{display:none}
   .replay{padding:11px}
   .replay-title b{font-size:16px}
   .replay-choice select,.replay-choice .primary-action{font-size:15px;padding:8px}
 }
 @container (max-width:355px){
-  .finish-ranks li{grid-template-columns:24px minmax(0,1fr) auto}
-  .finish-ranks li .delta{display:none}
   .replay-title svg,.replay-choice .primary-action svg{display:none}
   .replay-choice .primary-action{flex-grow:1;font-size:14px}
   .return-link{font-size:14px}
   .replay-choice select{padding-inline:4px}
-  .victory div{flex-direction:column}
   .campaign-graph{padding:10px}
 }
 
 .finish .delta:not(.gain):not(.loss) svg{display:none}
+
+/* Merchant Hall of Fame. The council portraits and shields follow seat order. */
+.hall .finish{padding:clamp(14px,4cqi,58px) 7% 0}
+.roll{
+  display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);
+  background:#472006;border:4px double #b36516;border-radius:15px;
+  box-shadow:0 2px #6a330d,0 4px #c08946,0 6px #5d290a,0 9px #2f0f04,0 15px 18px #110503a8
+}
+.champion,.ranking{
+  padding:clamp(12px,2.6cqi,35px);background:var(--paper-art);overflow-wrap:anywhere;
+  outline:1px solid #aa682d;outline-offset:-7px;text-align:center;
+  display:flex;align-items:center;justify-content:center;flex-direction:column
+}
+.champion{
+  position:relative;border-radius:11px 24px 15px 11px;
+  box-shadow:inset -15px 0 15px -10px #4f1c01a6,inset 0 0 20px #913e1559
+}
+.champion>svg{color:#833214;fill:#edaa2b;filter:drop-shadow(0 2px #fff3c9)}
+.roll h2{font:bold clamp(21px,3.6cqi,42px)/1.15 Georgia,serif;margin:4px 0;color:#531d0d;text-shadow:0 1px 1px #fff6d1}
+.champion h2{font-size:clamp(19px,2.7cqi,29px);font-style:italic}
+.champions{display:flex;flex-wrap:wrap;justify-content:center;width:100%;gap:10px 4%;margin:10px 0}
+.champions>div{width:100%;min-width:0}
+.champions>div:not(:only-child){width:48%}
+.portrait,.shield{display:block;margin:auto;background:var(--enamel);aspect-ratio:1}
+.seat-0{--face-x:10%;--arms-x:13.9%}
+.seat-1{--face-x:29.3%;--arms-x:31.5%}
+.seat-2{--face-x:48.6%;--arms-x:49%}
+.seat-3{--face-x:68%;--arms-x:66.6%}
+.champions .portrait{
+  width:min(76%,153px);background-image:url('./council.webp');background-size:690% auto;
+  background-position:var(--face-x,10%) 33.4%;border-radius:50%;
+  border:4px double #ffc861;box-shadow:0 0 0 3px #652e0a,0 0 0 5px #d19936,0 5px 10px #4b170197
+}
+.champions b{
+  display:block;position:relative;margin:-5px auto 0;padding:4px 7px;font-size:clamp(16px,2.3cqi,25px);
+  border:3px double #d89834;color:#ffecb6;background:linear-gradient(#85211f,#54090a);border-radius:4px;
+  box-shadow:0 2px 4px #4e170591
+}
+.champion strong{font:bold clamp(22px,3.4cqi,38px) Georgia,serif}
+.ranking{border-radius:24px 11px 11px 15px;box-shadow:inset 15px 0 15px -10px #4f1c01a6,inset 0 0 20px #913e1559}
+.exchange .ranking p{margin:4px 0 14px;font-style:italic;color:#63290b}
+.finish-ranks{list-style:none;padding:0;width:100%;margin:0 0 12px}
+.rank-labels,.finish-ranks li{display:grid;grid-template-columns:32px minmax(0,1fr) minmax(77px,auto) 51px;align-items:center;text-align:right;gap:7px;padding:6px;width:100%;border-bottom:1px solid #8e522b87}
+.rank-labels{font-size:13px;color:#672e0c;border-block:3px double #975425}
+.rank-labels span:nth-child(2),.finish-ranks li>span{text-align:left}
+.finish-ranks li{font-size:clamp(16px,2cqi,22px)}
+.finish-ranks small{font-variant-numeric:tabular-nums}
+.finish-ranks b{text-align:center;color:#753008}
+.finish-ranks b svg{vertical-align:middle;fill:#efa721}
+.finish-ranks li>span{display:flex;align-items:center;gap:6px;font-weight:bold}
+.finish-ranks .self{box-shadow:inset 3px 0 #983912;background:#c4852330}
+.shield{
+  flex:none;width:28px;margin:0;background:url('./council.webp') var(--arms-x,14%) 49.6%/1872% auto;
+  clip-path:polygon(50% 0,100% 10%,94% 64%,77% 86%,50% 100%,22% 86%,6% 64%,0 10%)
+}
+.my-finish{display:flex;gap:4px 14px;font-weight:600;justify-content:center;flex-wrap:wrap}
+.my-finish span{display:inline-flex;align-items:center;gap:5px}
+.hall .replay{margin:21px 0 12px;background:var(--enamel);box-shadow:0 4px 7px #170800;border:3px double #f3b954;border-radius:10px;color:#ffe6af}
+.hall .replay-title,.hall .replay .return-link,.exchange.hall .replay p{color:#ffdf99}
+.hall .replay [role=alert]{color:#ffc0ab}
+.hall .replay-choice .primary-action{background:linear-gradient(#8e211b,#4c0e0f)}
+.hall .honours,.hall .finish-grid{background:var(--paper-art);padding:14px 3%;border:4px double #944d18;border-radius:8px}
+.hall .honours{margin-bottom:12px}
+.venture-income{display:flex;justify-content:space-between;gap:8px;border-left:2px solid #a56933;padding:3px 4px 3px 12px;font-size:15px;color:#653719}
+@container (max-width:840px){
+  .hall .finish{padding-inline:3%}
+  .rank-labels,.finish-ranks li{gap:4px;grid-template-columns:30px minmax(0,1fr) minmax(58px,auto) 44px}
+}
+@container (max-width:620px){
+  .roll{grid-template-columns:minmax(0,1fr)}
+  .champion,.ranking{border-radius:10px;padding:14px}
+  .champions{gap:6px;flex-wrap:nowrap}
+  .champions>div:not(:only-child){width:auto;flex:1}
+  .champions .portrait{width:min(80%,87px)}
+  .champions b{max-width:220px;padding:4px 2px;font-size:15px}
+  .champion>svg{width:25px;height:25px}
+  .champion strong{font-size:21px}
+}
+@container (max-width:355px){
+  .shield{display:none}
+  .finish-ranks li,.rank-labels{padding-inline:0}
+  .champions{flex-wrap:wrap}
+  .champions>div:not(:only-child){flex:0 0 46%}
+}
+/* A missing seat should never borrow another merchant's portrait. */
+.champions .seat--1,.shield.seat--1{background:url('./court-night.webp') 33% 5%/1143% 562.5% no-repeat}

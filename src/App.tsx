@@ -50,6 +50,18 @@ export default function App(){
   useEffect(()=>{if(room)setEntering(false)},[room]);
   const [createMode,setCreateMode]=useState(true);
   const [chatView,setChatView]=useState<ChatView>('compact');
+  // Keep the same composer and desktop preference while the tablet or
+  // landscape phone uses the conversation dialog instead of a sidebar.
+  const [narrowGame,setNarrowGame]=useState(false);
+  useLayoutEffect(()=>{
+    const screen=matchMedia('(max-width: 960px) and (orientation: landscape), (min-width: 761px) and (max-width: 960px)');
+    const resize=()=>setNarrowGame(screen.matches);
+    resize();
+    screen.addEventListener('change',resize);
+    return ()=>screen.removeEventListener('change',resize);
+  },[]);
+  const dialogChat=narrowGame&&room&&room.phase!=='lobby';
+  const visibleChat=dialogChat&&chatView==='compact'?'closed':chatView;
   const chatOpener=useRef<HTMLButtonElement|null>(null);
   const priorChat=useRef<ChatView>('compact');
   function expandChat(event:React.MouseEvent<HTMLButtonElement>){
@@ -230,7 +242,7 @@ export default function App(){
       void client.removeChannel(channel);
     };
   },[room?.id,loadRoom,loadMessages]);
-  useEffect(()=>{chatOpenRef.current=chatView!=='closed';if(chatView!=='closed')setUnread(0)},[chatView]);
+  useEffect(()=>{chatOpenRef.current=visibleChat!=='closed';if(visibleChat!=='closed')setUnread(0)},[visibleChat]);
   useEffect(()=>{mutedRef.current=muted;if(muted)setUnread(0)},[muted]);
   useEffect(()=>{if(room?.phase==='lobby')setChatView('compact')},[room?.phase]);
 
@@ -303,7 +315,7 @@ export default function App(){
   const visibleNames=useMemo(()=>new Map(members.map(m=>[m.user_id,m.nickname])),[members]);
 
   const title=!room&&!entering&&!booting;
-  return <div className={'app-shell '+(room?'inside'+(room.phase==='lobby'?' at-inn':''):title?'arrival at-title':'arrival at-inn')}>
+  return <div className={'app-shell '+(room?'inside'+(dialogChat?' dialog-chat':'')+(room.phase==='lobby'?' at-inn':''):title?'arrival at-title':'arrival at-inn')}>
     <div className="stars" aria-hidden="true"/>
     <header className="header">
       <div className="brand" role="banner"><span className="brand-mark"><Ship aria-hidden/></span><span className="brand-word">VALORIA</span><span className="brand-sub">MERCHANTS OF THE KINGDOM</span></div>
@@ -376,14 +388,14 @@ export default function App(){
             </div>
           </>:
           <Suspense fallback={<p role="status">Opening the exchange…</p>}>
-          <Market chat={expandChat} online={online} key={room.id} enter={attachRoom} practice={practice} closeGuide={closeGuide} room={room} userId={userId!} home={()=>{
+          <Market seats={members.map(m=>m.nickname)} chat={expandChat} online={online} key={room.id} enter={attachRoom} practice={practice} closeGuide={closeGuide} room={room} userId={userId!} home={()=>{
             currentRoomRef.current=null;localStorage.removeItem(storageKey);setRoom(null);
             setMessages([]);setMembers([]);setConnection('Disconnected');setUnread(0)
           }}/>
           </Suspense>}
         </section>
-        <ChatPanel key={room.id} online={online} view={chatView} room={room} myId={userId!} names={visibleNames} messages={messages} onSend={send} onExpand={expandChat} onCompact={()=>setChatView('compact')} onCancel={()=>setChatView(priorChat.current)} onClose={event=>{chatOpener.current??=event.currentTarget;setChatView('closed')}} muted={muted} onMute={()=>setMuted(v=>!v)}/>
-        {chatView==='closed'&&<button className="floating-chat" onClick={event=>{chatOpener.current=event.currentTarget;setChatView('compact')}} aria-label={`Open room chat${unread?' '+unread+' unread messages':''}`}><MessageCircle size={22}/>{unread>0&&<span className="unread-bubble">{Math.min(unread,99)}</span>}</button>}
+        <ChatPanel key={room.id} online={online} view={visibleChat} room={room} myId={userId!} names={visibleNames} messages={messages} onSend={send} onExpand={expandChat} onCompact={()=>setChatView('compact')} onCancel={()=>setChatView(priorChat.current)} onClose={event=>{chatOpener.current??=event.currentTarget;setChatView('closed')}} muted={muted} onMute={()=>setMuted(v=>!v)}/>
+        {!dialogChat&&chatView==='closed'&&<button className="floating-chat" onClick={event=>{chatOpener.current=event.currentTarget;setChatView('compact')}} aria-label={`Open room chat${unread?' '+unread+' unread messages':''}`}><MessageCircle size={22}/>{unread>0&&<span className="unread-bubble">{Math.min(unread,99)}</span>}</button>}
       </main>}
     <footer className="footer"><span>✦ THE GUILD OF VALORIA ✦</span><span className="footer-controls">{room?<><span>{room.phase==='lobby'?'THE INN · '+room.code:'THE REALM'}</span><button className="footer-chat" aria-haspopup="dialog" onClick={expandChat}><MessageCircle size={15}/> Chat{unread?` (${unread})`:''}</button></>:<span>MERCHANTS OF THE KINGDOM</span>}</span></footer>
   </div>;

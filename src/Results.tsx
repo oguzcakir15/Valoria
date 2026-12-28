@@ -1,7 +1,8 @@
 import {useEffect,useRef,useState} from 'react'
-import {Award,ChevronRight,Crown,Flag,RotateCcw,Trophy} from 'lucide-react'
+import {Award,ChevronRight,Crown,Flag,RotateCcw} from 'lucide-react'
 import type {Sheet} from './Market'
 import type {Room} from './types'
+import {companies,sum} from './businessModel'
 import {accounts} from './Ledger'
 import {Change,money} from './marketInfo'
 import {performanceOf,podium,remember,settlement,type RecordEntry} from './finish'
@@ -10,7 +11,7 @@ import './results.css'
 
 type Invitation={target:string|null;days:number|null;phase:Room['phase']|null;count:number;seated:boolean;liquidation:number|null}
 type Enter=(id:string)=>Promise<void>
-type Props={blocked:boolean;s:Sheet;room:Room;guest:string;enter:Enter;home:()=>void}
+type Props={seats:string[];blocked:boolean;s:Sheet;room:Room;guest:string;enter:Enter;home:()=>void}
 
 function Rematch({room,enter,home,offer,update,blocked}:{blocked:boolean;room:Room;enter:Enter;home:()=>void;offer:Invitation|null;update:(info:Invitation)=>void}){
   const [days,setDays]=useState<number>(room.game_days)
@@ -179,6 +180,13 @@ function Breakdown({s,score,stock:receipt}:{s:Sheet;score:number;stock:number|nu
     <section><h3>Other ventures</h3>
       <Stat label="Business investment" value={money(v.invested)}/>
       <Stat label="Business income" value={money(v.income)}/>
+      {companies.map((name,index)=>{
+        const income=sum(s.business.log.map(day=>day.income[index]??0))
+        const count=s.business.holdings.filter(id=>id===index+1).length
+        return (count>0||income>0)&&<div className="venture-income" key={name}>
+          <span>{name}{count>1?' × '+count:''}</span><span>{money(income)}</span>
+        </div>
+      })}
       <Stat label="Maintenance paid" value={money(v.maintenance)}/>
       <Stat label="Contracts delivered / won" value={v.delivered+' / '+v.won}/>
       <Stat label="Delivery payments" value={money(v.payment)}/>
@@ -189,7 +197,7 @@ function Breakdown({s,score,stock:receipt}:{s:Sheet;score:number;stock:number|nu
   </div>
 }
 
-export function Results({s,room,guest,enter,home,blocked}:Props){
+export function Results({s,seats,room,guest,enter,home,blocked}:Props){
   const [offer,setOffer]=useState<Invitation|null>(null)
   const [records,setRecords]=useState<RecordEntry[]>([])
   const players=podium(s),me=players.find(p=>p.mine)
@@ -202,25 +210,42 @@ export function Results({s,room,guest,enter,home,blocked}:Props){
   },[room.id,room.game_days,guest,score,rank,shared])
   const sameLength=records.filter(r=>r.days===room.game_days)
   const winner=me?.rank===1
-  const title=s.abandoned?'Campaign abandoned':!me?'Campaign complete':shared?
-    winner?'You share the crown':'Joint victors':winner?'The crown is yours':winners[0].name+' wins'
-  const Icon=s.abandoned?Flag:winner?Trophy:Crown
+  const title=shared?(winner?'You share the crown':'Joint victors'):(winner?'The crown is yours':'Champion of Valoria')
+  const total=sum(players.map(p=>p.score))
   return <div className="finish">
-    <section className={'victory'+(winner?' triumph':'')}>
-      <Icon aria-hidden size={36}/>
-      <h2>{title}</h2>
-      {s.abandoned?<p>No winner. Unsettled orders, purchases, royal contracts and rumours were cancelled.</p>:
-        me&&<><p>{shared?winners.map(p=>p.name).join(' · '):room.game_days+' days · '+players.length+' merchants'}</p>
-          <div><strong>Your score · {money(me.score)}</strong><span>Rank {me.rank} of {players.length} · {me.score===2000?'Broke even':(me.score>2000?'+':'−')+money(Math.abs(me.score-2000))+' since opening'}</span></div>
-        </>}
-    </section>
-    {me&&<ol className="finish-ranks" aria-label="Final standings">
-      {players.map(p=><li key={p.name} className={p.mine?'self':''}>
-        <b>{p.rank===1?<Crown size={19} aria-label="First"/>:'#'+p.rank}</b>
-        <span>{p.name}{p.mine?' (you)':''}</span>
-        <Change value={p.score-2000}/><strong>{money(p.score)}</strong>
-      </li>)}
-    </ol>}
+    {me?<section className="roll" aria-label="Merchant Hall of Fame">
+      <div className={'champion'+(winner?' triumph':'')}>
+        <Crown aria-hidden size={32}/>
+        <h2>{title}</h2>
+        <div className="champions">
+          {winners.map(p=><div key={p.name}>
+            <span className={'portrait seat-'+seats.indexOf(p.name)} aria-hidden/>
+            <b>{p.name}</b>
+          </div>)}
+        </div>
+        <strong>{money(winners[0].score)}{shared?' each':''}</strong>
+      </div>
+      <div className="ranking">
+        <h2>Merchant Hall of Fame</h2>
+        <p>Final standings · {room.game_days} days</p>
+        <div className="rank-labels" aria-hidden><span>Rank</span><span>Merchant</span><span>Wealth</span><span>Share</span></div>
+        <ol className="finish-ranks" aria-label="Final standings">
+          {players.map(p=><li key={p.name} className={p.mine?'self':''}>
+            <b>{p.rank===1?<Crown size={19} aria-label="First"/>:'#'+p.rank}</b>
+            <span><i aria-hidden className={'shield seat-'+seats.indexOf(p.name)}/><span>{p.name}{p.mine?' (you)':''}</span></span>
+            <strong>{money(p.score)}</strong>
+            <small aria-label="Share of total wealth">{total?(100*p.score/total).toFixed(1)+'%':'—'}</small>
+          </li>)}
+        </ol>
+        <div className="my-finish"><span>Your score · {money(me.score)}</span>
+          <span>Rank {me.rank} of {players.length}</span><span><Change value={me.score-2000}/> since opening</span>
+        </div>
+      </div>
+    </section>:<section className="victory">
+      <Flag aria-hidden size={32}/>
+      <h2>{s.abandoned?'Campaign abandoned':'Campaign complete'}</h2>
+      {s.abandoned&&<p>No winner. Unsettled orders, purchases, royal contracts and rumours were cancelled.</p>}
+    </section>}
     <Rematch blocked={blocked} room={room} home={home} enter={enter} offer={offer} update={setOffer}/>
     {me&&<>
       {sameLength.length>0&&<div className="honours"><Award size={20}/>

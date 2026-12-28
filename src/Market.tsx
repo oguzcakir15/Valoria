@@ -13,13 +13,13 @@ import {Businesses} from './Businesses'
 import {companies,sum,type BusinessBook} from './businessModel'
 import {marketNotice,type Snapshot} from './events'
 import {useSignal} from './Soundscape'
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {ArrowDownLeft,ArrowUpRight,Scale,Trash2,Coins,Feather,BookOpen,Map} from 'lucide-react'
 import {supabase} from './client'
 import type {Room} from './types'
 import './market.css'
 import {Ware} from './Catalogue'
-import {Inventory,StepField} from './Inventory'
+import {Holdings,Inventory,StepField} from './Inventory'
 import {Kingdom,startsOnMap} from './Kingdom'
 
 import {accounts,History,Report,Connection,Standings,goods,money} from './Ledger'
@@ -46,8 +46,8 @@ const reserve=(o:Order)=>{
 }
 const total=(list:Order[])=>list.reduce((n,o)=>n+reserve(o),0)
 
-type MarketProps={chat:React.MouseEventHandler<HTMLButtonElement>;online:boolean;enter:(id:string)=>Promise<void>;room:Room;userId:string;home:()=>void;practice:()=>void;closeGuide:()=>void}
-export default function Market({chat,online,room,userId,home,practice,closeGuide,enter}:MarketProps){
+type MarketProps={seats:string[];chat:React.MouseEventHandler<HTMLButtonElement>;online:boolean;enter:(id:string)=>Promise<void>;room:Room;userId:string;home:()=>void;practice:()=>void;closeGuide:()=>void}
+export default function Market({seats,chat,online,room,userId,home,practice,closeGuide,enter}:MarketProps){
   const [sheet,setSheet]=useState<Snapshot|null>(null)
   const storage='valoria:draft:'+room.id+':'+userId
   useEffect(()=>{
@@ -159,7 +159,7 @@ export default function Market({chat,online,room,userId,home,practice,closeGuide
     {online&&!sheet&&!error&&<p>Opening the exchange…</p>}
     {sheet&&('hunt' in sheet?<Hunt blocked={blocked} h={sheet.hunt} room={room.id} refresh={verify}/>:
       'auction' in sheet?<Auction blocked={blocked} key={'lot-'+sheet.day} lot={sheet.auction} receipts={sheet.auctions??[]} room={room.id}
-      refresh={verify}/>:<Exchange chat={chat} storage={storage} blocked={blocked} checking={checking} verify={verify} enter={enter} practice={practice} key={sheet.day+'-'+sheet.phase} s={sheet} room={room} userId={userId}
+      refresh={verify}/>:<Exchange seats={seats} chat={chat} storage={storage} blocked={blocked} checking={checking} verify={verify} enter={enter} practice={practice} key={sheet.day+'-'+sheet.phase} s={sheet} room={room} userId={userId}
       refresh={reload} home={home}/>)}
   </div>
 }
@@ -174,7 +174,7 @@ function Guild({s,cap}:{s:Sheet;cap:number}){
   </details>
 }
 
-function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocked,checking,verify}:{chat:MarketProps['chat'];storage:string;blocked:boolean;checking:boolean;verify:()=>void;enter:MarketProps['enter'];s:Sheet;practice:()=>void;room:Room;userId:string;refresh:()=>void;home:()=>void}){
+function Exchange({seats,chat,s,room,userId,refresh,home,practice,enter,storage,blocked,checking,verify}:{seats:string[];chat:MarketProps['chat'];storage:string;blocked:boolean;checking:boolean;verify:()=>void;enter:MarketProps['enter'];s:Sheet;practice:()=>void;room:Room;userId:string;refresh:()=>void;home:()=>void}){
   const signal=useSignal()
   const [{orders:draft,business:planned,campaign:queued,story:draftStory,quote:offered},setDraft]=useState<{orders:Order[];business:number|null;campaign:number|null;story:number|null;quote:number|null}>(()=>{
 
@@ -197,14 +197,13 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
   const busy=saving||checking
   const [error,setError]=useState('')
   const done=s.phase==='results'
-  useEffect(()=>{
-    if(!done)return
+  const [panel,setPanel]=useState('Exchange')
+  useLayoutEffect(()=>{
     document.querySelector('.market-scroll')?.scrollTo(0,0)
     window.scrollTo(0,0)
-  },[done])
+  },[done,panel])
   useEffect(()=>{if(s.ready)setError('')},[s.ready])
   const locked=s.orders.filter(o=>o.filled===null)
-  const [panel,setPanel]=useState('Exchange')
   const [newsPage,setNewsPage]=useState('Herald')
   // A trading day mounts afresh after a close. Never cover another open
   // dialog, a timed event or the final score with the optional map.
@@ -308,6 +307,15 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
       el?.scrollIntoView({block:'start'})
     })
   }
+  function openInventory(){
+    setConfirm(false)
+    setPanel('Inventory')
+    requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.merchant-book [aria-selected=true]')?.focus({preventScroll:true}))
+  }
+  function backToTicket(){
+    setPanel('Exchange')
+    jumpTo('.order-ticket')
+  }
   function tradeGood(id:number){
     if(id!==good)pick(id)
     if(document.querySelector('.return-prices')?.getClientRects().length)jumpTo('.order-ticket')
@@ -358,38 +366,37 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
     try{sessionStorage.setItem(rewardKey,'seen')}catch{/* Still dismiss in this tab. */}
     setShowReward(false)
   }}/>
+  const atMarket=panel==='Exchange'&&!done
+  const inHall=panel==='Exchange'&&done&&!s.abandoned
+  const inBook=panel==='Inventory'&&!done
+  const scene=atMarket?' trading':inBook?' treasury':inHall?' hall':''
   return <>
     <div className="section-strap"><span>{s.abandoned?'Match abandoned':done?'Final standings':'Day '+s.day+' of '+room.game_days}</span>
       <span className="journey" aria-hidden>{Array.from({length:room.game_days},(_,i)=><i key={i} className={i<s.day?'lit':''}/>)}</span>
+      {atMarket&&<button className="notices-link" onClick={()=>jumpTo('.desk-notices')}>Day notices</button>}
       <span>{done?'Market closed':ready+' / '+s.players.length+' ready'}</span></div>
-    <section className={'parchment exchange'+(!done&&panel==='Exchange'?' trading':'')}>
-      <div className="market-title"><h1><Scale size={22}/> {s.abandoned?'Match ended':done?'The final reckoning':'Merchant Exchange'}</h1>
-        <div className="cash"><Coins aria-hidden size={19}/>Cash <strong>{money(s.cash)}</strong></div></div>
+    <section className={'parchment exchange'+scene}>
+      {!inHall&&<div className="market-title">
+        {atMarket&&<button className="sheet-link" onClick={()=>jumpTo('#order-list')}>Orders · {orders.length}/4</button>}
+        <h1>{!scene&&<Scale size={22}/>} {inBook?'Inventory & Finances':atMarket?'Marketplace':s.abandoned?'Match ended':done?'The final reckoning':'Merchant Exchange'}</h1>
+        {!inBook&&<div className="cash"><Coins aria-hidden size={19}/>Cash <strong>{money(s.cash)}</strong></div>}
+      </div>}
       <Connection s={s} room={room.id} refresh={refresh}/>
       <nav aria-label="Market views" className="views">
         {['Exchange','News','Businesses','Contracts','History','Report','Standings'].map(tab=>
           <button key={tab} aria-pressed={panel===tab} onClick={()=>{setConfirm(false);setNewsPage('Herald');setPanel(tab)}}>
             {tab==='Exchange'&&done?'Results':tab}</button>)}
-        {!done&&<button className="find-book" onClick={()=>{
-          setConfirm(false);setPanel('Exchange');jumpTo('.merchant-book [aria-selected=true]')
-        }}><BookOpen aria-hidden size={15}/> Inventory</button>}
+        {!done&&<button className="find-book" aria-pressed={inBook} onClick={openInventory}><BookOpen aria-hidden size={15}/> Inventory</button>}
         {!done&&<button className="open-map" ref={mapButton} aria-haspopup="dialog"
           onClick={()=>{setConfirm(false);setMapOpen(true)}}><Map size={16} aria-hidden/> Map</button>}
       </nav>
       {mapOpen&&!done&&<Kingdom s={s} days={room.game_days} actions={actions} available={available}
         blocked={blocked} visit={leaveMap} close={()=>leaveMap()} chat={chat}/>}
       <div key={panel} className="panel-change">
-      <div className="desk-notices">
-      {panel==='Exchange'&&s.day===1&&!done&&!s.ready&&<FirstTurn practice={practice} news={()=>{setConfirm(false);setNewsPage('Herald');setPanel('News')}}/>}
-      {panel==='Exchange'&&!done&&s.treasure&&s.treasure.day===s.day-1&&<HuntResult t={s.treasure}/>}
-      {panel==='Exchange'&&!done&&<ContractNotice s={s} orders={orders} ledger={ledger} funds={available+commitment} quote={quote} open={()=>{setConfirm(false);setPanel('Contracts')}}/>}
-      {panel==='Exchange'&&sale&&!done&&<AuctionResult lot={sale}/>}
-      {panel==='Exchange'&&!done&&s.day===({10:5,15:8,30:15})[room.game_days]&&
-        <p className="bulletin">Treasure Hunt tonight · Stay online after the close and any auction. You’ll have three minutes to solve the clues.</p>}
-      {panel==='Exchange'&&!done&&latest?.event&&<p className="bulletin">{headline(latest)}</p>}
-      {panel==='Exchange'&&!done&&campaign?.outcome&&campaign.day===s.day-1&&<p className="bulletin">{campaignNote(campaign)}</p>}
-      </div>
-      {panel==='Auction Hall'?<AuctionHall s={s}/>:panel==='News'?<News s={s} page={newsPage} show={setNewsPage} open={openQuote} desk={{days:room.game_days,available,target,story,busy:busy||blocked,error,
+      {inBook?<Inventory s={s} orders={orders} chosen={chosen} available={available} reservations={reservations}
+        select={id=>{if(id!==good)pick(id);backToTicket()}} ticket={backToTicket}
+        businesses={()=>{setConfirm(false);setPanel('Businesses');jumpTo('.views [aria-pressed=true]')}}/>:
+        panel==='Auction Hall'?<AuctionHall s={s}/>:panel==='News'?<News s={s} page={newsPage} show={setNewsPage} open={openQuote} desk={{days:room.game_days,available,target,story,busy:busy||blocked,error,
         investigate,queue:(id,template)=>save(draft,planned,id,quote,template),review:()=>setPanel('Exchange')}}/>:
         panel==='Businesses'?<Businesses book={s.business} day={s.day} days={room.game_days}
         funds={s.cash-total(orders)-rumourFee-commitment} selected={chosen} choose={id=>save(draft,id)}
@@ -399,10 +406,10 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
           locked={s.ready||busy} save={v=>{save(draft,planned,queued,v);setQuoteEdited(false)}} review={()=>setPanel('Exchange')} trade={openQuote}/>:
         panel==='History'?<History s={s} initial={good-1}/>:panel==='Report'?<Report s={s}/>:
         panel==='Standings'?<Standings s={s} days={room.game_days}/>:<>
-      {done?<Results s={s} blocked={blocked} room={room} guest={userId} enter={enter} home={home}/>:
+      {done?<Results seats={seats} s={s} blocked={blocked} room={room} guest={userId} enter={enter} home={home}/>:
       <div className="exchange-grid">
         <section className="price-board desk-paper" aria-label="Market prices">
-          <h2 className="desk-heading"><Scale size={18} aria-hidden/>Market prices</h2>
+          <h2 className="desk-heading">Today’s prices</h2>
           <div className="quotes"><span>Goods</span><span>Quote</span><span>Change</span></div>
           {goods.map((name,i)=><button key={name} id={'quote-'+(i+1)} className="quotes" aria-pressed={good===i+1}
             onClick={()=>tradeGood(i+1)}><strong><Ware id={i+1}/>{name}{orders.some(o=>o.good===i+1)&&<span aria-label="Order saved">•</span>}</strong>
@@ -410,7 +417,7 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
           <p className="market-note">Change since the previous quote. Orders may fill in part.</p>
         </section>
         <section className="order-ticket desk-paper" tabIndex={-1} aria-label="Order ticket">
-          <h2 className="desk-heading"><Feather size={17} aria-hidden/>Order ticket</h2>
+          <h2 className="desk-heading">Order ticket<span aria-hidden><Feather size={17}/></span></h2>
           <div className="ticket-good" aria-live="polite"><Ware id={good}/>
             <div><strong>{goods[good-1]}</strong><span>{money(s.prices[good-1])} per unit · {owned} owned</span></div>
           </div>
@@ -447,10 +454,10 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
               </div>}
               {side==='buy'&&s.day===room.game_days&&<div className="caution">Final day · No later sale. Remaining stock is liquidated at the end of the match.</div>}
             </div>}
-            {validLimit&&<Comparison history={s.history} orders={s.orders} order={candidate}/>}
             <button className="add-order" disabled={busy||!!problem}>{others.length<draft.length?'Update':'Add'} {side} order</button>
+            {validLimit&&<Comparison history={s.history} orders={s.orders} order={candidate}/>}
           </form>}
-          <h3>Private orders · {orders.length}/4</h3>
+          <h3 id="order-list" tabIndex={-1}>Private orders · {orders.length}/4</h3>
           {orders.map(o=><div key={o.good} className="ledger-row"><span>{o.side} {o.qty} {goods[o.good-1]} @ {money(o.price_limit)}</span>
             {!s.ready&&<button aria-label={'Remove '+goods[o.good-1]} disabled={busy} onClick={()=>removeOrder(o.good)}><Trash2 size={15}/></button>}</div>)}
           {morning&&<p className="market-note">Morning income {money(sum(morning.income))} · Maintenance paid {money(morning.paid)}</p>}
@@ -489,9 +496,17 @@ function Exchange({chat,s,room,userId,refresh,home,practice,enter,storage,blocke
             <button disabled={blocked||busy||available<0||!!invalidQuote} className="primary-action full" onClick={()=>setConfirm(true)}>
               {actions?'End Day · '+actions:'End Day without trading'}</button>}
         </section>
-        <Inventory s={s} orders={orders} chosen={chosen} available={available} reservations={reservations}
-          select={id=>{if(id!==good)pick(id);jumpTo('.order-ticket')}} ticket={()=>jumpTo('.order-ticket')}
-          businesses={()=>{setConfirm(false);setPanel('Businesses');jumpTo('.views [aria-pressed=true]')}}/>
+        <Holdings s={s} orders={orders} available={available} select={tradeGood} open={openInventory}/>
+        <div className="desk-notices" tabIndex={-1}>
+          {s.day===1&&!s.ready&&<FirstTurn practice={practice} news={()=>{setConfirm(false);setNewsPage('Herald');setPanel('News')}}/>}
+          {s.treasure&&s.treasure.day===s.day-1&&<HuntResult t={s.treasure}/>}
+          <ContractNotice s={s} orders={orders} ledger={ledger} funds={available+commitment} quote={quote} open={()=>{setConfirm(false);setPanel('Contracts')}}/>
+          {sale&&<AuctionResult lot={sale}/>}
+          {s.day===({10:5,15:8,30:15})[room.game_days]&&
+            <p className="bulletin">Treasure Hunt tonight · Stay online after the close and any auction. You’ll have three minutes to solve the clues.</p>}
+          {latest?.event&&<p className="bulletin">{headline(latest)}</p>}
+          {campaign?.outcome&&campaign.day===s.day-1&&<p className="bulletin">{campaignNote(campaign)}</p>}
+        </div>
         <aside className="price-notes">
           <MarketSignals s={s} good={good} previous={previous?.[good-1]}/>
           {guild&&<Guild s={s} cap={guild.cap}/>}
