@@ -24,6 +24,14 @@ The map opens at the start of each day unless you switch it off. Choose a landma
 
 Auctions and hunts open automatically. The ordinary navigation bar returns when the timed activity ends.
 
+## Waiting for a close
+
+After **Confirm End Day**, the sheet shows which merchants are ready, trading or away. Open **Room chat** from the sheet or the map. The count in chat tracks readiness across the room. If a timed auction or hunt starts, expanded chat closes and keeps your text. Reopen it to see the countdown and use **Return now** to get back to the event.
+
+**Price calls** are optional conversation starters. Each trading day, every merchant sees the same public quote in chat. Choose **Rise**, **Flat** or **Fall** to prepare a draft. Only **Send** shares it. A call never places an order, changes your score or reveals your stock. An untouched draft from a closed day must be cleared or edited before sending.
+
+When the next market report arrives, chat shows the actual close beneath messages matching the suggested wording. The next morning, tap the price change on the map or in **Day notices** for that good’s history. It shows your latest matching call from the previous day, or the largest change in pounds per unit if you skipped the call. A flat market with no call has no highlight. Only the newest 100 chat messages are loaded. Price calls are ordinary messages, so the displayed results are for discussion and have no competitive standing.
+
 ## Marketplace and inventory
 
 At the illustrated market stall, select any of the six goods on the price board or in Your holdings to open its ticket. **Day notices** jumps to announcements and **Orders** to your private order sheet. Use the plus and minus controls or enter whole units and a limit in £5 steps. **Add order** saves the draft. Select the good again to edit the order, or remove it from Private orders. Confirm End Day to lock up to four orders.
@@ -103,6 +111,7 @@ node --experimental-strip-types tests/market/inventory.mjs
 node --experimental-strip-types tests/market/signals.mjs
 node --experimental-strip-types tests/market/results.mjs
 node --experimental-strip-types tests/market/events.mjs
+node --experimental-strip-types tests/market/price-calls.mjs
 node --experimental-strip-types tests/market/sync.mjs
 node --experimental-strip-types tests/market/campaigns.mjs replay 1
 node --experimental-strip-types tests/market/campaigns.mjs wide
@@ -185,6 +194,9 @@ The November selections are the visual baseline. Keep the crowned lion, night bl
 - During a second auction, view an earlier sale and check that bid and pass controls disappear. Have another merchant bid, return to the live lot and verify the original amount stays unchanged. Raise by £5, have all challengers pass and check the winner’s receipt and stock.
 
 ### Chat and first load
+
+- In two browsers, lock one merchant’s orders and open chat. Make opposite price calls. Check that tapping a direction only drafts the message. Send both, close the day and check the actual price under both calls. Reopen the map after inspecting a different chart and check that the price change opens the right good.
+- While chat is open with unsent text, start a timed event. Check that the event appears immediately, chat retains the draft and reopening chat shows the live countdown. Repeat during the transition from an auction to a hunt.
 
 - After a production build, run `node tests/startup.mjs` to check that the exchange loads separately and initial scripts and styles stay under 180 KiB gzip. The budget excludes images, audio and server data.
 - In a test room, type a draft and expand chat from the conversation, header and footer in turn. Check Tab and Shift+Tab stay in the dialog, Escape returns to the previous view and the draft survives rotation. Close chat during play and reopen it with the keyboard.

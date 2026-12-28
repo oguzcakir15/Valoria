@@ -3,6 +3,8 @@ import {createPortal} from 'react-dom'
 import {ChartNoAxesCombined,ChevronDown,Coins,Crown,Map,MessageCircle,ScrollText,Trophy,X} from 'lucide-react'
 import type {Sheet} from './Market'
 import {goods,money} from './marketInfo'
+import {PriceMove} from './ClosingBell'
+import type {Move,Call} from './priceCalls'
 import {tradeSummary} from './Fills'
 import type {Trade} from './liquidity'
 import {activeContract} from './Contracts'
@@ -23,6 +25,7 @@ const locations=[
 ] as const
 
 type Props={
+  onMap:(visible:boolean)=>void;unread:number;move?:Move;call?:Call;history:(index:number)=>void
   s:Sheet;days:number;available:number;actions:string;blocked:boolean
   last:Trade[];tips:boolean;dismiss:()=>void;practice:()=>void;huntTonight:boolean
   visit:(panel:string)=>void;close:()=>void;chat:React.MouseEventHandler<HTMLButtonElement>
@@ -46,7 +49,7 @@ function morning({s,days,last,tips,actions,huntTonight}:Props){
 }
 
 export function Kingdom(props:Props){
-  const {s,days,available,actions,blocked,visit,close,chat,tips,practice,dismiss}=props
+  const {s,days,available,actions,blocked,visit,close,chat,tips,practice,dismiss,onMap,unread,move,call,history}=props
   const {title,note}=morning(props)
   const welcome=tips&&!actions&&!s.ready
   const ref=useRef<HTMLDialogElement>(null)
@@ -60,8 +63,9 @@ export function Kingdom(props:Props){
     const rotate=()=>expand(portrait.matches)
     portrait.addEventListener('change',rotate)
     dialog.showModal()
-    return ()=>{portrait.removeEventListener('change',rotate);dialog.close()}
-  },[])
+    onMap(true)
+    return ()=>{portrait.removeEventListener('change',rotate);dialog.close();onMap(false)}
+  },[onMap])
   function remember(value:boolean){
     try{
       localStorage.setItem(preference,value?'yes':'no')
@@ -99,6 +103,7 @@ export function Kingdom(props:Props){
           {welcome&&<button aria-label="Dismiss first day tips" onClick={dismiss}><X size={18}/></button>}
         </div>
         <p>{note}</p>
+        {move&&!s.ready&&!actions&&<PriceMove move={move} call={call} open={history}/>}
         {actions&&<p className="map-plan">{s.ready?'Locked':'Planned'} · {actions}</p>}
         {welcome&&<div className="ledger-visits">
           <button className="read-herald" onClick={()=>visit('News')}>Read news</button>
@@ -128,7 +133,8 @@ export function Kingdom(props:Props){
       <button onClick={()=>visit('History')}><ChartNoAxesCombined/> History</button>
       <button onClick={()=>visit('Report')}><ScrollText/> Report</button>
       <button onClick={()=>visit('Standings')}><Trophy/> Standings</button>
-      <button onClick={chat} aria-haspopup="dialog"><MessageCircle/> Chat</button>
+      <button className="map-chat" onClick={chat} aria-haspopup="dialog"><MessageCircle/> Chat
+        {unread>0&&<span className="unread-bubble">{Math.min(99,unread)}</span>}</button>
     </nav>
   </dialog>,document.body)
 }

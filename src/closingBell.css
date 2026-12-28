@@ -1,0 +1,41 @@
+.daily-sheet .closing-bell{
+  border-bottom:3px double #935023;padding-bottom:10px;margin:0 0 8px;overflow-wrap:anywhere
+}
+.closing-bell h3,.roll-call>div,.roll-call b,.price-move{display:flex;align-items:center;gap:7px}
+.daily-sheet .closing-bell h3{
+  justify-content:center;margin:10px 0 4px;background:var(--enamel);color:#ffe6ac;
+  padding:10px 3px;text-align:center;font:700 17px/1.18 Georgia,serif;border:3px double #c99438
+}
+.roll-call>div{justify-content:space-between;border-bottom:1px solid #97592361;padding:7px 2px;font-size:16px}
+.roll-call b{font-size:15px;gap:4px;color:#75340e}
+.roll-call .gain{color:#16503c}
+.closing-bell p,.closing-bell small{display:block;font-size:15px;line-height:1.32;color:#41240f}
+.closing-bell .book-action{width:100%;min-height:44px}
+.kingdom .map-chat{position:relative}
+.kingdom .map-chat .unread-bubble{right:7%;top:0;font-weight:bold;font-size:13px;color:white;text-shadow:none}
+.desk-notices .price-move,.kingdom .map-ledger .price-move{
+  width:100%;border:1px solid #a26931;border-block:3px double #a26931;background:var(--paper-art);
+  box-shadow:none;border-radius:3px;padding:6px 8px;color:#4e250f;font:16px/1.25 Georgia,serif;min-height:48px;text-align:left
+}
+.kingdom .map-ledger .price-move{background:#fff2d473;padding:5px;border-inline:0}
+.price-move span:nth-child(2){flex:1;min-width:0}
+.price-move .ware{width:34px}
+.price-move small{font-size:14px;display:block}
+.kingdom .price-move svg{color:#76401a}
+.price-move:hover,.kingdom .map-ledger .price-move:hover{filter:brightness(1.05)}
+@media(max-width:350px){
+  .kingdom .map-ledger .price-move{font-size:15px;gap:5px}
+  .kingdom .map-ledger .price-move .ware{width:26px}
+  .closing-bell h3 svg{display:none}
+}
+.roll-call>div{padding:5px 2px}
+.roll-call>div>span{display:flex;align-items:center;gap:7px;min-width:0}
+.roll-call b{flex:none}
+.roll-call i:not(.seat--1){
+  display:inline-block;flex:none;width:30px;height:30px;border-radius:50%;
+  border:2px solid #a46b25;box-shadow:0 0 0 1px #673610;
+  background:url('./council.webp') var(--seat,10%) 33.4%/690% auto no-repeat
+}
+.roll-call .seat-1{--seat:29.3%}
+.roll-call .seat-2{--seat:48.6%}
+.roll-call .seat-3{--seat:68%}

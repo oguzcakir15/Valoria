@@ -1,3 +1,5 @@
+import {ClosingBell,PriceMove} from './ClosingBell'
+import {publicRound,morningMove,type Call,type Round} from './priceCalls'
 import {PocketNav} from './PocketNav'
 import {eventClock,queueReads} from './sync'
 import {Results} from './Results'
@@ -47,8 +49,9 @@ const reserve=(o:Order)=>{
 }
 const total=(list:Order[])=>list.reduce((n,o)=>n+reserve(o),0)
 
-type MarketProps={pocket:boolean;seats:string[];chat:React.MouseEventHandler<HTMLButtonElement>;online:boolean;enter:(id:string)=>Promise<void>;room:Room;userId:string;home:()=>void;practice:()=>void;closeGuide:()=>void}
-export default function Market({pocket,seats,chat,online,room,userId,home,practice,closeGuide,enter}:MarketProps){
+type Social={unread:number;onMap:(visible:boolean)=>void;previousCall?:Call;posted:boolean}
+type MarketProps=Social&{pocket:boolean;seats:string[];chat:React.MouseEventHandler<HTMLButtonElement>;online:boolean;enter:(id:string)=>Promise<void>;room:Room;userId:string;home:()=>void;practice:()=>void;onTimed:()=>void;onRound:(round:Round)=>void}
+export default function Market({pocket,seats,chat,online,room,userId,home,practice,onTimed,onRound,enter,...social}:MarketProps){
   const [sheet,setSheet]=useState<Snapshot|null>(null)
   const storage='valoria:draft:'+room.id+':'+userId
   useEffect(()=>{
@@ -65,7 +68,13 @@ export default function Market({pocket,seats,chat,online,room,userId,home,practi
     if(!sheet)return
     const event=marketNotice(previous.current,sheet)
     previous.current=sheet
-    if(event)signal(event)
+    if(event){
+      // The order sheet already announces a lock. Keep the sound but
+      // leave the chat button clear on very short screens.
+      if('ready' in sheet&&sheet.ready&&sheet.phase==='in_game'&&
+        document.querySelector('.exchange.pocket[data-page=orders] .closing-bell'))signal({sound:event.sound})
+      else signal(event)
+    }
   },[sheet,signal])
   const [error,setError]=useState('')
   const wakeMarket=useRef<()=>void>(()=>{})
@@ -91,7 +100,12 @@ export default function Market({pocket,seats,chat,online,room,userId,home,practi
   },[room.id,room.phase,online])
   const bidding=sheet!=null&&'auction' in sheet
   const hunting=sheet!=null&&'hunt' in sheet
-  useEffect(()=>{if(bidding||hunting)closeGuide()},[bidding,hunting,closeGuide])
+  useLayoutEffect(()=>{
+    if(sheet)onRound(publicRound(room.id,sheet))
+  },[room.id,sheet,onRound])
+  // Close an obscuring dialog once when a timed event starts. Reopening
+  // chat during that event keeps both the draft and a visible countdown.
+  useLayoutEffect(()=>{if(bidding||hunting)onTimed()},[bidding,hunting,onTimed])
   useEffect(()=>{
     if(!online){setReturning(true);return}
     let live=true,timer=0
@@ -160,7 +174,7 @@ export default function Market({pocket,seats,chat,online,room,userId,home,practi
     {online&&!sheet&&!error&&<p>Opening the exchange…</p>}
     {sheet&&('hunt' in sheet?<Hunt blocked={blocked} h={sheet.hunt} room={room.id} refresh={verify}/>:
       'auction' in sheet?<Auction blocked={blocked} key={'lot-'+sheet.day} lot={sheet.auction} receipts={sheet.auctions??[]} room={room.id}
-      refresh={verify}/>:<Exchange pocket={pocket} seats={seats} chat={chat} storage={storage} blocked={blocked} checking={checking} verify={verify} enter={enter} practice={practice} key={sheet.day+'-'+sheet.phase} s={sheet} room={room} userId={userId}
+      refresh={verify}/>:<Exchange {...social} pocket={pocket} seats={seats} chat={chat} storage={storage} blocked={blocked} checking={checking} verify={verify} enter={enter} practice={practice} key={sheet.day+'-'+sheet.phase} s={sheet} room={room} userId={userId}
       refresh={reload} home={home}/>)}
   </div>
 }
@@ -175,7 +189,7 @@ function Guild({s,cap}:{s:Sheet;cap:number}){
   </details>
 }
 
-function Exchange({pocket,seats,chat,s,room,userId,refresh,home,practice,enter,storage,blocked,checking,verify}:{pocket:boolean;seats:string[];chat:MarketProps['chat'];storage:string;blocked:boolean;checking:boolean;verify:()=>void;enter:MarketProps['enter'];s:Sheet;practice:()=>void;room:Room;userId:string;refresh:()=>void;home:()=>void}){
+function Exchange({onMap,unread,previousCall,posted,pocket,seats,chat,s,room,userId,refresh,home,practice,enter,storage,blocked,checking,verify}:Social&{pocket:boolean;seats:string[];chat:MarketProps['chat'];storage:string;blocked:boolean;checking:boolean;verify:()=>void;enter:MarketProps['enter'];s:Sheet;practice:()=>void;room:Room;userId:string;refresh:()=>void;home:()=>void}){
   const signal=useSignal()
   const [{orders:draft,business:planned,campaign:queued,story:draftStory,quote:offered},setDraft]=useState<{orders:Order[];business:number|null;campaign:number|null;story:number|null;quote:number|null}>(()=>{
 
@@ -199,11 +213,24 @@ function Exchange({pocket,seats,chat,s,room,userId,refresh,home,practice,enter,s
   const [error,setError]=useState('')
   const done=s.phase==='results'
   const [panel,setPanel]=useState('Exchange')
+  const [historyTarget,setHistoryTarget]=useState({index:0,visit:0})
+  const move=morningMove(s.day,s.history,previousCall)
+  function seeHistory(index:number){
+    setHistoryTarget(t=>({index,visit:t.visit+1}))
+    if(mapOpen)leaveMap('History')
+    else visit('History')
+  }
+  useEffect(()=>{
+    if(panel!=='History'&&historyTarget.visit)setHistoryTarget({index:0,visit:0})
+  },[panel,historyTarget.visit])
   const [page,setPage]=useState<'prices'|'ticket'|'orders'>(s.ready?'orders':'prices')
   const reviewing=panel==='Exchange'&&page==='orders'&&!done
   const screen=pocket&&panel==='Exchange'?page:panel
   useLayoutEffect(topOfDesk,[done,screen])
   useEffect(()=>{if(s.ready)setError('')},[s.ready])
+  useLayoutEffect(()=>{
+    if(s.ready&&reviewing&&pocket)topOfDesk()
+  },[s.ready,reviewing,pocket])
   const locked=s.orders.filter(o=>o.filled===null)
   const [newsPage,setNewsPage]=useState('Herald')
   // A trading day mounts afresh after a close. Never cover another open
@@ -420,6 +447,7 @@ function Exchange({pocket,seats,chat,s,room,userId,refresh,home,practice,enter,s
           onClick={()=>{setConfirm(false);setMapOpen(true)}}><Map size={16} aria-hidden/> Map</button>}
       </nav>}
       {mapOpen&&!done&&<Kingdom s={s} days={room.game_days} actions={actions} available={available}
+        unread={unread} onMap={onMap} move={move} call={previousCall} history={seeHistory}
         tips={tips} practice={practice} dismiss={dismissTips} last={last} huntTonight={huntTonight}
         blocked={blocked} visit={leaveMap} close={()=>leaveMap()} chat={chat}/>}
       <div key={panel} className="panel-change" data-guide={panel!=='Exchange'?panel:done?'Results':
@@ -435,7 +463,7 @@ function Exchange({pocket,seats,chat,s,room,userId,refresh,home,practice,enter,s
         panel==='Contracts'?<Contracts s={s} orders={orders} quote={quote} funds={available+commitment}
           ledger={ledger} text={quoteText} edit={v=>{setQuoteText(v);setQuoteEdited(true)}}
           locked={s.ready||busy} save={v=>{save(draft,planned,queued,v);setQuoteEdited(false)}} review={()=>visit('Orders')} trade={openQuote}/>:
-        panel==='History'?<History s={s} initial={good-1} open={openQuote}/>:panel==='Report'?<Report s={s} actions={actions} review={()=>visit('Orders')}/>:
+        panel==='History'?<History key={historyTarget.visit} s={s} initial={historyTarget.visit?historyTarget.index:good-1} open={openQuote}/>:panel==='Report'?<Report s={s} actions={actions} review={()=>visit('Orders')}/>:
         panel==='Standings'?<Standings s={s} days={room.game_days}/>:<>
       {done?<Results seats={seats} s={s} blocked={blocked} room={room} guest={userId} enter={enter} home={home}/>:
       <div className="exchange-grid">
@@ -498,6 +526,8 @@ function Exchange({pocket,seats,chat,s,room,userId,refresh,home,practice,enter,s
           {pocket&&s.ready&&<p>Today’s trading is locked.</p>}
           </div>
           <div className="daily-sheet">
+          {s.ready&&<ClosingBell seats={seats} s={s} days={room.game_days} huntTonight={huntTonight}
+            posted={posted} blocked={blocked} unread={unread} chat={chat}/>}
           <h3 id="order-list" tabIndex={-1}>Private orders · {orders.length}/4</h3>
           {pocket&&!s.ready&&changed&&<button className="resume-edit" onClick={backToTicket}>Unsaved {goods[good-1]} changes · Return to ticket</button>}
           {pocket&&!orders.length&&!s.ready&&<p className="market-note">No trades saved. You can still end the day.</p>}
@@ -516,10 +546,9 @@ function Exchange({pocket,seats,chat,s,room,userId,refresh,home,practice,enter,s
           <p>Available <strong>{money(available)}</strong> · Reserved {money(reserved)}</p>
           {invalidQuote&&<p role="alert">Edit or remove the saved quote to match today’s Crown budget.</p>}
           {available<0&&<p role="alert">Reduce a reservation before ending the day.</p>}
-          {s.ready&&<p>{ready===s.players.length?'The market is closing.':'Waiting for '+s.players.filter(p=>!p.ready).map(p=>p.name).join(', ')+' to end the day.'}</p>}
           {!s.ready&&(blocked||checking)?<p role="status">{checking?'Checking your latest decisions…':'Waiting for current prices. You can still edit your draft.'}</p>:
             !s.ready&&error&&<p role="alert">{error}</p>}
-          {s.ready?<strong>Orders locked for today.</strong>:confirm?
+          {s.ready?null:confirm?
             <div className="confirm-orders" tabIndex={-1}>
               {changed&&<p role="alert">The order form has unsaved changes. Only the saved order sheet will be locked. Cancel to {existing?'update':'add'} your order.</p>}
               <strong>Day {s.day} · {orders.length?'Orders to lock':'No trades queued'}</strong>
@@ -545,6 +574,7 @@ function Exchange({pocket,seats,chat,s,room,userId,refresh,home,practice,enter,s
         </section>
         {!pocket&&<Holdings s={s} orders={orders} available={available} select={tradeGood} open={openInventory}/>}
         <div className="desk-notices" tabIndex={-1}>
+          {move&&<PriceMove move={move} call={previousCall} open={seeHistory}/>}
           {tips&&!s.ready&&!actions&&<FirstTurn practice={practice} news={()=>visit('News')} dismiss={dismissTips}/>}
           {s.treasure&&s.treasure.day===s.day-1&&<HuntResult t={s.treasure}/>}
           <ContractNotice s={s} orders={orders} ledger={ledger} funds={available+commitment} quote={quote} open={()=>{setConfirm(false);setPanel('Contracts')}}/>

@@ -1,0 +1,60 @@
+/* Room chat keeps a single message history between the inn and the market. */
+dialog.chat-game.expanded{background:var(--paper-art);border:4px double #a97129}
+.chat-game .round-line,.chat-game .call-preview,.call-choices{
+  display:flex;align-items:center;justify-content:space-between;gap:5px;color:#4d290e;
+  padding:5px 10px;border-bottom:3px double #ab7944;font:600 15px/1.2 Georgia,serif
+}
+.chat-game .round-line{flex:none;min-height:36px;background:#fff0c461}
+.chat-game .round-line button,.chat-game .call-preview button{
+  color:#60300c;background:none;border:none;text-decoration:underline;text-underline-offset:3px;
+  min-height:44px;font:inherit;white-space:nowrap;padding:0 3px
+}
+.chat-game .round-line.live{background:#732e15;color:#fff3c7}
+.chat-game .round-line.live button{color:inherit}
+.chat-game .round-line.live b{font-size:18px;font-variant-numeric:tabular-nums}
+.chat-game .messages{min-height:0}
+.chat-game .chat-compose{padding:7px 9px;flex:none}
+.chat-game .call-preview,.chat-game .call-choices{padding:0 0 6px;margin-bottom:6px}
+.call-choices>span{flex:1;min-width:0}
+.call-choices small{display:block;font-weight:400;font-size:14px}
+.call-choices button{
+  border:1px solid #956033;background:#fff3cbc2;border-radius:6px 2px;
+  min-height:44px;min-width:46px;font-weight:bold;padding:4px clamp(4px,1.4vw,12px);color:#442209
+}
+.call-choices button:hover,.call-choices button:focus-visible{background:var(--enamel);color:#ffe899}
+.chat-panel .call-close{font-size:14px;color:#3e2809;margin-top:3px;font-weight:bold}
+.chat-game .send-button{min-height:44px;min-width:44px;background:var(--enamel)}
+.chat-game .chat-header{gap:2px}
+.chat-game .chat-header-title{min-width:0}
+.chat-game .chat-header-title small{line-height:1.2}
+.chat-game .chat-compose input{min-width:0}
+.chat-game.expanded .chat-tools button{min-height:44px;min-width:44px}
+.chat-game.expanded .chat-expand{display:none}
+@media(max-width:420px){
+  .chat-game.expanded .chat-header{padding:4px 10px}
+  .chat-game.expanded .chat-header-title small{display:none}
+  .chat-game .round-line{font-size:14px;padding:0 8px}
+  .chat-game .call-choices{font-size:14px}
+  .chat-game .compose-hint{font-size:13px}
+}
+@media(max-height:470px) and (orientation:landscape){
+  .inside .chat-game.expanded{height:calc(100dvh - 12px);max-height:calc(100dvh - 12px);overflow-y:auto}
+  .inside .chat-game.expanded .chat-header,.inside .chat-game .round-line{padding-block:0}
+  .inside .chat-game.expanded .messages{min-height:56px;padding-block:3px}
+  .chat-game .chat-compose{padding-block:4px}
+  .chat-game .call-preview,.chat-game .call-choices{padding:0;margin-bottom:3px;border:0}
+  .call-choices small{display:inline;margin-right:8px}
+  .chat-game .compose-hint{padding-top:2px}
+  .chat-game .chat-empty span{display:none}
+}
+.chat-game .chat-message p{font:16px/1.28 Georgia,serif}
+.chat-game .message-meta,.chat-game .message-meta time{font-size:13px}
+.chat-game .chat-empty h3{font-size:17px;line-height:1.25}
+.chat-game .chat-header-title strong{font-size:18px}
+.chat-game .chat-header-title small{font-size:11px}
+.chat-game .message-meta strong{overflow-wrap:anywhere;min-width:0}
+.chat-game .message-meta time{white-space:nowrap}
+@media(max-height:470px) and (orientation:landscape){
+ .chat-game .chat-message p{font-size:15px}
+ .chat-game .chat-empty h3{font-size:16px}
+}

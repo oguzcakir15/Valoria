@@ -1,7 +1,9 @@
+import {CallChoices,CallClose,RoundLine} from './RoundChat';
+import {callText,directions,settledCalls,type Round,type Call,type Topic} from './priceCalls';
 import {queueReads} from './sync';
 import {SoundButton,useSignal} from './Soundscape';
 import {lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
-import {BookOpen, Check, ChevronDown, Ship, ArrowRight, Crown, Expand, LogOut, MessageCircle, Moon, Send, Shield, Sun, Users, Wifi, WifiOff, X} from 'lucide-react';
+import {BellOff, Bell, BookOpen, Check, ChevronDown, Ship, ArrowRight, Crown, Expand, LogOut, MessageCircle, Moon, Send, Shield, Sun, Users, Wifi, WifiOff, X} from 'lucide-react';
 import type {RealtimeChannel} from '@supabase/supabase-js';
 import {isConfigured,supabase} from './client';
 import type {ChatMessage,ChatView,Member,Room} from './types';
@@ -85,6 +87,31 @@ export default function App(){
   const [guide,setGuide]=useState<GuideMode|null>(null);
   const practice=()=>setGuide('practice');
   const closeGuide=useCallback(()=>setGuide(null),[]);
+  const [mapOpen,setMapOpen]=useState(false);
+  const [market,setMarket]=useState<Round|null>(null);
+  const publishRound=useCallback((next:Round)=>{
+    setMarket(old=>{
+      if(!old||old.room!==next.room||old.day!==next.day)return next;
+      // Prices and completed days stay fixed within the trading phase.
+      // Short event snapshots omit the history until the next morning.
+      if(next.endsAt!=null)return {...next,history:old.history};
+      return old.phase===next.phase&&old.ready===next.ready&&old.count===next.count?old:next;
+    });
+  },[]);
+  const round=room&&room.phase!=='lobby'&&market?.room===room.id?market:null;
+  const calls=useMemo(()=>settledCalls(round?.history??[]),[round?.history]);
+  const myMessages=useMemo(()=>messages.filter(m=>m.sender_id===userId),[messages,userId]);
+  const previousCall=round?.topic?myMessages.slice().reverse().map(m=>calls.get(m.body))
+    .find(c=>c?.day===round.day-1):undefined;
+  const question=round?.topic;
+  const posted=useMemo(()=>!!question&&directions.some(d=>{
+    const text=callText(question,d);
+    return myMessages.some(m=>m.body===text);
+  }),[question,myMessages]);
+  const interrupt=useCallback(()=>{
+    setGuide(null);
+    setChatView(view=>view==='expanded'?priorChat.current:view);
+  },[]);
   const currentRoomRef=useRef<string|null>(null);
   const userRef=useRef<string|null>(null);
   const chatOpenRef=useRef(true);
@@ -242,7 +269,10 @@ export default function App(){
       void client.removeChannel(channel);
     };
   },[room?.id,loadRoom,loadMessages]);
-  useEffect(()=>{chatOpenRef.current=visibleChat!=='closed';if(visibleChat!=='closed')setUnread(0)},[visibleChat]);
+  useLayoutEffect(()=>{
+    chatOpenRef.current=visibleChat==='expanded'||visibleChat==='compact'&&!mapOpen;
+    if(chatOpenRef.current)setUnread(0);
+  },[visibleChat,mapOpen]);
   useEffect(()=>{mutedRef.current=muted;if(muted)setUnread(0)},[muted]);
   useEffect(()=>{if(room?.phase==='lobby')setChatView('compact')},[room?.phase]);
 
@@ -388,22 +418,33 @@ export default function App(){
             </div>
           </>:
           <Suspense fallback={<p role="status">Opening the exchange…</p>}>
-          <Market pocket={narrowGame} seats={members.map(m=>m.nickname)} chat={expandChat} online={online} key={room.id} enter={attachRoom} practice={practice} closeGuide={closeGuide} room={room} userId={userId!} home={()=>{
+          <Market pocket={narrowGame} seats={members.map(m=>m.nickname)} chat={expandChat} online={online} key={room.id} enter={attachRoom} practice={practice}
+            onTimed={interrupt} onRound={publishRound} onMap={setMapOpen} unread={unread}
+            previousCall={previousCall} posted={posted} room={room} userId={userId!} home={()=>{
             currentRoomRef.current=null;localStorage.removeItem(storageKey);setRoom(null);
             setMessages([]);setMembers([]);setConnection('Disconnected');setUnread(0)
           }}/>
           </Suspense>}
         </section>
-        <ChatPanel key={room.id} online={online} view={visibleChat} room={room} myId={userId!} names={visibleNames} messages={messages} onSend={send} onExpand={expandChat} onCompact={()=>setChatView('compact')} onCancel={()=>setChatView(priorChat.current)} onClose={event=>{chatOpener.current??=event.currentTarget;setChatView('closed')}} muted={muted} onMute={()=>setMuted(v=>!v)}/>
+        <ChatPanel key={room.id} round={round} calls={calls} posted={posted} online={online} view={visibleChat} room={room} myId={userId!} names={visibleNames} messages={messages} onSend={send} onExpand={expandChat} onCompact={()=>setChatView('compact')} onCancel={()=>setChatView(priorChat.current)} onClose={event=>{chatOpener.current??=event.currentTarget;setChatView('closed')}} muted={muted} onMute={()=>setMuted(v=>!v)}/>
         {!dialogChat&&chatView==='closed'&&<button className="floating-chat" onClick={event=>{chatOpener.current=event.currentTarget;setChatView('compact')}} aria-label={`Open room chat${unread?' '+unread+' unread messages':''}`}><MessageCircle size={22}/>{unread>0&&<span className="unread-bubble">{Math.min(unread,99)}</span>}</button>}
       </main>}
     <footer className="footer"><span>✦ THE GUILD OF VALORIA ✦</span><span className="footer-controls">{room?<><span>{room.phase==='lobby'?'THE INN · '+room.code:'THE REALM'}</span><button className="footer-chat" aria-haspopup="dialog" onClick={expandChat}><MessageCircle size={15}/> Chat{unread?` (${unread})`:''}</button></>:<span>MERCHANTS OF THE KINGDOM</span>}</span></footer>
   </div>;
 }
 
-interface ChatProps {online:boolean;room:Room; myId:string;names:Map<string,string>;messages:ChatMessage[];view:ChatView;onSend:(body:string,nonce:string)=>Promise<void>;onExpand:React.MouseEventHandler<HTMLButtonElement>;onCompact:()=>void;onCancel:()=>void;onClose:React.MouseEventHandler<HTMLButtonElement>;muted:boolean;onMute:()=>void}
-function ChatPanel({online,room,myId,names,messages,view,onSend,onExpand,onCompact,onCancel,onClose,muted,onMute}:ChatProps){
+interface ChatProps {round:Round|null;calls:Map<string,Call>;posted:boolean;online:boolean;room:Room; myId:string;names:Map<string,string>;messages:ChatMessage[];view:ChatView;onSend:(body:string,nonce:string)=>Promise<void>;onExpand:React.MouseEventHandler<HTMLButtonElement>;onCompact:()=>void;onCancel:()=>void;onClose:React.MouseEventHandler<HTMLButtonElement>;muted:boolean;onMute:()=>void}
+function ChatPanel({round,calls,posted,online,room,myId,names,messages,view,onSend,onExpand,onCompact,onCancel,onClose,muted,onMute}:ChatProps){
   const [draft,setDraft]=useState('');
+  const [template,setTemplate]=useState<Topic|null>(null);
+  // An untouched suggestion belongs to one trading day. Never discard typed text.
+  const expired=!!template&&!!round&&(template.day!==round.day||!round.topic)&&
+    directions.some(d=>callText(template,d)===draft);
+  function suggest(body:string){
+    setTemplate(body?round?.topic??null:null);
+    setDraft(body);
+    setSendError('');
+  }
   const [sending,setSending]=useState(false);
   const [sendError,setSendError]=useState('');
   const logRef=useRef<HTMLDivElement|null>(null);
@@ -421,11 +462,15 @@ function ChatPanel({online,room,myId,names,messages,view,onSend,onExpand,onCompa
   },[view]);
   const retry=useRef<{body:string;nonce:string}|null>(null);
   const latest=messages.at(-1);
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     const log=logRef.current;
     if(!log){following.current=true;return}
     if(following.current||latest?.sender_id===myId)log.scrollTop=log.scrollHeight;
   },[latest?.id,view,myId]);
+  useLayoutEffect(()=>{
+    const log=logRef.current;
+    if(log&&following.current)log.scrollTop=log.scrollHeight;
+  },[round?.day,round?.phase,posted,!!draft]);
   // A send can reach the room even when its response is lost.
   useEffect(()=>{
     const pending=retry.current;
@@ -435,7 +480,7 @@ function ChatPanel({online,room,myId,names,messages,view,onSend,onExpand,onCompa
     setDraft(current=>current.trim()===pending.body?'':current);
   },[messages,myId]);
   const submit=async()=>{
-    const message=draft.trim();if(!online||!message||sending)return;
+    const message=draft.trim();if(!online||!message||sending||expired)return;
     setSending(true);setSendError('');
     if(retry.current?.body!==message)retry.current={body:message,nonce:crypto.randomUUID()};
     try{
@@ -449,8 +494,9 @@ function ChatPanel({online,room,myId,names,messages,view,onSend,onExpand,onCompa
   if(view==='closed')return null;
   const panel='chat-panel '+(room.phase==='lobby'?'chat-lobby':'chat-game');
   const content=<>
-    <div className="chat-header"><div className="chat-header-title"><MessageCircle size={20}/><div><strong>Room Chat</strong><small>THE GUILD'S CONVERSATION</small></div></div><div className="chat-tools"><button onClick={onMute} title={muted?'Unmute chat indicators':'Mute chat indicators'} aria-label={muted?'Unmute chat':'Mute chat'}>{muted?'♩':'♫'}</button><button className="chat-expand" aria-haspopup={view==='expanded'?undefined:'dialog'} onClick={view==='expanded'?onCompact:onExpand} title={view==='expanded'?'Compact chat':'Expand chat'} aria-label={view==='expanded'?'Compact chat':'Expand chat'}>{view==='expanded'?<ChevronDown size={19}/>:<Expand size={16}/>}</button>{room.phase!=='lobby'&&<button onClick={onClose} aria-label="Close chat"><X size={18}/></button>}</div></div>
-    <div className="chat-rule"><span>✦</span> ONE CONVERSATION THROUGHOUT THE MATCH <span>✦</span></div>
+    <div className="chat-header"><div className="chat-header-title"><MessageCircle size={20}/><div><strong>Room Chat</strong><small>THE GUILD'S CONVERSATION</small></div></div><div className="chat-tools"><button onClick={onMute} title={muted?'Unmute chat indicators':'Mute chat indicators'} aria-label={muted?'Unmute chat':'Mute chat'}>{muted?<BellOff size={18}/>:<Bell size={18}/>}</button><button className="chat-expand" aria-haspopup={view==='expanded'?undefined:'dialog'} onClick={view==='expanded'?onCompact:onExpand} title={view==='expanded'?'Compact chat':'Expand chat'} aria-label={view==='expanded'?'Compact chat':'Expand chat'}>{view==='expanded'?<ChevronDown size={19}/>:<Expand size={16}/>}</button>{room.phase!=='lobby'&&<button onClick={onClose} aria-label="Close chat"><X size={18}/></button>}</div></div>
+    {round?<RoundLine round={round} expanded={view==='expanded'} back={onCancel}/>:
+      <div className="chat-rule"><span>✦</span> ONE CONVERSATION THROUGHOUT THE MATCH <span>✦</span></div>}
     <div className="messages" ref={logRef} onScroll={e=>{
       const log=e.currentTarget;
       scrollPosition.current=log.scrollTop;
@@ -458,9 +504,11 @@ function ChatPanel({online,room,myId,names,messages,view,onSend,onExpand,onCompa
     }} tabIndex={0} aria-label="Room messages" role="log" aria-live="polite" aria-relevant="additions text">
       {messages.length===0?<div className="chat-empty"><span>❦</span><h3>The tavern awaits its first tale.</h3><p>Greet your fellow merchants.</p></div>:<>
         {messages.length===100&&<p className="history-note">Showing the newest 100 messages; older history remains saved.</p>}
-        {messages.map((msg,i)=>{const mine=msg.sender_id===myId;return <div className={`chat-message ${mine?'mine':''}`} key={msg.id}><div className={`chat-avatar chat-avatar-${i%4}`}>{mine?'✦':names.get(msg.sender_id)?.[0]?.toUpperCase()??'?'}</div><div className="chat-message-content"><div className="message-meta"><strong>{mine?'You':names.get(msg.sender_id)??'Former merchant'}</strong><time dateTime={msg.created_at}>{new Date(msg.created_at).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})}</time></div><p>{msg.body}</p></div></div>})}</>}
+        {messages.map((msg,i)=>{const mine=msg.sender_id===myId,call=calls.get(msg.body);return <div className={`chat-message ${mine?'mine':''}`} key={msg.id}><div className={`chat-avatar chat-avatar-${i%4}`}>{mine?'✦':names.get(msg.sender_id)?.[0]?.toUpperCase()??'?'}</div><div className="chat-message-content"><div className="message-meta"><strong>{mine?'You':names.get(msg.sender_id)??'Former merchant'}</strong><time dateTime={msg.created_at}>{new Date(msg.created_at).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})}</time></div><p>{msg.body}</p>{call&&<CallClose call={call}/>}</div></div>})}</>}
     </div>
-    <form className="chat-compose" onSubmit={e=>{e.preventDefault();void submit()}}><div className="compose-line"><input value={draft} onChange={e=>setDraft(e.target.value.slice(0,limit))} aria-label="Chat message" placeholder="Speak to the guild…" maxLength={limit} autoComplete="off"/><button type="submit" disabled={!online||sending||!draft.trim()} className="send-button" aria-label="Send chat message"><Send size={17}/></button></div><div className="compose-hint"><span>{sendError?<span className="chat-error" role="alert">{sendError}</span>:"Messages are visible only to room members"}</span><span>{draft.length}/{limit}</span></div></form>
+    <form className="chat-compose" onSubmit={e=>{e.preventDefault();void submit()}}>
+      {round&&<CallChoices round={round} posted={posted} draft={draft} edit={suggest} sending={sending} expired={expired}/>}
+      <div className="compose-line"><input value={draft} onChange={e=>{setTemplate(null);setDraft(e.target.value.slice(0,limit))}} aria-label="Chat message" placeholder="Speak to the guild…" maxLength={limit} autoComplete="off"/><button type="submit" disabled={!online||sending||expired||!draft.trim()} className="send-button" aria-label="Send chat message"><Send size={17}/></button></div><div className="compose-hint"><span>{sendError?<span className="chat-error" role="alert">{sendError}</span>:"Messages are visible only to room members"}</span><span>{draft.length}/{limit}</span></div></form>
   </>;
   return view==='expanded'
     ? <dialog ref={dialog} className={panel+' expanded'} aria-label="Room chat"
