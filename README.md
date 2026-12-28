@@ -8,13 +8,15 @@ Two to four merchants trade for 10, 15 or 30 days. Create a lobby, share its fou
 
 Use **How to Play → Practice trade** on the title screen, **Learn to play** at the inn or **Practice a trade** on Day 1. Try a £20 buy limit and then £25 for two units of wheat. The practice market closes at £25. This lesson runs locally and leaves the saved order sheet and cash untouched. Live timers continue while help is open.
 
-The book in the header opens the rules throughout a match. Dismiss the Day 1 tips with the cross to hide them on this browser.
+On the map, **Your first day** offers the Herald and a practice trade. In landscape, tap **Your first day** in the header to open the note. Dismiss the tips with the cross to hide them on this browser. The book in the header opens the relevant rules first, with every other chapter below. **Your first three days** is always available in the book.
+
+On Day 1, **History** lists opening prices and **Report** links to your private orders. Once everyone confirms, check the next morning’s note and open **Report** to see each fill or missed limit. Use **All prices & supply** for the full market. Choose an earlier day to revisit your receipts. **History** now has a chart for each good. Drag the slider to inspect past prices and volumes. **Standings** highlights your row and explains the estimates under **Scoring & privacy**.
 
 ## Playing on a phone
 
 The map opens at the start of each day unless you switch it off. Choose a landmark, or close the map to use the navigation bar. The bar sits along the bottom in portrait and moves to the side on short landscape screens.
 
-- **Trade** shows six prices, your quantities and changes. Tap a good to open its ticket. Saving a trade opens **Orders**.
+- **Trade** shows six prices, your quantities and changes. Tap a good to open its ticket. Tap **Break-even** for the fee calculation. Saving a trade opens **Orders**.
 - **Orders** lists saved decisions. Edit or remove a trade, choose another good or confirm End Day. If the ticket has unsaved changes, follow the link to finish editing it. **Locked** opens the same sheet after submitting.
 - **News** opens the Herald. Tap a good to compare both sources, see which reports are rumours and go to its ticket. The tabs above the paper open the Spy Report and Tavern.
 - **More** opens Inventory, Businesses, Contracts, Auction Hall, History, Report and Standings. In **Businesses**, expand a charter to read the terms or open the full comparison.
@@ -26,13 +28,13 @@ Auctions and hunts open automatically. The ordinary navigation bar returns when 
 
 At the illustrated market stall, select any of the six goods on the price board or in Your holdings to open its ticket. **Day notices** jumps to announcements and **Orders** to your private order sheet. Use the plus and minus controls or enter whole units and a limit in £5 steps. **Add order** saves the draft. Select the good again to edit the order, or remove it from Private orders. Confirm End Day to lock up to four orders.
 
-**Inventory** opens your private ledger from the market or the map’s cash panel. **Open ledger** under Your holdings goes to the same screen. Goods shows the value at current quotes, current stock and the quantity still free after saved sales and royal deliveries. A buy adds stock only when it fills. Businesses lists holdings, today's income and any pending purchase. Finances separates available cash from reservations and shows the game's current wealth estimate. Use the arrow keys to switch tabs. Select a good to trade it or choose **Back to orders** to keep editing the ticket.
+**Inventory** opens your private ledger from the market or the map’s cash panel. **Open ledger** under Your holdings goes to the same screen. Goods shows the value at current quotes, current stock and the quantity still free after saved sales and royal deliveries. A buy adds stock only when it fills. Businesses lists holdings, today's income and any pending purchase. Finances separates available cash from reservations and shows the game's current wealth estimate. Use the arrow keys to switch tabs. Select a good to trade it. **Back to orders** opens your order sheet on a phone and returns to the ticket on desktop.
 
 ## Kingdom map
 
 The kingdom opens by default. Select **Map** during trading to return to it. Tap a building to open its screen. The marketplace opens trading, the windmill opens businesses, the castle opens royal contracts and the herald’s tower opens the news. The auction hall shows previous lots and winning bids. Timed bidding and hunts still open automatically.
 
-Tap the cash amount for the ledger. It shows stock, available funds and planned or locked actions. You can open the **Spy Report** and **Tavern** directly from the ledger. Use the navy bar for History, Report, Standings or Chat. Uncheck **Start on map** to open the exchange each morning instead. The browser remembers your choice. The artwork downloads when the map first opens.
+Tap the cash amount for the ledger. It shows available funds and planned or locked actions. Expand **Stock & shortcuts** for all six quantities, **Inventory**, **Spy Report** and **Tavern**. Use the navy bar for History, Report, Standings or Chat. Uncheck **Start on map** to open the exchange each morning instead. The browser remembers your choice. The artwork downloads when the map first opens.
 
 ## Business District and Herald
 
@@ -165,6 +167,8 @@ The November selections are the visual baseline. Keep the crowned lion, night bl
 
 ### Phone regression checks
 
+- On a fresh browser, open practice from the map, try £20 and £25 and confirm cash and orders have not changed. Dismiss the tips on one device, refresh and check that the second device still shows them.
+- Inspect the opening prices and the first private report. Submit a low buy limit, then compare the morning note with the actual closing price and your receipt. Skip the next day. Reopen the earlier report and expand all six supply rows. Check the book opens the appropriate chapter in each view.
 - At 320, 390 and 844 pixels wide, open Trade from the map, read the Herald and pick a good. Check the ticket opens with today's quote. Edit the quantity, rotate the screen and check both fields. Open Orders before saving and return to the unfinished ticket.
 - Save two trades. Change one, remove the other and compare available cash in Inventory. Add a business and a sealed quote. Review the combined reservations, cancel confirmation and reload. Check that all three saved decisions survive. Lock the day, have the other player finish and review the earlier edition. Historical reports must have no trade button.
 - Check that chat drafts survive rotation. Verify the game bar stays clear of alerts and disappears during a timed auction, the hunt and the map. Test the smallest keyboard on a physical phone before release.

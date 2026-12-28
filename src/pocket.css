@@ -122,10 +122,29 @@ body:has(.pocket-nav) .guild-alert{bottom:calc(65px + env(safe-area-inset-bottom
   .dialog-chat .exchange.pocket.trading .market-title svg{display:none}
   .dialog-chat .exchange.pocket.trading .market-title h1:before,.dialog-chat .exchange.pocket.trading .market-title h1:after{display:none}
   .pocket.trading .confirm-orders{scroll-margin-top:4px}
-  .pocket.trading .ticket-editor .ticket-good{padding-right:118px;min-height:60px}
-  .pocket.trading .ticket-editor .ticket-good .ware{width:39px}
-  .pocket.trading .ticket-editor .ticket-good strong{font-size:18px}
-  .pocket.trading .ticket-editor .ticket-good>div span{font-size:14px}
-  .pocket.trading .ticket-editor .return-prices{position:absolute;top:59px;right:0;font-size:14px;padding:4px 6px;margin:0}
-  .pocket.trading .ticket-editor{position:relative}
+}
+
+/* Keep the price and the return route together, including after a rotation. */
+.pocket.trading .ticket-editor{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:5px
+}
+.pocket .ticket-editor> :is(h2,form,p){grid-column:1/-1;min-width:0}
+.pocket.trading .ticket-good{border:0;padding:0;min-height:46px}
+.pocket.trading .ticket-good .ware{width:42px}
+.pocket.trading .ticket-good strong{font-size:19px}
+.pocket.trading .ticket-good>div span{font-size:14px}
+.pocket.trading .return-prices{margin:4px 0;padding:4px 6px;font-size:14px;max-width:105px}
+.pocket .cost-notes{border-top:1px dashed #9b6c39;margin-top:2px}
+.pocket .cost-notes summary{line-height:44px;cursor:pointer;font-weight:bold;color:#642f12;font-size:15px}
+.pocket .cost-notes p{font-size:15px;line-height:1.36;margin:0 4px 9px}
+.pocket.trading .trade-preview{padding:4px 7px 0;margin:7px 0}
+.pocket.trading .trade-preview .limit-impact{font-size:15px;padding:5px;line-height:1.26}
+.pocket .ticket-editor .trade-tools button{padding-inline:6px}
+.pocket .ticket-editor .side-picker,.pocket .ticket-editor .market-fields{margin-bottom:6px}
+@container(max-width:300px){
+  .pocket.trading .return-prices{max-width:74px}
+  .pocket.trading .ticket-good .ware{width:32px}
+  .pocket.trading .ticket-good>div span{font-size:13px}
+  .pocket.trading .trade-preview>div{font-size:14px}
+  .pocket .ticket-editor .side-picker button{font-size:15px}
 }

@@ -5,7 +5,10 @@ import {fee} from './trading'
 
 const chapters=[
   ['Starting a match','Create a room and share the four digits privately, including any initial zero. Two to four players can play. Wait for everyone before the host starts. The code stops working once play begins. Return in the same browser to resume your guest session. Chat stays with the room.'],
-  ['Playing on a phone','Tap a landmark on the map, or close the map to see the navigation bar. Trade opens the price list. Tap a good for its order ticket. Orders shows your saved decisions and End Day. More opens the ledger, businesses, contracts, auction records and reports. Tap a good in News to compare sources.'],
+  ['Playing on a phone','Tap a landmark on the map, or close the map to see the navigation bar. Trade opens the price list. Tap a good for its order ticket. Orders shows your saved decisions and End Day. More opens the ledger, businesses, contracts, auction records and reports. Tap a good in News to compare sources. The book opens help for the current screen.'],
+  ['Your first three days','Day 1 · Read the Herald, compare two sources and try a small order or skip. Confirm End Day either way.\nDay 2 · Open Report to see what traded. A missed order expires. Decide whether to try again at today’s price.\nDay 3 · Check History for price changes. If you own goods, compare your average cost with the price you could sell at. You can also hold them.'],
+  ['Your daily report','Choose a day to see what actually traded. A buy can miss if the closing price exceeds your maximum. A sale can miss if it falls below your minimum. Eligible orders may share limited stock.\nCash is what you can spend before reservations. Wealth also counts stock and businesses. Open All prices & supply to check the rest of the market.'],
+  ['Inventory and finances','Owned is your total stock. Free is what remains after saved sales and royal deliveries. A buy adds goods only after it fills. Select a good to see its quote. Businesses lists your holdings. Finances shows how much cash is reserved and what you have left.'],
   ['How to win','Start with £2,000 each. Finish with the highest wealth. Standings estimate wealth during play. At the finish, stock is sold at liquidation prices, businesses count for 85% of their combined cost rounded to £5, and unpaid debts reduce your score. Check Report for your transactions and History for closing prices.'],
   ['Orders and End Day','Select a good, choose Buy or Sell and enter units and a price in £5 steps. A buy sets your maximum, a sale sets your minimum. Add or update the order on your sheet. You can trade up to four different goods each day. Confirm End Day to lock the sheet, even when skipping a day. When everyone locks, each good clears at one price. Orders may fill partly or miss. Each trade costs 0.5% rounded to £5.'],
   ['Reading the market','Select a good to compare today’s two reports. A verified quote only describes the opening price. Check earlier News editions to see how forecasts turned out. A wider limit can help an order fill at a worse price. Check the cash difference before saving. Break-even estimates assume full orders and include fees. Compare your limit with up to five recent closing prices. The bars in History show units traded across the whole market, including background merchants. Even at a price you accept, you share available units with other eligible orders. Report shows whether you missed on price or received fewer units.'],
@@ -18,13 +21,27 @@ const chapters=[
   ['Treasure Hunt','Stay online after Day 5, 8 or 15 in a 10-, 15- or 30-day game respectively. You have three minutes for three private puzzles and up to three different searches. Three mistakes on one puzzle switch you to practice. Among successful finders, fewest puzzle mistakes wins, then fewest wrong searches. Ties split the prize.'],
   ['Results and rematches','First place can be shared. Only you see your detailed breakdown. Use the slider to review each day. Your browser remembers scores and ranks for up to 30 completed campaigns viewed by this guest. The inn links back to your most recent finish. Anyone at the results screen can host a fresh lobby. Join before the host starts. Each player begins again with £2,000 and the new room has its own chat.'],
   ['If a player disconnects','Return using the original browser and profile. Avoid clearing site data. After ten minutes away, all remaining players may vote to abandon the game without a winner. A returning player cancels the vote.']
-]
+] as const
+
+// Keep the appropriate rule first while a player switches between rules and practice.
+const topics:Record<string,typeof chapters[number][0]>={
+  Exchange:'Orders and End Day',News:'News and rumours',Inventory:'Inventory and finances',
+  Report:'Your daily report',History:'Reading the market',Contracts:'Royal contracts',
+  Businesses:'Businesses','Auction Hall':'Auctions',Hunt:'Treasure Hunt',Results:'Results and rematches',
+  Welcome:'Your first three days',Lobby:'Starting a match'
+}
+function guideSections(){
+  const scene=document.querySelector<HTMLElement>('[data-guide]')?.dataset.guide
+  const topic=topics[scene??'']??'How to win'
+  return [...chapters.filter(([name])=>name===topic),...chapters.filter(([name])=>name!==topic)]
+}
 export type GuideMode='practice'|'rules'
 
 export function Guide({initial,close}:{initial:GuideMode;close:()=>void}){
   const dialog=useRef<HTMLDialogElement>(null)
   const page=useRef<HTMLDivElement>(null)
   const [mode,setMode]=useState(initial)
+  const [sections]=useState(guideSections)
   const [step,setStep]=useState(0)
   const [limit,setLimit]=useState(20)
   const filled=limit>=25
@@ -48,8 +65,8 @@ export function Guide({initial,close}:{initial:GuideMode;close:()=>void}){
         <button aria-pressed={mode==='rules'} onClick={()=>setMode('rules')}><BookOpen size={17}/>Game rules</button>
       </div>
       <div ref={page} className="book-page">
-        {mode==='rules'?chapters.map(([name,body])=><details key={name} open={name==='How to win'}>
-          <summary>{name}</summary><p>{body}</p></details>):
+        {mode==='rules'?sections.map(([name,body],i)=><details key={name} open={i===0}>
+          <summary>{name}</summary>{body.split('\n').map((line,j)=><p key={j}>{line}</p>)}</details>):
         <>
           <div className="lesson-index">Step {step+1} of 3 <span>Example only · Live timers keep running</span></div>
           <div className="lesson" aria-live="polite">

@@ -1,5 +1,23 @@
 import {recentMarket,outcome,type Order,type Trade,type Close} from './liquidity'
-import {money} from './marketInfo'
+import {goods,money} from './marketInfo'
+
+// Use the settlement, never today's quote or a local draft, for the morning note.
+export function tradeSummary(trades:Trade[]){
+  if(!trades.length)return 'You placed no market orders. Open News for today’s forecasts.'
+  if(trades.length>1){
+    const units=trades.reduce((n,t)=>n+(t.filled??0),0)
+    const requested=trades.reduce((n,t)=>n+t.qty,0)
+    return units+' of '+requested+' units traded across '+trades.length+' orders. Open Report for each result.'
+  }
+  const t=trades[0],status=outcome(t)
+  const good=goods[t.good-1].toLowerCase()
+  const buy=t.side==='buy'
+  if(status==='pending')return 'Waiting for the closing price.'
+  if(status==='limit')return goods[t.good-1]+' closed at '+money(t.price!)+', '+(buy?'above your maximum':'below your minimum')+' of '+money(t.price_limit)+'. No trade.'
+  if(status==='miss')return 'Your '+good+' price qualified, but no units were allocated to you.'
+  const quantity=status==='partial'?t.filled+' of '+t.qty+' units':t.filled+(t.filled===1?' unit':' units')
+  return 'You '+(buy?'bought ':'sold ')+quantity+' of '+good+' at '+money(t.price!)+' per unit.'
+}
 
 export function Comparison({history,orders,order}:{history:Close[];orders:Trade[];order:Order}){
   const m=recentMarket(history,orders,order)
@@ -24,6 +42,7 @@ export function Fill({trade}:{trade:Trade}){
     <div><strong className={status==='full'?'':'caution'}>{label} · {trade.filled}/{trade.qty}</strong>
       <span>Close {money(trade.price!)} · {limit}</span></div>
     {status==='partial'&&<small>Eligible orders shared the available units.</small>}
+    {status==='limit'&&<small>{trade.side==='buy'?'The price was above your maximum.':'The price was below your minimum.'} The order expired.</small>}
     {status==='miss'&&<small>Within limit, but no units were allocated to you.</small>}
   </div>
 }

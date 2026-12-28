@@ -380,7 +380,7 @@ export default function App(){
           {room.phase==='lobby'?<>
             <div className="section-strap"><span>Private lobby</span><span>{room.game_days} days · {playerCount}/4 seats filled</span></div>
             <div className="room-heading"><div><span className="kicker">WELCOME, {myName.toUpperCase()}</span><h1>The Merchant’s Inn</h1><p>{playerCount<2?'Invite at least one more merchant to begin.':isHost?'Start once everyone has joined.':'The host will start the game.'}</p></div><button className="tutorial-link" onClick={practice}><BookOpen size={17}/> Learn to play</button></div>
-            <div className="lobby-columns">
+            <div className="lobby-columns" data-guide="Lobby">
               <section className="parchment room-card"><div className="card-title"><Users size={19}/> <h2>The Merchant Council</h2><span className="pill">{playerCount} / 4</span></div>
                 <div className="player-list">{members.map((m,i)=><div className="player-entry" key={m.user_id}><span className={`avatar avatar-${i}`} aria-hidden="true">{['I','II','III','IV'][i]}</span><div className="player-descriptor"><strong>{m.nickname}</strong><small>{m.user_id===room.host_id?'Guild master':m.user_id===userId?'You · Merchant':'Fellow merchant'}</small></div>{m.user_id===room.host_id?<Crown size={17} className="gold"/>:<Check size={16}/>}</div>)}{Array.from({length:Math.max(0,4-playerCount)}).map((_,i)=><div className="waiting-player" key={i}><span className="waiting-avatar">+</span><span>Awaiting a merchant…</span></div>)}</div>
               </section>

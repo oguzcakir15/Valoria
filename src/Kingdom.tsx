@@ -1,8 +1,11 @@
 import {useLayoutEffect,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
-import {BookOpen,ChartNoAxesCombined,ChevronDown,Coins,Crown,Map,MessageCircle,ScrollText,Trophy,X} from 'lucide-react'
+import {ChartNoAxesCombined,ChevronDown,Coins,Crown,Map,MessageCircle,ScrollText,Trophy,X} from 'lucide-react'
 import type {Sheet} from './Market'
 import {goods,money} from './marketInfo'
+import {tradeSummary} from './Fills'
+import type {Trade} from './liquidity'
+import {activeContract} from './Contracts'
 import kingdom from './kingdom.webp'
 import './kingdom.css'
 
@@ -21,9 +24,31 @@ const locations=[
 
 type Props={
   s:Sheet;days:number;available:number;actions:string;blocked:boolean
+  last:Trade[];tips:boolean;dismiss:()=>void;practice:()=>void;huntTonight:boolean
   visit:(panel:string)=>void;close:()=>void;chat:React.MouseEventHandler<HTMLButtonElement>
 }
-export function Kingdom({s,days,available,actions,blocked,visit,close,chat}:Props){
+function morning({s,days,last,tips,actions,huntTonight}:Props){
+  if(s.ready){
+    const waiting=s.players.filter(p=>!p.ready).length
+    return {title:'Orders locked',note:waiting?'Waiting for '+waiting+' more merchant'+(waiting===1?'':'s')+' to end the day.':'The market is closing.'}
+  }
+  const contract=activeContract(s)
+  if(contract?.due===s.day){
+    const missing=contract.qty-s.stock[contract.good-1]
+    return {title:'Delivery due today',note:missing>0?'You still need '+missing+' '+goods[contract.good-1]+'. A buy must fill before delivery.':'You have the goods. Delivery is automatic after trading.'}
+  }
+  if(s.day===days)return {title:'Final trading day',note:'Unsold stock will be sold automatically at the end of today. Check your orders before confirming.'}
+  if(huntTonight)return {title:'Treasure Hunt tonight',note:'Stay online after trading and any auction. You’ll have three minutes to follow the clues.'}
+  if(actions)return {title:'Plan saved',note:'Review your choices and confirm End Day when you’re ready.'}
+  if(tips)return {title:'Your first day',note:'Finish with the most wealth to win. Read the Herald, then pick a good to trade.'}
+  if(s.day===1)return {title:'Merchant’s ledger',note:'Choose a landmark or open your orders to end the day.'}
+  return {title:'Yesterday’s trades',note:tradeSummary(last)}
+}
+
+export function Kingdom(props:Props){
+  const {s,days,available,actions,blocked,visit,close,chat,tips,practice,dismiss}=props
+  const {title,note}=morning(props)
+  const welcome=tips&&!actions&&!s.ready
   const ref=useRef<HTMLDialogElement>(null)
   const [expanded,expand]=useState(()=>matchMedia('(orientation:portrait)').matches)
   const [start,setStart]=useState(startsOnMap)
@@ -47,7 +72,9 @@ export function Kingdom({s,days,available,actions,blocked,visit,close,chat}:Prop
   return createPortal(<dialog ref={ref} className="kingdom" aria-label="Kingdom map"
     onCancel={e=>{e.preventDefault();if(expanded)expand(false);else close()}}>
     <header>
-      <span className="royal-name"><Crown aria-hidden size={22}/> Valoria</span>
+      {welcome?<button className="map-intro" aria-expanded={expanded} aria-controls="map-ledger"
+        onClick={()=>expand(!expanded)}>Your first day <ChevronDown size={16}/></button>:
+        <span className="royal-name"><Crown aria-hidden size={22}/> Valoria</span>}
       <strong>Day {s.day} of {days}</strong>
       <span className="map-ready" role="status">{blocked?'Sync pending':s.players.filter(p=>p.ready).length+' / '+s.players.length+' ready'}</span>
       <button className="map-coins" aria-expanded={expanded} aria-controls="map-ledger"
@@ -66,18 +93,30 @@ export function Kingdom({s,days,available,actions,blocked,visit,close,chat}:Prop
           </button>)}
       </div>
       <div className="map-ledger" id="map-ledger" role="region" aria-label="Merchant’s ledger" tabIndex={0} hidden={!expanded}>
-        <h2><BookOpen size={19}/> Merchant’s ledger</h2>
-        <div className="map-amounts"><span>Cash <b>{money(s.cash)}</b></span><span>Available <b>{money(available)}</b></span></div>
-        <p>{s.ready?'Locked':'Planned'} · {actions||'No orders or commitments'}</p>
-        <dl>{goods.map((name,i)=><div key={name}><dt>{name}</dt><dd>{s.stock[i]}</dd></div>)}</dl>
-        <div className="ledger-visits">
-          <button onClick={()=>visit('Orders')}>Review orders</button>
-          <button onClick={()=>visit('Inventory')}>Inventory</button>
+        <div className="morning-title">
+          <span aria-hidden className={'engraving '+(welcome?'herald-rider':'herald-port')}/>
+          <h2>{title}</h2>
+          {welcome&&<button aria-label="Dismiss first day tips" onClick={dismiss}><X size={18}/></button>}
         </div>
-        <div className="ledger-visits">
-          <button onClick={()=>visit('Spy Report')}>Spy Report</button>
-          <button onClick={()=>visit('Tavern')}>Tavern</button>
+        <p>{note}</p>
+        {actions&&<p className="map-plan">{s.ready?'Locked':'Planned'} · {actions}</p>}
+        {welcome&&<div className="ledger-visits">
+          <button className="read-herald" onClick={()=>visit('News')}>Read news</button>
+          <button onClick={practice} aria-haspopup="dialog">Practice a trade</button>
+        </div>}
+        <div className="map-amounts">
+          <span>Available <b>{money(available)}</b></span>
+          <button onClick={()=>visit('Orders')}>{s.ready?'View locked orders':'Review orders'}</button>
         </div>
+        <details className="map-stock" onToggle={e=>{if(e.currentTarget.open)e.currentTarget.scrollIntoView({block:'nearest'})}}>
+          <summary>Stock &amp; shortcuts</summary>
+          <dl>{goods.map((name,i)=><div key={name}><dt>{name}</dt><dd>{s.stock[i]}</dd></div>)}</dl>
+          <div className="ledger-visits">
+            <button onClick={()=>visit('Inventory')}>Inventory</button>
+            <button onClick={()=>visit('Spy Report')}>Spy Report</button>
+            <button onClick={()=>visit('Tavern')}>Tavern</button>
+          </div>
+        </details>
       </div>
     </div>
     <div className="map-settings">

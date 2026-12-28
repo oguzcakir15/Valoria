@@ -1,0 +1,53 @@
+.records{
+  container-type:inline-size;max-width:840px;margin:auto;padding:0 clamp(4px,1.4vw,20px) 6px;
+  color:#321d0d;font:16px/1.36 Georgia,serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+  background:var(--paper-art);border-radius:4px
+}
+.record-heading{display:flex;align-items:center;gap:10px;padding-block:3px 6px;margin-bottom:9px;border-block:1px solid #91501f;border-bottom:4px double #91501f}
+.record-heading .engraving{width:clamp(62px,19cqi,112px);flex:none}
+.record-heading h2{margin:0;flex:1;font:bold clamp(19px,5.7cqi,28px)/1.1 Georgia,serif;color:#59260e}
+.record-heading select{font-size:16px;min-height:44px;border:1px solid #925324;border-radius:4px;color:#42280f;background:#fff4cd88;padding:5px}
+.record-subtitle,.records h3{color:#692707;font-weight:bold;font-size:18px}
+.records .metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:#fff4cb69;border-block:1px solid #98672d}
+.records .metrics>div{padding:2px;justify-items:center;text-align:center}
+.records .metrics>div+div{border-left:1px solid #8c4c2366}
+.records .metrics .delta{justify-content:center}
+.records .delta:not(.gain,.loss) svg{display:none}
+.records .chart-box{background:var(--enamel);border:3px double #dbac51}
+.records .chart-box input{display:block;min-height:44px;margin:0}
+.records .chart-box svg{font-size:clamp(15px,calc(26px - 1.6cqi),20px)}
+.records .goods-picker{gap:5px;margin-bottom:0}
+.records .goods-picker button,.records .event-links button{min-height:44px;font-size:16px}
+.records .goods-picker button[aria-pressed=true]{background:var(--enamel);color:#ffe3a3}
+.records .trade-receipt{background:#fff8df61;padding:8px}
+.records .fill,.records .report-line,.records .market-note{font-size:15px}
+.records .my-place{background:#ae641b1c;box-shadow:inset 3px 0 #864210;padding-left:8px}
+@supports(grid-template-columns:subgrid){
+  .rank-list{display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:15px}
+  .records .rank-list .report-line{grid-column:1/-1;grid-template-columns:subgrid;column-gap:inherit}
+}
+.records .standing-margin{margin:0;background:var(--enamel);color:#ffdf9e;border-left:3px solid #c99543;padding:10px}
+.records .standing-margin span{color:#fff0ce;font-size:15px}
+.ledger-notes{border-block-end:1px solid #95582691}
+.ledger-notes summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;min-height:46px;font-weight:bold;color:#552907}
+.ledger-notes summary::-webkit-details-marker{display:none}
+.ledger-notes summary:after{content:'+' / '';font-size:22px}
+.ledger-notes[open] summary:after{content:'−' / ''}
+.records .opening-list{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;border-block:3px double #8f5f30}
+.opening-list>*{display:flex;align-items:center;gap:9px;min-height:51px;border:0;border-bottom:1px solid #ae754c88;background:none;color:inherit;font-size:17px}
+.opening-list b{margin-left:auto}
+.opening-list button:hover{background:#fff6dba6}
+.opening-list button>span:last-child{font-size:24px;color:#79410f}
+@container(max-width:515px){
+  .records .goods-picker{display:grid;grid-template-columns:repeat(3,1fr)}
+  .records .opening-list{grid-template-columns:1fr}
+  .records .metrics .delta svg{display:none}
+}
+@container(max-width:350px){
+  .record-heading{gap:6px}
+  .record-heading:has(select) .engraving{width:51px}
+  .records .metrics>div{font-size:13px}
+  .records .report-line{font-size:14px;grid-template-columns:minmax(0,1fr) auto auto;gap:7px}
+  .records .delta svg{display:none}
+  .records .chart-box svg{font-size:19px}
+}
