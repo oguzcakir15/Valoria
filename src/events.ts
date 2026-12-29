@@ -3,7 +3,8 @@ import type {AuctionSheet} from './Auction'
 import type {HuntSheet} from './Hunt'
 
 export type Cue='wood'|'coins'|'bell'|'gavel'
-export type Notice={sound:Cue;text?:string;timed?:boolean}
+// Null dismisses a superseded notice. A sound on its own leaves it in place.
+export type Notice={sound:Cue;text?:string|null;timed?:boolean}
 export type Snapshot=Sheet|AuctionSheet|HuntSheet
 
 // Compare confirmed snapshots, never polling times, estimated deadlines or bids in progress.

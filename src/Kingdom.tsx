@@ -3,7 +3,7 @@ import {createPortal} from 'react-dom'
 import {ChartNoAxesCombined,ChevronDown,Coins,Crown,Map,MessageCircle,ScrollText,Trophy,X} from 'lucide-react'
 import type {Sheet} from './Market'
 import {goods,money} from './marketInfo'
-import {PriceMove} from './ClosingBell'
+import {CrownRace,PriceMove} from './ClosingBell'
 import type {Move,Call} from './priceCalls'
 import {tradeSummary} from './Fills'
 import type {Trade} from './liquidity'
@@ -40,7 +40,7 @@ function morning({s,days,last,tips,actions,huntTonight}:Props){
     const missing=contract.qty-s.stock[contract.good-1]
     return {title:'Delivery due today',note:missing>0?'You still need '+missing+' '+goods[contract.good-1]+'. A buy must fill before delivery.':'You have the goods. Delivery is automatic after trading.'}
   }
-  if(s.day===days)return {title:'Final trading day',note:'Unsold stock will be sold automatically at the end of today. Check your orders before confirming.'}
+  if(s.day===days)return {title:'Final trading day',note:'Check your orders. Unsold stock sells automatically.'}
   if(huntTonight)return {title:'Treasure Hunt tonight',note:'Stay online after trading and any auction. You’ll have three minutes to follow the clues.'}
   if(actions)return {title:'Plan saved',note:'Review your choices and confirm End Day when you’re ready.'}
   if(tips)return {title:'Your first day',note:'Finish with the most wealth to win. Read the Herald, then pick a good to trade.'}
@@ -105,6 +105,7 @@ export function Kingdom(props:Props){
           {welcome&&<button aria-label="Dismiss first day tips" onClick={dismiss}><X size={18}/></button>}
         </div>
         <p>{note}</p>
+        <CrownRace s={s} days={days} open={()=>visit('Standings')}/>
         {move&&!s.ready&&!actions&&<PriceMove move={move} call={call} open={history}/>}
         {actions&&<p className="map-plan">{s.ready?'Locked':'Planned'} · {actions}</p>}
         {welcome&&<div className="ledger-visits">

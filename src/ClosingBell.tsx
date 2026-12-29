@@ -1,3 +1,4 @@
+import {racePosition} from './race'
 import {BellRing,Check,ChevronRight,MessageCircle,Hourglass} from 'lucide-react'
 import type {Sheet} from './Market'
 import {Ware} from './Catalogue'
@@ -14,6 +15,19 @@ export function PriceMove({move,call,open}:{move:Move;call?:Call;open:(index:num
       <small>{call?'Your call · '+call.direction+(movement(move)===call.direction?' ✓':''):'Largest price change'}</small></span>
     <strong className={change>0?'gain':change<0?'loss':''}>{change?(change>0?'+':'−')+money(Math.abs(change)):'Flat'}</strong>
     <ChevronRight size={17} aria-hidden/>
+  </button>
+}
+
+export function CrownRace({s,days,open}:{s:Sheet;days:number;open:()=>void}){
+  const left=days-s.day+1
+  if(left>3||left<1||s.phase!=='in_game'||s.abandoned)return null
+  const position=racePosition(s.players)
+  if(!position)return null
+  return <button type="button" className="crown-race" onClick={open}>
+    <i className="shield-mark" aria-hidden/>
+    <span><small>{left===1?'Final close':left+' closes left'} · Est. rank #{position.rank}</small>
+      <b>{position.line}</b></span>
+    <ChevronRight size={18} aria-hidden/>
   </button>
 }
 

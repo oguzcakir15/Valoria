@@ -102,9 +102,17 @@ In **Contracts**, select a decree to see the quantity, deadline and payment. Com
 
 In **Auction Hall**, review completed sales. When a live lot opens, bid for the whole lot in £5 steps. If another merchant raises, your amount stays put. Choose **Use minimum** to match the new minimum, then confirm your bid. Earlier sales are read-only. Reloading during a live auction shows only the current lot until trading resumes.
 
+## The race for the crown
+
+On the last three trading days, a red banner on the map ledger and the open order sheet shows your estimated rank and the gap to first place. If you lead, it shows the closest challenge. Tap the banner to open **Standings**. You can still edit orders until you confirm. The last close settles trades, sells remaining stock at independent prices and applies eligible Guild bonuses.
+
 ## After the final day
 
-Open **Results** to see the Merchant Hall of Fame. When merchants tie for first place, each appears on the left page. Share is the percentage of all settled wealth held by each merchant. Scroll past the rematch controls for your own wealth chart, individual business income and detailed receipts. Select **Host rematch** to open a fresh lobby. Other merchants choose **Join rematch** on their results screen. Keep the lobby open until everyone is in. The next campaign starts with new funds and a separate conversation.
+Open **Results** to see the Merchant Hall of Fame. The crown goes to the highest settled score. A sole winner’s margin is the difference to second place. Tied winners each receive a portrait and a crown in the final standings. Equal scores share a rank.
+
+Choose a day above the standings to review the last public wealth estimates seen that day in this tab. **Finish** restores the official results. The winning portraits and final margin stay in place. Share is each merchant’s percentage of total wealth on the selected board. A change of rank at the finish compares against the latest available estimate. Only the last three trading days can appear. Missing days are skipped. The replay uses public merchant names and estimated wealth, stays in the current tab and is separate from the saved finish record.
+
+Scroll past the rematch controls for your own wealth chart, individual business income and detailed receipts. A new personal best compares your latest finish against earlier games of the same length among your last 30 finishes viewed in this browser. Select **Host rematch** to open a fresh lobby. Other merchants choose **Join rematch** on their results screen. Keep the lobby open until everyone is in. The next campaign starts with new funds and a separate conversation.
 
 If a host or join confirmation goes missing, the game checks the lobby without resending the action. Select **Reopen rematch** when the server confirms your seat. If that check also fails, use **Refresh** once you reconnect.
 
@@ -131,6 +139,7 @@ node --experimental-strip-types tests/market/liquidity.mjs
 node --experimental-strip-types tests/market/inventory.mjs
 node --experimental-strip-types tests/market/signals.mjs
 node --experimental-strip-types tests/market/results.mjs
+node --experimental-strip-types tests/market/race.mjs
 node --experimental-strip-types tests/market/events.mjs
 node --experimental-strip-types tests/market/price-calls.mjs
 node --experimental-strip-types tests/market/parley.mjs
@@ -193,6 +202,7 @@ The November selections are the visual baseline. Keep the crowned lion, night bl
 - Check the country map with its compact ledger, the illustrated marketplace with its order ticket, and the Herald, contract and auction panels against their individual references. Maintain the Spy Report’s collapsible commission and the Tavern’s categorised choices.
 - Item 9 B uses a central parchment order ticket between Today’s prices and Your holdings. At phone widths the controls stack. Select a good and verify the ticket opens at the correct row and quote. Check the £5 limit controls and drafts after rotation.
 - Item 10 A uses the tabbed ledger and treasury summary. Check owned, free and reserved quantities after a sale and a royal delivery. Verify all three tabs work with the keyboard and the ledger opens directly from the map.
+- Follow a match through the last three days in the same tab. Check the red banner opens Standings from both the map and Orders. Compare each replay day with the public estimates you saw. Reload and return to Finish. Test a second tab without earlier estimates, shared ranks, long names, reduced motion and the rematch lobby.
 - Item 18 C uses an open book for the Merchant Hall of Fame. Check a solo winner from a later lobby seat, joint winners, long names and an abandoned game. Portraits follow lobby order. Settled wealth determines rank. Only the player’s own breakdown and business receipts appear below.
 - Compare the hunt summary with the torchlit chest and parchment results design. Test single, shared and unclaimed prizes. Use server values for every award. The sample amounts printed in concept art are illustrative.
 - Check both title themes, keyboard focus, create and join, return to menu, help and settings. On a saved seat a refresh restores the room directly.

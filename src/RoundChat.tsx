@@ -20,7 +20,7 @@ export function RoundLine({round,expanded,back,haggle}:{round:Round;expanded:boo
     <span>{timed?round.phase==='hunt'?'Treasure Hunt':'Auction':round.phase==='results'?'Match ended':'Day '+round.day}</span>
     {round.endsAt!=null?<Clock endsAt={round.endsAt}/>:round.topic&&<span>{round.ready}/{round.count} ready</span>}
     {round.topic&&round.quotes&&<button className="haggle" disabled={!haggle} onClick={haggle}>Haggle</button>}
-    {expanded&&<button onClick={back}>{timed?'Return now':'Back to game'} ›</button>}
+    {expanded&&<button onClick={back}>{timed?'Return now':round.phase==='results'?'View results':'Back to game'} ›</button>}
   </div>
 }
 

@@ -1,5 +1,6 @@
 import {FairLink} from './Fair'
-import {ClosingBell,PriceMove} from './ClosingBell'
+import {readRace,recordRace,saveRace,type RaceDay} from './race'
+import {ClosingBell,PriceMove,CrownRace} from './ClosingBell'
 import {publicRound,morningMove,type Call,type Round} from './priceCalls'
 import {PocketNav} from './PocketNav'
 import {eventClock,queueReads} from './sync'
@@ -56,6 +57,14 @@ type Social={unread:number;onMap:(visible:boolean)=>void;previousCall?:Call;post
 type MarketProps=Social&{pocket:boolean;seats:string[];chat:React.MouseEventHandler<HTMLButtonElement>;online:boolean;enter:(id:string)=>Promise<void>;room:Room;userId:string;home:()=>void;practice:()=>void;onTimed:()=>void;onRound:(round:Round)=>void}
 export default function Market({pocket,seats,chat,online,room,userId,home,practice,onTimed,onRound,enter,...social}:MarketProps){
   const [sheet,setSheet]=useState<Snapshot|null>(null)
+  const [race,setRace]=useState(()=>readRace(userId,room.id,room.game_days))
+  useEffect(()=>{
+    if(!sheet||!('players' in sheet)||!('ready' in sheet))return
+    const next=recordRace(race,sheet,room.game_days)
+    if(next===race)return
+    saveRace(userId,room.id,room.game_days,next)
+    setRace(next)
+  },[race,sheet,userId,room.id,room.game_days])
   const storage='valoria:draft:'+room.id+':'+userId
   useEffect(()=>{
     if(!sheet)return
@@ -72,10 +81,11 @@ export default function Market({pocket,seats,chat,online,room,userId,home,practi
     const event=marketNotice(previous.current,sheet)
     previous.current=sheet
     if(event){
-      // The order sheet already announces a lock. Keep the sound but
-      // leave the chat button clear on very short screens.
-      if('ready' in sheet&&sheet.ready&&sheet.phase==='in_game'&&
-        document.querySelector('.exchange.pocket[data-page=orders] .closing-bell'))signal({sound:event.sound})
+      // Avoid covering the winning portrait or the chat button with a second announcement.
+      const hall=sheet.phase==='results'&&document.querySelector('.finish-ranks')&&!document.querySelector('dialog[open]')
+      const waiting='ready' in sheet&&sheet.ready&&sheet.phase==='in_game'&&
+        document.querySelector('.exchange.pocket[data-page=orders] .closing-bell')
+      if(hall||waiting)signal({sound:event.sound,text:null})
       else signal(event)
     }
   },[sheet,signal])
@@ -177,7 +187,7 @@ export default function Market({pocket,seats,chat,online,room,userId,home,practi
     {online&&!sheet&&!error&&<p>Opening the exchange…</p>}
     {sheet&&('hunt' in sheet?<Hunt blocked={blocked} h={sheet.hunt} room={room.id} refresh={verify}/>:
       'auction' in sheet?<Auction blocked={blocked} key={'lot-'+sheet.day} lot={sheet.auction} receipts={sheet.auctions??[]} room={room.id}
-      refresh={verify}/>:<Exchange {...social} pocket={pocket} seats={seats} chat={chat} storage={storage} blocked={blocked} checking={checking} verify={verify} enter={enter} practice={practice} key={sheet.day+'-'+sheet.phase} s={sheet} room={room} userId={userId}
+      refresh={verify}/>:<Exchange {...social} race={race} pocket={pocket} seats={seats} chat={chat} storage={storage} blocked={blocked} checking={checking} verify={verify} enter={enter} practice={practice} key={sheet.day+'-'+sheet.phase} s={sheet} room={room} userId={userId}
       refresh={reload} home={home}/>)}
   </div>
 }
@@ -192,7 +202,7 @@ function Guild({s,cap}:{s:Sheet;cap:number}){
   </details>
 }
 
-function Exchange({onMap,unread,previousCall,posted,pocket,seats,chat,s,room,userId,refresh,home,practice,enter,storage,blocked,checking,verify}:Social&{pocket:boolean;seats:string[];chat:MarketProps['chat'];storage:string;blocked:boolean;checking:boolean;verify:()=>void;enter:MarketProps['enter'];s:Sheet;practice:()=>void;room:Room;userId:string;refresh:()=>void;home:()=>void}){
+function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,room,userId,refresh,home,practice,enter,storage,blocked,checking,verify}:Social&{race:RaceDay[];pocket:boolean;seats:string[];chat:MarketProps['chat'];storage:string;blocked:boolean;checking:boolean;verify:()=>void;enter:MarketProps['enter'];s:Sheet;practice:()=>void;room:Room;userId:string;refresh:()=>void;home:()=>void}){
   const signal=useSignal()
   const [{orders:draft,business:planned,campaign:queued,story:draftStory,quote:offered},setDraft]=useState<{orders:Order[];business:number|null;campaign:number|null;story:number|null;quote:number|null}>(()=>{
 
@@ -243,7 +253,7 @@ function Exchange({onMap,unread,previousCall,posted,pocket,seats,chat,s,room,use
     if(done||s.treasure?.day!==s.day-1||document.querySelector('dialog[open]'))return false
     try{return sessionStorage.getItem(rewardKey)!=='seen'}catch{return true}
   })
-  const [mapOpen,setMapOpen]=useState(()=>!done&&startsOnMap()&&!document.querySelector('dialog[open]'))
+  const [mapOpen,setMapOpen]=useState(()=>!done&&startsOnMap()&&!document.querySelector('dialog[open]:not(.kingdom)'))
   const [tips,setTips]=useState(()=>s.day===1&&showFirstDay())
   const huntTonight=s.day===({10:5,15:8,30:15})[room.game_days]
   function dismissTips(){
@@ -484,7 +494,7 @@ function Exchange({onMap,unread,previousCall,posted,pocket,seats,chat,s,room,use
         panel==='Standings'?<Standings s={s} days={room.game_days}>
           <StandingOptions s={s} example={example} guild={estimateGuild} review={reviewContract}/>
         </Standings>:<>
-      {done?<Results seats={seats} s={s} blocked={blocked} room={room} guest={userId} enter={enter} home={home}/>:
+      {done?<Results race={race} seats={seats} s={s} blocked={blocked} room={room} guest={userId} enter={enter} home={home}/>:
       <div className="exchange-grid">
         <section className="price-board desk-paper" aria-label="Market prices">
           <h2 className="desk-heading">Today’s prices</h2>
@@ -548,6 +558,7 @@ function Exchange({onMap,unread,previousCall,posted,pocket,seats,chat,s,room,use
           <div className="daily-sheet">
           {s.ready&&<ClosingBell seats={seats} s={s} days={room.game_days} huntTonight={huntTonight}
             posted={posted} blocked={blocked} unread={unread} chat={chat}/>}
+          {!s.ready&&!confirm&&<CrownRace s={s} days={room.game_days} open={()=>visit('Standings')}/>}
           <h3 id="order-list" tabIndex={-1}>Private orders · {orders.length}/4</h3>
           {pocket&&!s.ready&&changed&&<button className="resume-edit" onClick={backToTicket}>Unsaved {goods[good-1]} changes · Return to ticket</button>}
           {pocket&&!orders.length&&!s.ready&&<p className="market-note">No trades saved. You can still end the day.</p>}
@@ -575,6 +586,7 @@ function Exchange({onMap,unread,previousCall,posted,pocket,seats,chat,s,room,use
               {orders.map(o=><div className="review-trade" key={o.good}><span>{o.side==='buy'?'Buy':'Sell'} {o.qty} {goods[o.good-1]}</span>
                 <b>{o.side==='buy'?'Max':'Min'} {money(o.price_limit)} each</b></div>)}
               <div className="review-trade"><span>Reserved {money(reserved)}</span><b>Free {money(available)}</b></div>
+              {s.day===room.game_days&&(s.stock.some(n=>n>0)||orders.length>0)&&<p>Final close · Any stock left sells at independent prices. Large lots may sell at a discount.</p>}
               {unsavedQuote&&<p role="alert">Your latest quote edit is unsaved. {quote?'The saved '+money(quote)+' quote will be submitted.':'No quote will be submitted.'}</p>}
               {guild&&!!(chosen||quote)&&<p role="alert">{chosen?'Buying this business':'Winning this contract'} ends your chance of a Merchant Guild bonus of up to {money(guild.cap)}.{!chosen&&' A losing bid keeps you eligible.'}</p>}
               {reviewLot&&delivery&&<>

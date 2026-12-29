@@ -31,6 +31,7 @@ export function Soundscape({children}:{children:ReactNode}){
     if(notice.timed)dialog.current?.close()
     if(document.hidden)return
     void mixer.play(notice.sound)
+    if(notice.text===null){window.clearTimeout(timer.current);setToast(null);return}
     if(!alerts.current||!notice.text)return
     setToast({...notice,id:++number.current})
     window.clearTimeout(timer.current)

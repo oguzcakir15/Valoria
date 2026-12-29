@@ -39,3 +39,19 @@
 .roll-call .seat-1{--seat:29.3%}
 .roll-call .seat-2{--seat:48.6%}
 .roll-call .seat-3{--seat:68%}
+
+.kingdom .map-ledger .crown-race,.daily-sheet .crown-race{
+  display:flex;align-items:center;gap:8px;width:100%;min-height:50px;margin:7px 0;
+  padding:5px 8px;border:3px double #f1c672;border-radius:5px;
+  box-shadow:0 2px 3px #49180555;text-align:left;
+  color:#fff2cf;background:linear-gradient(105deg,#521713,#79251c 38%,#551710);
+  font:16px/1.18 Georgia,serif
+}
+.crown-race .shield-mark{
+  flex:none;width:29px;aspect-ratio:7/8;background:url('./court-night.webp') 33% 5%/1143% 562.5% no-repeat;
+  clip-path:polygon(50% 0,96% 12%,92% 65%,75% 86%,50% 100%,25% 86%,8% 65%,4% 12%)
+}
+.crown-race span{min-width:0;flex:1;overflow-wrap:anywhere}
+.crown-race small{display:block;color:#ffdb8d;font-size:14px}
+.crown-race svg{flex:none;color:#ffda91}
+.crown-race:hover{filter:brightness(1.15)}

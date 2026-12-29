@@ -4,7 +4,9 @@
 .victory h2{font:600 clamp(23px,4cqw,36px)/1.2 var(--face);max-width:100%;overflow-wrap:anywhere;margin:0;text-shadow:0 2px 6px #04131e}
 .exchange .victory p{color:#ffedcb;margin:0;max-width:38em;overflow-wrap:anywhere;text-shadow:0 1px 5px #07131f}
 @media(prefers-reduced-motion:no-preference){
-  .triumph>svg{animation:crown-arrives .7s ease-out both}
+  .champion .royal-mark i{animation:crown-arrives .65s ease-out both}
+  .champions>div{animation:medallion .55s ease-out both}
+  @keyframes medallion{from{transform:translateY(6px) scale(.93);filter:brightness(1.24)}to{transform:none}}
   .triumph:after{content:'';position:absolute;pointer-events:none;inset:0;background:linear-gradient(110deg,transparent 38%,#fff4b63d,transparent 64%) 0 0/300% 100% no-repeat;animation:glint 1.65s ease-in-out both}
   @keyframes crown-arrives{0%{transform:translateY(-14px) scale(.6);opacity:0}70%{transform:scale(1.12)}100%{transform:none;opacity:1}}
   @keyframes glint{from{background-position:100% 0}to{background-position:0 0}}
@@ -25,6 +27,8 @@
 .exchange .replay [role=alert]{color:#832617}
 .honours{padding:12px 0 6px;color:#553913;font-weight:600}
 .honours svg{flex-shrink:0}
+.honours .new-record{display:block;color:#792013;font:bold 17px Georgia,serif;margin-bottom:6px}
+.honours:has(.new-record) svg{width:32px;height:32px;color:#6d3009;fill:#efbe46}
 .honours small{display:block;color:#655438;font-weight:400}
 .finish-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px}
 .finish-grid section{min-width:0}
@@ -69,14 +73,31 @@
   display:flex;align-items:center;justify-content:center;flex-direction:column
 }
 .champion{
-  position:relative;border-radius:11px 24px 15px 11px;
+  position:relative;overflow:hidden;border-radius:11px 24px 15px 11px;
   box-shadow:inset -15px 0 15px -10px #4f1c01a6,inset 0 0 20px #913e1559
 }
-.champion>svg{color:#833214;fill:#edaa2b;filter:drop-shadow(0 2px #fff3c9)}
+/* The crown is the top of the same illuminated crest used in the royal contracts. */
+.proclamation{width:100%}
+.royal-mark{display:flex;align-items:center;justify-content:center;gap:8px;mix-blend-mode:multiply}
+.royal-mark i{
+  flex:none;width:clamp(62px,10cqi,91px);aspect-ratio:160/89;
+  background:url('./regalia.webp') 13.64% 0/320% auto no-repeat;
+  clip-path:polygon(0 0,100% 0,87% 49%,83% 88%,77% 96%,57% 91%,50% 100%,43% 91%,23% 96%,17% 88%,13% 49%)
+}
+.royal-mark:before,.royal-mark:after{
+  content:"";flex:1;max-width:90px;height:8px;
+  background:linear-gradient(90deg,#b78730,#8f3f15);
+  clip-path:polygon(0 43%,calc(100% - 8px) 43%,calc(100% - 4px) 0,100% 50%,calc(100% - 4px) 100%,calc(100% - 8px) 57%,0 57%);
+  mask-image:linear-gradient(90deg,transparent,#000 90%)
+}
+.royal-mark:after{transform:scaleX(-1)}
+.winning-score{display:grid;justify-items:center;line-height:1.15}
+.winning-score span{font:bold clamp(15px,1.9cqi,20px) Georgia,serif;color:#783212}
+.champion.triumph{background:radial-gradient(ellipse,#ffef9f77,transparent 69%),var(--paper-art)}
 .roll h2{font:bold clamp(21px,3.6cqi,42px)/1.15 Georgia,serif;margin:4px 0;color:#531d0d;text-shadow:0 1px 1px #fff6d1}
 .champion h2{font-size:clamp(19px,2.7cqi,29px);font-style:italic}
 .champions{display:flex;flex-wrap:wrap;justify-content:center;width:100%;gap:10px 4%;margin:10px 0}
-.champions>div{width:100%;min-width:0}
+.champions>div{width:100%;min-width:0;max-width:248px}
 .champions>div:not(:only-child){width:48%}
 .portrait,.shield{display:block;margin:auto;background:var(--enamel);aspect-ratio:1}
 .seat-0{--face-x:10%;--arms-x:13.9%}
@@ -95,10 +116,27 @@
 }
 .champion strong{font:bold clamp(22px,3.4cqi,38px) Georgia,serif}
 .ranking{border-radius:24px 11px 11px 15px;box-shadow:inset 15px 0 15px -10px #4f1c01a6,inset 0 0 20px #913e1559}
-.exchange .ranking p{margin:4px 0 14px;font-style:italic;color:#63290b}
+.exchange .ranking p{margin:5px 0 7px;font:italic 16px Georgia,serif;color:#63290b}
+.race-days{
+  display:flex;align-items:stretch;width:100%;margin-top:6px;border:1px solid #8f5625;
+  border-radius:5px;background:#ffefbd8c
+}
+.race-days button{
+  flex:1;min-width:0;min-height:44px;border:0;background:transparent;
+  color:#582909;font:bold 16px Georgia,serif;white-space:nowrap;padding:4px 1px
+}
+.race-days button+button{border-left:1px solid #b9874e}
+.race-days button[aria-pressed=true]{background:var(--enamel);color:#ffe496}
+.race-days button[aria-pressed=false]:hover{background:#fff0c7}
+.race-days button:focus-visible{outline:3px solid #c67920;outline-offset:-4px}
+.my-finish .rank-shift{color:#722611;flex-basis:100%;justify-content:center}
+.hall .return-link{min-height:44px}
+.hall .finish .campaign-graph input{height:44px}
+.hall .finish .campaign-graph p{color:#ffe19b}
 .finish-ranks{list-style:none;padding:0;width:100%;margin:0 0 12px}
-.rank-labels,.finish-ranks li{display:grid;grid-template-columns:32px minmax(0,1fr) minmax(77px,auto) 51px;align-items:center;text-align:right;gap:7px;padding:6px;width:100%;border-bottom:1px solid #8e522b87}
+.rank-labels,.finish-ranks li{display:grid;grid-template-columns:32px minmax(0,1fr) minmax(77px,auto) 51px;align-items:center;text-align:right;gap:9px;padding:6px;width:100%;border-bottom:1px solid #8e522b87}
 .rank-labels{font-size:13px;color:#672e0c;border-block:3px double #975425}
+.rank-labels span:first-child{text-align:center}
 .rank-labels span:nth-child(2),.finish-ranks li>span{text-align:left}
 .finish-ranks li{font-size:clamp(16px,2cqi,22px)}
 .finish-ranks small{font-variant-numeric:tabular-nums}
@@ -115,6 +153,13 @@
 .hall .replay{margin:21px 0 12px;background:var(--enamel);box-shadow:0 4px 7px #170800;border:3px double #f3b954;border-radius:10px;color:#ffe6af}
 .hall .replay-title,.hall .replay .return-link,.exchange.hall .replay p{color:#ffdf99}
 .hall .replay [role=alert]{color:#ffc0ab}
+.hall .replay [role=alert] button{
+  min-height:44px;padding:5px 14px;color:#452006;border:1px solid #deb15a;
+  border-radius:6px 2px;background:var(--paper-art);font-weight:bold
+}
+@media(max-height:620px){
+  .hall .finish{padding-top:7px}
+}
 .hall .replay-choice .primary-action{background:linear-gradient(#8e211b,#4c0e0f)}
 .hall .honours,.hall .finish-grid{background:var(--paper-art);padding:14px 3%;border:4px double #944d18;border-radius:8px}
 .hall .honours{margin-bottom:12px}
@@ -130,14 +175,51 @@
   .champions>div:not(:only-child){width:auto;flex:1}
   .champions .portrait{width:min(80%,87px)}
   .champions b{max-width:220px;padding:4px 2px;font-size:15px}
-  .champion>svg{width:25px;height:25px}
+  .champion.solo{display:grid;grid-template-columns:36% minmax(0,1fr);grid-template-rows:auto auto;column-gap:8px}
+  .solo .champions{grid-area:1/1/3/2;margin:4px 0}
+  .solo .proclamation{align-self:end}
+  .solo .winning-score{align-self:start}
+  .solo .champions b{width:100%}
+  .royal-mark i{width:58px}
+  .joint .proclamation{display:flex;gap:8px;align-items:center;justify-content:center}
+  .joint .royal-mark i{width:43px}
+  .joint .royal-mark:before,.joint .royal-mark:after{display:none}
+  .joint .champions{margin:8px 0}
+  .joint .champions .portrait{width:min(72%,72px)}
+  .joint .champions.long-names{flex-wrap:wrap}
+  .joint .long-names>div{flex:0 0 47%}
+  .joint .winning-score{display:flex;gap:5px 12px;flex-wrap:wrap;justify-content:center;align-items:center}
+  .ranking{padding:12px 14px 15px}
+  .ranking h2{font-size:21px}
+  .finish-ranks li{padding-block:5px}
+  .finish-ranks{margin-bottom:7px}
+  .my-finish{font-size:15px}
+  .race-days button{font-size:15px}
   .champion strong{font-size:21px}
 }
 @container (max-width:355px){
   .shield{display:none}
+  .roll .champion{padding:10px 12px}
+  .champion .royal-mark i{width:44px}
+  .champion h2{margin:2px 0}
+  .joint .champions{margin:6px 0}
+  .joint .winning-score strong{font-size:18px}
+  .ranking{padding:10px 12px 12px}
+  .ranking h2{margin:1px 0}
+  .finish-ranks li{padding-block:3px}
+  .exchange .ranking p{margin:4px 0}
+
   .finish-ranks li,.rank-labels{padding-inline:0}
-  .champions{flex-wrap:wrap}
-  .champions>div:not(:only-child){flex:0 0 46%}
+  .solo .champions .portrait{width:min(78%,72px)}
+  .champion h2,.ranking h2{font-size:18px}
+  .joint .champions b{font-size:14px}
+  .joint .champions .portrait{width:min(76%,59px)}
+  .race-days button{font-size:14px}
+  .rank-labels,.finish-ranks li{column-gap:6px}
+  .rank-labels{padding-block:3px}
+  .my-finish{gap:3px 9px}
+  .exchange .ranking p{font-size:15px}
+  .race-days{margin-top:3px}
 }
 /* A missing seat should never borrow another merchant's portrait. */
 .champions .seat--1,.shield.seat--1{background:url('./court-night.webp') 33% 5%/1143% 562.5% no-repeat}
