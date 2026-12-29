@@ -11,9 +11,11 @@ const snapshot={phase:'in_game',day:4,prices:third.prices,history,
   orders:[{good:5,price_limit:255}],cash:900,stock:[1,2,3,4,5,6],intel:{surveys:[{}]}}
 const round=publicRound('a',snapshot)
 assert.deepEqual(round,{room:'a',phase:'in_game',day:4,ready:1,count:2,
-  history:history.map(({day,prices})=>({day,prices})),topic:{day:4,index:3,price:115}})
+  quotes:third.prices,history:history.map(({day,prices})=>({day,prices})),topic:{day:4,index:3,price:115}})
 assert.deepEqual(publicRound('a',{...snapshot,cash:0,orders:[],intel:{},stock:[]}),round)
 assert.equal(publicRound('a',{...snapshot,phase:'results'}).topic,undefined)
+assert.equal(publicRound('a',{...snapshot,phase:'results'}).quotes,undefined)
+assert.deepEqual(publicRound('a',{...snapshot,prices:[...third.prices,12345]}).quotes,third.prices)
 for(const phase of ['auction','hunt']){
   assert.deepEqual(publicRound('a',{day:3,phase,[phase]:{endsAt:999,offers:[{}],clues:[{}]}}),
     {room:'a',day:3,phase,endsAt:999,history:[]})

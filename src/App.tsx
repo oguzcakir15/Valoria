@@ -1,5 +1,6 @@
-import {CallChoices,CallClose,RoundLine} from './RoundChat';
-import {callText,directions,settledCalls,type Round,type Call,type Topic} from './priceCalls';
+import {conversation,type Proposal} from './parley';
+import {Bargain,CallChoices,CallClose,RivalCalls,RoundLine} from './RoundChat';
+import {callText,directions,settledCalls,type Round,type Call} from './priceCalls';
 import {queueReads} from './sync';
 import {SoundButton,useSignal} from './Soundscape';
 import {lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
@@ -436,12 +437,16 @@ export default function App(){
 interface ChatProps {round:Round|null;calls:Map<string,Call>;posted:boolean;online:boolean;room:Room; myId:string;names:Map<string,string>;messages:ChatMessage[];view:ChatView;onSend:(body:string,nonce:string)=>Promise<void>;onExpand:React.MouseEventHandler<HTMLButtonElement>;onCompact:()=>void;onCancel:()=>void;onClose:React.MouseEventHandler<HTMLButtonElement>;muted:boolean;onMute:()=>void}
 function ChatPanel({round,calls,posted,online,room,myId,names,messages,view,onSend,onExpand,onCompact,onCancel,onClose,muted,onMute}:ChatProps){
   const [draft,setDraft]=useState('');
-  const [template,setTemplate]=useState<Topic|null>(null);
+  const [template,setTemplate]=useState<{day:number;body:string;offer:Proposal|null}|null>(null);
+  const [proposal,setProposal]=useState<Proposal|null>(null);
+  const {replies,debates}=useMemo(()=>conversation(round,messages,names,myId,calls),[round,messages,names,myId,calls]);
+  const offer=proposal&&proposal.day===round?.topic?.day?proposal:null;
+  useEffect(()=>setProposal(null),[round?.topic?.day]);
   // An untouched suggestion belongs to one trading day. Never discard typed text.
-  const expired=!!template&&!!round&&(template.day!==round.day||!round.topic)&&
-    directions.some(d=>callText(template,d)===draft);
+  const expired=!!template&&draft===template.body&&template.day!==round?.topic?.day;
   function suggest(body:string){
-    setTemplate(body?round?.topic??null:null);
+    setProposal(null);
+    setTemplate(body&&round?.topic?{day:round.day,body,offer}:null);
     setDraft(body);
     setSendError('');
   }
@@ -450,6 +455,7 @@ function ChatPanel({round,calls,posted,online,room,myId,names,messages,view,onSe
   const logRef=useRef<HTMLDivElement|null>(null);
   const following=useRef(true);
   const scrollPosition=useRef(0);
+  const logSize=useRef({width:0,height:0});
   const dialog=useRef<HTMLDialogElement>(null);
   useLayoutEffect(()=>{
     const modal=dialog.current;
@@ -458,7 +464,16 @@ function ChatPanel({round,calls,posted,online,room,myId,names,messages,view,onSe
     return ()=>modal.close();
   },[view]);
   useLayoutEffect(()=>{
-    if(logRef.current&&!following.current)logRef.current.scrollTop=scrollPosition.current;
+    const log=logRef.current;
+    if(!log)return;
+    if(!following.current)log.scrollTop=scrollPosition.current;
+    // Rotation and the on-screen keyboard can resize the log without a new message.
+    const resize=new ResizeObserver(()=>{
+      logSize.current={width:log.clientWidth,height:log.clientHeight};
+      if(following.current)log.scrollTop=log.scrollHeight;
+    });
+    resize.observe(log);
+    return ()=>resize.disconnect();
   },[view]);
   const retry=useRef<{body:string;nonce:string}|null>(null);
   const latest=messages.at(-1);
@@ -470,7 +485,7 @@ function ChatPanel({round,calls,posted,online,room,myId,names,messages,view,onSe
   useLayoutEffect(()=>{
     const log=logRef.current;
     if(log&&following.current)log.scrollTop=log.scrollHeight;
-  },[round?.day,round?.phase,posted,!!draft]);
+  },[round?.day,round?.phase,posted,!!draft,!!offer]);
   // A send can reach the room even when its response is lost.
   useEffect(()=>{
     const pending=retry.current;
@@ -492,23 +507,46 @@ function ChatPanel({round,calls,posted,online,room,myId,names,messages,view,onSe
     finally{setSending(false)}
   };
   if(view==='closed')return null;
+  const canOffer=!draft&&!sending&&!offer;
+  const topic=round?.topic;
   const panel='chat-panel '+(room.phase==='lobby'?'chat-lobby':'chat-game');
   const content=<>
     <div className="chat-header"><div className="chat-header-title"><MessageCircle size={20}/><div><strong>Room Chat</strong><small>THE GUILD'S CONVERSATION</small></div></div><div className="chat-tools"><button onClick={onMute} title={muted?'Unmute chat indicators':'Mute chat indicators'} aria-label={muted?'Unmute chat':'Mute chat'}>{muted?<BellOff size={18}/>:<Bell size={18}/>}</button><button className="chat-expand" aria-haspopup={view==='expanded'?undefined:'dialog'} onClick={view==='expanded'?onCompact:onExpand} title={view==='expanded'?'Compact chat':'Expand chat'} aria-label={view==='expanded'?'Compact chat':'Expand chat'}>{view==='expanded'?<ChevronDown size={19}/>:<Expand size={16}/>}</button>{room.phase!=='lobby'&&<button onClick={onClose} aria-label="Close chat"><X size={18}/></button>}</div></div>
-    {round?<RoundLine round={round} expanded={view==='expanded'} back={onCancel}/>:
+    {round?<RoundLine round={round} expanded={view==='expanded'} back={onCancel}
+      haggle={canOffer&&topic?()=>setProposal({...topic,side:'buy'}):undefined}/>:
       <div className="chat-rule"><span>✦</span> ONE CONVERSATION THROUGHOUT THE MATCH <span>✦</span></div>}
     <div className="messages" ref={logRef} onScroll={e=>{
       const log=e.currentTarget;
+      // The browser can scroll to an anchor before the resize callback runs.
+      if(following.current&&(logSize.current.width!==log.clientWidth||logSize.current.height!==log.clientHeight))return;
       scrollPosition.current=log.scrollTop;
       following.current=log.scrollHeight-log.scrollTop-log.clientHeight<48;
     }} tabIndex={0} aria-label="Room messages" role="log" aria-live="polite" aria-relevant="additions text">
       {messages.length===0?<div className="chat-empty"><span>❦</span><h3>The tavern awaits its first tale.</h3><p>Greet your fellow merchants.</p></div>:<>
         {messages.length===100&&<p className="history-note">Showing the newest 100 messages; older history remains saved.</p>}
-        {messages.map((msg,i)=>{const mine=msg.sender_id===myId,call=calls.get(msg.body);return <div className={`chat-message ${mine?'mine':''}`} key={msg.id}><div className={`chat-avatar chat-avatar-${i%4}`}>{mine?'✦':names.get(msg.sender_id)?.[0]?.toUpperCase()??'?'}</div><div className="chat-message-content"><div className="message-meta"><strong>{mine?'You':names.get(msg.sender_id)??'Former merchant'}</strong><time dateTime={msg.created_at}>{new Date(msg.created_at).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})}</time></div><p>{msg.body}</p>{call&&<CallClose call={call}/>}</div></div>})}</>}
+        {messages.map((msg,i)=>{
+          const mine=msg.sender_id===myId,call=calls.get(msg.body);
+          const reply=replies.get(msg.id),debate=debates.get(msg.id);
+          return <div className={`chat-message ${mine?'mine':''}`} key={msg.id}>
+            <div className={`chat-avatar chat-avatar-${i%4}`}>{mine?'✦':names.get(msg.sender_id)?.[0]?.toUpperCase()??'?'}</div>
+            <div className="chat-message-content">
+              <div className="message-meta"><strong>{mine?'You':names.get(msg.sender_id)??'Former merchant'}</strong>
+                <time dateTime={msg.created_at}>{new Date(msg.created_at).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})}</time>
+              </div>
+              <p>{msg.body}</p>
+              {call&&<CallClose call={call}/>}
+              {debate&&<RivalCalls group={debate} names={names} me={myId}/>}
+              {reply&&<button className="counter-price" disabled={!canOffer} onClick={()=>setProposal(reply)}>Counter offer</button>}
+            </div>
+          </div>
+        })}</>}
     </div>
+    {offer&&round?.quotes?<Bargain offer={offer} quotes={round.quotes} change={setProposal} edit={suggest}/>:
     <form className="chat-compose" onSubmit={e=>{e.preventDefault();void submit()}}>
-      {round&&<CallChoices round={round} posted={posted} draft={draft} edit={suggest} sending={sending} expired={expired}/>}
+      {round&&<CallChoices round={round} posted={posted} draft={draft} edit={suggest} sending={sending}
+        offer={template?.body===draft?template.offer:null} expired={expired}/>}
       <div className="compose-line"><input value={draft} onChange={e=>{setTemplate(null);setDraft(e.target.value.slice(0,limit))}} aria-label="Chat message" placeholder="Speak to the guild…" maxLength={limit} autoComplete="off"/><button type="submit" disabled={!online||sending||expired||!draft.trim()} className="send-button" aria-label="Send chat message"><Send size={17}/></button></div><div className="compose-hint"><span>{sendError?<span className="chat-error" role="alert">{sendError}</span>:"Messages are visible only to room members"}</span><span>{draft.length}/{limit}</span></div></form>
+    }
   </>;
   return view==='expanded'
     ? <dialog ref={dialog} className={panel+' expanded'} aria-label="Room chat"

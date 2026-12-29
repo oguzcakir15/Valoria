@@ -28,9 +28,13 @@ Auctions and hunts open automatically. The ordinary navigation bar returns when 
 
 After **Confirm End Day**, the sheet shows which merchants are ready, trading or away. Open **Room chat** from the sheet or the map. The count in chat tracks readiness across the room. If a timed auction or hunt starts, expanded chat closes and keeps your text. Reopen it to see the countdown and use **Return now** to get back to the event.
 
+**Haggle** is available in Room Chat while trading, including after you lock the day. With an empty message box, choose a good, Buy or Sell and adjust the price per unit in £5 steps. **Draft offer** prepares an editable message. Only **Send** shares it with the whole room. **Counter offer** drafts the other side of a rival’s latest suggested price that day. Adjust it and choose **Draft reply** to review your answer. The shortcut uses the actual sender’s name. A changed message may lose the shortcut.
+
+Negotiations use the public quote or the price someone typed. Your selected ticket, private orders, stock and reports stay private. No funds or goods change hands in chat. Each player places orders separately in the Exchange before locking the day. The whole market determines the closing price and who gets filled. An agreement in chat cannot pair two orders or change a locked turn.
+
 **Price calls** are optional conversation starters. Each trading day, every merchant sees the same public quote in chat. Choose **Rise**, **Flat** or **Fall** to prepare a draft. Only **Send** shares it. A call never places an order, changes your score or reveals your stock. An untouched draft from a closed day must be cleared or edited before sending.
 
-When the next market report arrives, chat shows the actual close beneath messages matching the suggested wording. The next morning, tap the price change on the map or in **Day notices** for that good’s history. It shows your latest matching call from the previous day, or the largest change in pounds per unit if you skipped the call. A flat market with no call has no highlight. Only the newest 100 chat messages are loaded. Price calls are ordinary messages, so the displayed results are for discussion and have no competitive standing.
+When at least two merchants make calls, the last matching message shows each merchant’s latest prediction for that day. A tick marks each correct direction after settlement. When the next market report arrives, chat shows the actual close beneath messages matching the suggested wording. The next morning, tap the price change on the map or in **Day notices** for that good’s history. It shows your latest matching call from the previous day, or the largest change in pounds per unit if you skipped the call. A flat market with no call has no highlight. Only the newest 100 chat messages are loaded. Price calls are ordinary messages, so the displayed results are for discussion and have no competitive standing.
 
 ## Marketplace and inventory
 
@@ -129,6 +133,7 @@ node --experimental-strip-types tests/market/signals.mjs
 node --experimental-strip-types tests/market/results.mjs
 node --experimental-strip-types tests/market/events.mjs
 node --experimental-strip-types tests/market/price-calls.mjs
+node --experimental-strip-types tests/market/parley.mjs
 node --experimental-strip-types tests/market/sync.mjs
 node --experimental-strip-types tests/market/campaigns.mjs replay 1
 node --experimental-strip-types tests/market/campaigns.mjs fairs 1
@@ -222,6 +227,9 @@ The November selections are the visual baseline. Keep the crowned lion, night bl
 - Check Day 3. The red sign should be gone. Day 2 in the Herald should show the closing quotes with no trade buttons. The Day 1 preview should contain no fair results.
 
 ### Chat and first load
+
+- In Room Chat, use Haggle to draft an offer. Change the good and check the price resets to its public quote. Cancel once, then draft and send. Counter from another browser, change the price and check the opposite side, addressee and unchanged order sheets. Confirm neither shortcut overwrites typed text. Leave a reply unsent at the close and check that Send is disabled and yesterday’s counter buttons disappear.
+- Rotate while reading the newest call comparison and while scrolled back to an earlier message. Check both positions and repeat with the keyboard visible.
 
 - In two browsers, lock one merchant’s orders and open chat. Make opposite price calls. Check that tapping a direction only drafts the message. Send both, close the day and check the actual price under both calls. Reopen the map after inspecting a different chart and check that the price change opens the right good.
 - While chat is open with unsent text, start a timed event. Check that the event appears immediately, chat retains the draft and reopening chat shows the live countdown. Repeat during the transition from an auction to a hunt.

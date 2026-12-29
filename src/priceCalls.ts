@@ -3,13 +3,13 @@ import type {Close} from './liquidity'
 import type {Snapshot} from './events'
 
 export const directions=['Rise','Flat','Fall'] as const
-type Direction=typeof directions[number]
+export type Direction=typeof directions[number]
 export type Topic={day:number;index:number;price:number}
 export type Move=Topic & {close:number}
 export type Call=Move & {direction:Direction}
 export type Round={
   room:string;day:number;phase:string;endsAt?:number
-  ready?:number;count?:number;topic?:Topic;history:Pick<Close,'day'|'prices'>[]
+  ready?:number;count?:number;topic?:Topic;quotes?:number[];history:Pick<Close,'day'|'prices'>[]
 }
 
 // A deterministic rotation gives everyone the same question. Never build
@@ -23,7 +23,9 @@ export function publicRound(room:string,s:Snapshot):Round{
   const base={room,day:s.day,phase:s.phase}
   if('auction' in s)return {...base,endsAt:s.auction.endsAt,history:[]}
   if('hunt' in s)return {...base,endsAt:s.hunt.endsAt,history:[]}
-  return {...base,topic:s.phase==='in_game'?topic(s.day,s.prices):undefined,
+  const trading=s.phase==='in_game'
+  return {...base,topic:trading?topic(s.day,s.prices):undefined,
+    quotes:trading?goods.map((_,i)=>s.prices[i]):undefined,
     ready:s.players.filter(p=>p.ready).length,count:s.players.length,
     history:s.history.map(({day,prices})=>({day,prices}))}
 }

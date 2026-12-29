@@ -58,3 +58,48 @@ dialog.chat-game.expanded{background:var(--paper-art);border:4px double #a97129}
  .chat-game .chat-message p{font-size:15px}
  .chat-game .chat-empty h3{font-size:16px}
 }
+
+/* The price editor takes the place of the composer so the room stays in view. */
+.chat-game .round-line .haggle{color:#743214;font-weight:bold}
+.chat-game .round-line span{white-space:nowrap}
+.chat-game .call-preview span,.bargain strong,.rival-calls span{overflow-wrap:anywhere}
+.chat-game .compose-line input{font-size:16px}
+.bargain{
+  flex:none;padding:7px 10px;border-top:3px double #ab7944;
+  display:grid;gap:4px;background:#fff0c461;color:#4d290e;
+  font:16px/1.2 Georgia,serif;text-align:center
+}
+.bargain-row{display:flex;align-items:center;justify-content:center;gap:5px}
+.bargain-row button,.bargain-row select,.chat-game .counter-price{
+  border:1px solid #956033;color:#442209;background:#fff3cbc2;
+  border-radius:7px 2px;padding:4px 9px;min-height:44px;min-width:44px;font:bold 16px Georgia,serif
+}
+.bargain-row select{flex:1;min-width:0}
+.bargain-row span{margin-right:auto;font-size:14px}
+.bargain-row b{min-width:56px;font-size:17px;font-variant-numeric:tabular-nums}
+.bargain-row button[aria-pressed]{flex:0 1 26%}
+.bargain-row:last-child button{flex:1}
+.bargain-row:last-child .prepare{flex:1.5}
+.bargain button[aria-pressed=true],.bargain .prepare,.chat-game .counter-price{
+  color:#ffe9b3;background:var(--enamel);border-color:#805424
+}
+.chat-game .counter-price{margin-top:4px;font-size:15px;padding-inline:13px}
+.bargain small{font-size:14px}
+.rival-calls{
+  margin-top:6px;border-block:3px double #b28146;background:#ffeab980;
+  color:#412409;padding:5px 8px;font:15px/1.32 Georgia,serif
+}
+.rival-calls strong{display:block;font-variant:small-caps;letter-spacing:.03em;color:#753514}
+.rival-calls>div{display:flex;justify-content:space-between;gap:9px}
+.rival-calls b{white-space:nowrap}
+.rival-calls b:has(span){color:#155631}
+@media(max-width:350px){
+  .chat-game .round-line{gap:2px;padding-inline:5px}
+  .chat-game .round-line button{padding-inline:1px}
+  .bargain{padding:5px 7px}
+}
+@media(max-height:470px) and (orientation:landscape){
+  .bargain{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+  .bargain-row button,.bargain-row select{padding-inline:4px}
+  .bargain-row span{max-width:63px}
+}
