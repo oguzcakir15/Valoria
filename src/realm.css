@@ -20,7 +20,7 @@ button{touch-action:manipulation}
 .guild-label span:last-child,.inn-mark span:last-child{transform:rotate(180deg)}
 .entry-art h1{font:600 clamp(58px,7vw,108px)/1.1 var(--face);letter-spacing:.055em;text-transform:uppercase;color:var(--cream);margin:8px 0 10px -3px;text-shadow:0 2px #8c6633,0 5px 20px #010914}
 .entry-art p{display:block;max-width:420px;color:#fff5df;font-size:clamp(18px,1.6vw,24px);margin:0 0 18px;line-height:1.35}
-.game-facts,.game-facts span,.tutorial-link,.inn-mark,.first-turn,.cash,.book-top,.book-top h2,.book-tabs,.book-tabs button,.sample,.lesson-prices,.lesson-index,.exchange .quotes strong{display:flex;align-items:center}
+.game-facts,.game-facts span,.tutorial-link,.inn-mark,.first-turn,.cash,.book-top,.book-top h2,.book-tabs,.book-tabs button,.exchange .quotes strong{display:flex;align-items:center}
 .game-facts{gap:20px;font-size:17px;color:#ffe7b8}
 .game-facts span,.tutorial-link{gap:8px}
 .tutorial-link{margin-top:24px;border:1px solid #d9b671aa;border-radius:4px;padding:11px 18px;background:#0e2837cc;color:#ffe5b1;font-weight:600;white-space:nowrap}
@@ -102,13 +102,7 @@ body:has(.handbook[open]){overflow:hidden}
 .book-page summary{cursor:pointer;font-size:18px;font-weight:600}
 .book-page h3{font:600 clamp(21px,5vw,27px)/1.18 var(--face);margin:16px 0 10px}
 .book-page p{line-height:1.38;margin:8px 0;font-size:17px}
-.lesson-index{font-size:14px;gap:10px;justify-content:space-between;color:#694f27;font-weight:bold}
-.lesson-index span{font-weight:400;text-align:right}
-.sample{margin:16px 0;padding:15px;background:#fffbef80;gap:13px;border-block:1px solid #c4a679;font-size:18px}
-.sample svg{color:#916523;flex-shrink:0}
-.sample em{display:block;margin-top:3px;font-size:16px}
 .lesson-prices button{font-size:18px;font-weight:bold}
-.book-page .text-action{width:100%;margin-top:6px}
 @media(max-width:1050px){
   .arrival .entry-layout{padding:28px 4vw;grid-template-columns:minmax(0,1fr) minmax(340px,41%);gap:3vw}
   .entry-art h1{font-size:6.2vw}
@@ -302,18 +296,28 @@ dialog.chat-panel::backdrop{background:#020713a6}
 .handbook{background:var(--paper-art);color:#3d250e}
 .handbook .book-top,.handbook .book-tabs [aria-pressed=true],.handbook .lesson-prices button[aria-pressed=true]{background:var(--enamel);color:#ffe5a6}
 .handbook .book-tabs{border-bottom:3px double #a96e30}
-.handbook .book-tabs button,.handbook .book-top button,.handbook .lesson-prices button,.handbook .text-action{min-height:44px}
+.handbook .book-tabs button,.handbook .book-top button,.handbook .lesson-prices button{min-height:44px}
 .handbook .book-top button{min-width:44px}
 .book-page details{padding:0}
 .book-page summary{padding:11px 0;min-height:46px;color:#573219}
 .book-page details[open] summary{border-bottom:1px solid #ad7548}
 .book-page details[open] p{font-size:16px}
-.book-page .sample{background:#fff9dd77}
 @media(max-height:660px){
   .handbook .book-top,.handbook .book-tabs button{padding-block:0}
   .handbook .book-page{padding:6px 13px}
   .handbook .book-page h3{margin:6px 0;font-size:20px}
-  .handbook .lesson p{font-size:15px;line-height:1.27}
-  .handbook .sample{padding:7px;margin:8px 0;font-size:16px}
-  .handbook .lesson .primary-action{margin-top:6px}
+}
+
+/* Keep the close button and both chapters in one row on short phones. */
+@media(orientation:landscape) and (max-height:510px) and (min-width:500px){
+  .handbook{width:min(760px,98vw);max-width:calc(100vw - 12px);max-height:98dvh}
+  .handbook .book-inner{display:grid;grid-template-columns:2fr 3fr auto;grid-template-rows:auto minmax(0,1fr);max-height:calc(98dvh - 8px)}
+  .handbook .book-top{display:contents}
+  .handbook .book-top h2,.handbook .book-top button{font:700 16px Georgia,serif;background:var(--enamel);border-radius:0;border-bottom:3px double #a96e30;justify-content:center;color:#ffebbe}
+  .handbook .book-top button{grid-column:3;grid-row:1}
+  .handbook .book-tabs{grid-column:2;grid-row:1}
+  .handbook .book-tabs button{font-size:15px}
+  .handbook .book-page{grid-column:1/-1}
+  .handbook .book-top h2{gap:4px}
+  .handbook .book-top h2 svg{width:17px}
 }

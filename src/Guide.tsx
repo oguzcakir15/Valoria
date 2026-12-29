@@ -1,7 +1,11 @@
-import {useEffect,useRef,useState} from 'react'
-import {BookOpen,ChevronRight,Compass,Newspaper,Scale,Wheat,X} from 'lucide-react'
-import {money} from './marketInfo'
-import {fee} from './trading'
+import {lazy,Suspense,useLayoutEffect,useRef,useState} from 'react'
+import {BookOpen,Compass,Scale,X} from 'lucide-react'
+
+// Keep the rules usable even if a stale tab cannot fetch the practice desk.
+const Practice=lazy(()=>import('./Practice').catch(()=>({default:PracticeUnavailable})))
+function PracticeUnavailable(){
+  return <p role="alert">Practice couldn’t load. Game rules are still available. Reload when you’re online to try again.</p>
+}
 
 const chapters=[
   ['Starting a match','Create a room and share the four digits privately, including any initial zero. Two to four players can play. Wait for everyone before the host starts. The code stops working once play begins. Return in the same browser to resume your guest session. Chat stays with the room.'],
@@ -43,23 +47,19 @@ function guideSections(){
 }
 export type GuideMode='practice'|'rules'
 
-export function Guide({initial,close}:{initial:GuideMode;close:()=>void}){
+export function Guide({initial,close,live}:{initial:GuideMode;close:()=>void;live:boolean}){
   const dialog=useRef<HTMLDialogElement>(null)
   const page=useRef<HTMLDivElement>(null)
   const [mode,setMode]=useState(initial)
   const [sections]=useState(guideSections)
-  const [step,setStep]=useState(0)
-  const [limit,setLimit]=useState(20)
-  const filled=limit>=25
-  const units=2,paid=units*25,received=units*35
-  const profit=received-paid-fee(received)-fee(paid)
-  useEffect(()=>{
+  const [started,start]=useState(initial==='practice')
+  useLayoutEffect(()=>{
     const el=dialog.current!
     el.showModal()
     return ()=>el.close()
   },[])
-  useEffect(()=>{if(page.current)page.current.scrollTop=0},[step,mode])
-  return <dialog className="handbook" ref={dialog} aria-labelledby="guide-title" onCancel={close}
+  useLayoutEffect(()=>{if(page.current)page.current.scrollTop=0},[mode])
+  return <dialog className="handbook" ref={dialog} aria-labelledby="guide-title" onCancel={event=>{event.preventDefault();close()}}
     onClick={e=>{if(e.target===dialog.current)close()}}>
     <div className="book-inner">
       <div className="book-top">
@@ -67,37 +67,17 @@ export function Guide({initial,close}:{initial:GuideMode;close:()=>void}){
         <button onClick={close} aria-label="Close help"><X/></button>
       </div>
       <div className="book-tabs">
-        <button aria-pressed={mode==='practice'} onClick={()=>setMode('practice')}><Scale size={17}/>Practice trade</button>
+        <button aria-pressed={mode==='practice'} onClick={()=>{start(true);setMode('practice')}}><Scale size={17}/>Practice trade</button>
         <button aria-pressed={mode==='rules'} onClick={()=>setMode('rules')}><BookOpen size={17}/>Game rules</button>
       </div>
-      <div ref={page} className="book-page">
-        {mode==='rules'?sections.map(([name,body],i)=><details key={name} open={i===0}>
-          <summary>{name}</summary>{body.split('\n').map((line,j)=><p key={j}>{line}</p>)}</details>):
-        <>
-          <div className="lesson-index">Step {step+1} of 3 <span>Example only · Live timers keep running</span></div>
-          <div className="lesson" aria-live="polite">
-            {step===0?<><h3>Read the morning news</h3>
-              <p>You have £2,000. Your goal is to finish the campaign with more wealth than your rivals.</p>
-              <div className="sample"><Newspaper/><div><b>Wheat · £20 a unit</b><em>Late frost threatens the harvest.</em></div></div>
-              <p>A smaller harvest could push prices up. Reports can be wrong, so try a small order first.</p>
-              <button className="primary-action full" onClick={()=>setStep(1)}>Try buying wheat <ChevronRight size={17}/></button>
-            </>:step===1?<><h3>Choose your maximum</h3>
-              <p>Buy two units of wheat. How much would you pay for each? The market sets the final price after everyone ends the day.</p>
-              <div className="lesson-prices">{[20,25,30].map(price=>
-                <button key={price} aria-pressed={limit===price} onClick={()=>setLimit(price)}>{money(price)}</button>)}</div>
-              <div className="sample"><Wheat/><span>2 × {money(limit)} <b>· {money(limit*units)} reserved</b></span></div>
-              <p>In a match, choose Add buy order, check your sheet and confirm End Day. That locks your orders.</p>
-              <button className="primary-action full" onClick={()=>setStep(2)}>See practice result <ChevronRight size={17}/></button>
-            </>:<><h3>{filled?'You bought two units':'The price passed your limit'}</h3>
-              <p>Wheat closed at £25. {filled?'You paid £50 in total, even if you were willing to pay more.':'Your £20 limit protected your cash. You bought nothing and still have £2,000.'}</p>
-              {filled?<><div className="sample"><Scale/><div><b>Sell both later at £35 each</b><em>£70 received − £50 paid = {money(profit)} profit</em></div></div>
-                <p>That would leave you with £2,020. The fees round to £0 here. Real orders may fill only partly, and prices can fall.</p></>:
-                <p>Try £25 or £30 to see a successful trade. A higher maximum gives you more chances to buy, but you might pay more.</p>}
-              <button className="primary-action full" onClick={filled?close:()=>setStep(1)}>{filled?'Finish practice':'Try a different limit'}</button>
-            </>}
-          </div>
-          {step>0&&<button className="text-action" onClick={()=>setStep(step-1)}>Back one step</button>}
-        </>}
+      <div ref={page} className="book-page" data-mode={mode}>
+        {mode==='rules'&&sections.map(([name,body],i)=><details key={name} open={i===0}>
+          <summary>{name}</summary>{body.split('\n').map((line,j)=><p key={j}>{line}</p>)}</details>)}
+        {started&&<div hidden={mode!=='practice'}>
+          <Suspense fallback={<p role="status">Opening the practice map…</p>}>
+            <Practice close={close} live={live} active={mode==='practice'}/>
+          </Suspense>
+        </div>}
       </div>
     </div>
   </dialog>

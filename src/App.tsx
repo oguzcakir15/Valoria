@@ -358,10 +358,10 @@ export default function App(){
         <button onClick={()=>setRetry(n=>n+1)}>Retry connection</button></div>:
       room&&syncFailed?<div className="sync-banner" role="status">Room updates delayed. Retrying automatically.</div>:null}
     {error&&!restoreFailed&&<div className="error-banner" role="alert"><Shield size={16}/><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss error"><X size={16}/></button></div>}
-    {guide&&<Guide initial={guide} close={closeGuide}/>}
+    {guide&&<Guide initial={guide} close={closeGuide} live={room?.phase==='in_game'}/>}
     {!isConfigured&&<div className="setup-banner" role="status"><Shield size={18}/> Supabase is not configured. Add the public URL and publishable key to <code>.env</code> to activate rooms and chat. No live multiplayer connection is available in this preview.</div>}
     {booting?<main className="center-stage"><div className="crest-large">✦</div><h1>Opening the kingdom gates…</h1><p>Preparing your guest identity.</p></main>:
-      title?<TitleScreen dark={dark} toggle={()=>setDark(!dark)} guide={()=>setGuide('rules')}
+      title?<TitleScreen dark={dark} toggle={()=>setDark(!dark)} guide={practice}
         enter={mode=>{setCreateMode(mode);setEntering(true);setError('')}}
         resume={lastFinish&&!busy&&!restoreFailed&&online?()=>void act(()=>attachRoom(lastFinish.id)):undefined}/>:
       !room?<main className="entry-layout" onKeyDown={event=>{

@@ -6,7 +6,11 @@ Two to four merchants trade for 10, 15 or 30 days. Create a lobby, share its fou
 
 ## Your first turn
 
-Use **How to Play → Practice trade** on the title screen, **Learn to play** at the inn or **Practice a trade** on Day 1. Try a £20 buy limit and then £25 for two units of wheat. The practice market closes at £25. This lesson runs locally and leaves the saved order sheet and cash untouched. Live timers continue while help is open.
+Choose **How to Play** on the title screen to practise solo. You can also use **Learn to play** at the inn, **Practice a trade** on Day 1 or **Practice trade** in the guide. Read **Game rules** at any point and switch back without losing your place. Close the guide to leave practice. Opening it again starts fresh.
+
+On the practice map, tap **News** for the morning Herald or **Trade** to buy two units of wheat. Try a £20 maximum and then £25. Check **Orders**, confirm the practice day and read **Report**. A maximum below the £25 close leaves your cash untouched. After buying, set a minimum to sell on Day 2. A sale at £35 earns £20. Choose **Try a price drop** to replay Day 2 with a £20 close and see how a minimum can protect your stock.
+
+The example uses fixed prices and separate practice money. Real trades can fill partly. Practice never changes a room, a saved order or a ready status. Live timers keep running.
 
 On the map, **Your first day** offers the Herald and a practice trade. In landscape, tap **Your first day** in the header to open the note. Dismiss the tips with the cross to hide them on this browser. The book in the header opens the relevant rules first, with every other chapter below. **Your first three days** is always available in the book.
 
@@ -145,6 +149,7 @@ node --experimental-strip-types tests/market/signals.mjs
 node --experimental-strip-types tests/market/results.mjs
 node --experimental-strip-types tests/market/race.mjs
 node --experimental-strip-types tests/market/map-day.mjs
+node --experimental-strip-types tests/market/practice-day.mjs
 node --experimental-strip-types tests/market/events.mjs
 node --experimental-strip-types tests/market/price-calls.mjs
 node --experimental-strip-types tests/market/parley.mjs
@@ -215,6 +220,7 @@ The November selections are the visual baseline. Keep the crowned lion, night bl
 
 ### Phone regression checks
 
+- From the title, practise without a room. Test both paths from the map, edit a limit, switch to rules and back, then try both a profitable sale and a price drop. Test Escape, replay and a missing map image. In a live match, save an order, open the guide and confirm the practice day. Check the saved draft, cash and ready counts on return.
 - On a fresh browser, open practice from the map, try £20 and £25 and confirm cash and orders have not changed. Dismiss the tips on one device, refresh and check that the second device still shows them.
 - Inspect the opening prices and the first private report. Submit a low buy limit, then compare the morning note with the actual closing price and your receipt. Skip the next day. Reopen the earlier report and expand all six supply rows. Check the book opens the appropriate chapter in each view.
 - At 320, 390 and 844 pixels wide, open Trade from the map, read the Herald and pick a good. Check the ticket opens with today's quote. Edit the quantity, rotate the screen and check both fields. Open Orders before saving and return to the unfinished ticket.
