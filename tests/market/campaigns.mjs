@@ -1,3 +1,4 @@
+import {pairedClose} from './fairs.mjs'
 import {settlement} from '../../src/finish.ts'
 import {checkRematch,replayChecks} from './multiplayer.mjs'
 // Run with Node 22.6+ and --experimental-strip-types. No production credentials.
@@ -17,7 +18,7 @@ const strategies=['Business','News','Crown','Mixed']
 // All six pairs, all four triples and two four-seat games. Eight seats per policy.
 const games=['01','23','02','13','03','12','012','123','230','301','0123','3210']
 const mode=process.argv[2]??'wide'
-assert.ok(['wide','tight','competition','sourcing','payouts','deadlines','economy','race','replay'].includes(mode))
+assert.ok(['wide','tight','competition','sourcing','payouts','deadlines','economy','race','replay','fairs'].includes(mode))
 const race=mode==='race'
 const economy=mode==='economy'||race
 const commissions='202612260007_commissions.sql'
@@ -144,6 +145,7 @@ async function campaign(days,index,round,policy,timing,percent=100){
   const view=()=>q('select valoria_market($1) v',[id])
   const replay=mode==='replay'?replayChecks(db,q,id,view):null
   const checkpoints=[]
+  const fairs=[],comparisons=[]
   let hunts=0
   for(let day=1;day<=days;day++){
     if(policy||economy)await q('select setseed($1)',[-(seed*64+day)/10000000])
@@ -158,13 +160,26 @@ async function campaign(days,index,round,policy,timing,percent=100){
       assert.equal(s.phase,'in_game')
       assert.equal(s.history.length,day-1)
       assert.equal(s.news[0].day,day)
-      assert.deepEqual(Object.keys(s.news[0]).sort(),['day','event','outlook','reports'])
+      const edition=s.news[0],fair=edition.fair
+      const announced=day%5===1||day%5===2
+      assert.deepEqual(Object.keys(edition).sort(),announced?
+        ['day','event','fair','outlook','reports']:['day','event','outlook','reports'])
+      if(announced){
+        assert.deepEqual(Object.keys(fair).sort(),['ample','day','tight'])
+        assert.equal(fair.day,day%5===1?day+1:day)
+        assert.notEqual(fair.ample,fair.tight)
+        for(const g of [fair.ample,fair.tight])assert.ok(Number.isInteger(g)&&g>=1&&g<=6)
+        if(i===0&&day%5===1)fairs.push(fair)
+        assert.deepEqual(fair,fairs.at(-1))
+      }
       assert.ok(!s.ready&&s.cash>=0&&s.stock.every(n=>n>=0))
       const rate=policy?contractPrice(policy,style,index,day,i):({Crown:100,Mixed:90}[style]??null)
       if(replay&&day===1)await replay.chat()
       const args=[id,day,...plan(s,days,style,rate,timing)]
       const submit=()=>q('select valoria_lock_day($1,$2,$3,$4,null,$5)',args)
-      await submit()
+      if(mode==='fairs'&&fair?.day===day&&i===styles.length-1){
+        comparisons.push(await pairedClose(db,q,id,fair,submit,seed))
+      }else await submit()
       if(replay)await replay.turn(submit,day,i,styles.length)
     }
     let state=await view()
@@ -207,6 +222,14 @@ async function campaign(days,index,round,policy,timing,percent=100){
   assert.equal(final.phase,'results')
   assert.equal(final.history.length,days)
   assert.ok(final.contracts.every(t=>['unawarded','delivered','defaulted'].includes(t.status)))
+  assert.equal(fairs.length,days/5)
+  for(const cycle of [fairs.slice(0,3),fairs.slice(3)]){
+    assert.equal(new Set(cycle.flatMap(f=>[f.ample,f.tight])).size,cycle.length*2)
+  }
+  if(days===30){
+    for(const side of ['ample','tight'])assert.equal(new Set(fairs.map(f=>f[side])).size,6)
+    assert.equal(new Set(fairs.map(f=>[f.ample,f.tight].sort().join('-'))).size,6)
+  }
   const top=Math.max(...final.players.map(p=>p.score))
   const winners=final.players.filter(p=>p.score===top).length
   // Only inspect the benchmark after every decision and settlement.
@@ -215,15 +238,24 @@ async function campaign(days,index,round,policy,timing,percent=100){
   // and duration. Only inspect hidden inputs after all decisions are final.
   const news=(await db.query('select day,trend,event,supplier_index from valoria_private.news where room=$1 order by day',[id])).rows
   assert.equal(news.length,days)
+  let ordinary
   for(const [j,n] of news.entries()){
     const prior=news[j-1]
     const capacity=n.trend.map((t,i)=>{
       const event=prior?.event??0
       const shock=Math.abs(event)===i+1?12*Math.sign(event):0
-      const last=prior?.supplier_index[i]??100
+      const last=ordinary?.[i]??100
       const value=100+(last-100)*.45-120*Number(t)-shock
       return Math.min(130,Math.max(70,Math.round(value+1e-9)))
     })
+    ordinary=capacity.slice()
+    const fair=fairs.find(f=>f.day===n.day)
+    if(fair){
+      capacity[fair.ample-1]=130
+      capacity[fair.tight-1]=70
+    }
+    const archived=final.news.find(edition=>edition.day===n.day)
+    assert.deepEqual(archived.fair,fair??fairs.find(f=>f.day===n.day+1))
     assert.deepEqual(n.supplier_index,capacity)
     assert.deepEqual(final.history[j].supply,capacity.map(v=>v<=90?'tight':v>=110?'ample':'normal'))
   }
@@ -280,9 +312,13 @@ async function campaign(days,index,round,policy,timing,percent=100){
     const values=s.stock.map((_,k)=>liquidate(s.stock.map((qty,j)=>j===k?qty:0),benchmark))
     scores[i].exposure=exposure(s,days,t=>waits(timing,styles[i],t),values)
   }
-  const result={mode,days,seed,scores,lots:final.auctions.length,sold:final.auctions.filter(a=>a.bids).length,
+  const result={mode,days,seed,fairs,scores,lots:final.auctions.length,sold:final.auctions.filter(a=>a.bids).length,
     issued:final.contracts.length,delivered:final.contracts.filter(t=>t.status==='delivered').length,
     failed:final.contracts.filter(t=>t.status==='defaulted').length,events:final.news.filter(n=>n.event).length}
+  if(mode==='fairs'){
+    assert.equal(comparisons.length,fairs.length)
+    result.comparisons=comparisons
+  }
   if(economy){
     if(race)result.gaps=[...checkpoints,top-scores.map(p=>p.score).sort((a,b)=>b-a)[1]]
     result.world=news.map(n=>[n.trend,n.event])

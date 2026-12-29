@@ -15,7 +15,11 @@ export function Change({value}:{value:number}){
 }
 
 export type Report={tier:'verified'|'credible'|'unverified'|'none';direction?:number;quote?:number}
-export type Edition={day:number;outlook:'poor'|'mixed'|'good'|null;event:number|null;reports:[Report,Report][]}
+export type Fair={day:number;ample:number;tight:number}
+export function fairSupply(fair:Fair|undefined,good:number){
+  return fair?.ample===good?'ample':fair?.tight===good?'tight':undefined
+}
+export type Edition={day:number;fair?:Fair;outlook:'poor'|'mixed'|'good'|null;event:number|null;reports:[Report,Report][]}
 const tight=['Frost damages the wheat fields','A gale blocks the logging road','Floodwater closes the northern pits','The silk caravan is delayed','Pirates intercept a spice ship','The court orders a new collection of jewels']
 const ample=['A bumper harvest fills the granaries','Timber rafts arrive ahead of schedule','A new iron seam opens','Weavers release their winter stock','A spice fleet reaches port','A royal estate sells its collection']
 export function headline(e:Edition){

@@ -2,7 +2,7 @@ import {useState} from 'react'
 import {Coins, Swords, Crown, Map, LockKeyhole, ScrollText} from 'lucide-react'
 import {Ware} from './Catalogue'
 import './intelligence.css'
-import {goods,money} from './marketInfo'
+import {goods,money,fairSupply} from './marketInfo'
 import type {Sheet} from './Market'
 
 type Survey={day:number;good:number;supply:'tight'|'ample'|'uncertain';flagged:boolean}
@@ -77,6 +77,8 @@ export function SpyReport({s,desk}:Props){
   const [confirm,ask]=useState(false)
   const report=reports.find(r=>r.good===good&&(day===null||day===r.day))
   const actual=report&&s.history.find(c=>c.day===report.day)?.supply?.[good-1]
+  const fair=s.news.find(n=>n.day===s.day)?.fair
+  const publicSupply=fair?.day===s.day&&fairSupply(fair,good)
   const next=last?last.day+4:1
   const open=s.phase==='in_game'&&!s.ready
   const name=goods[good-1]
@@ -111,6 +113,7 @@ export function SpyReport({s,desk}:Props){
       </div>
       <div className="intel-side">
         <h3>Commission</h3>
+        {open&&publicSupply&&<p><b>Fair today</b> · {name} supply is already known to be {publicSupply}. Agents estimate ordinary supply and check for planted stories.</p>}
         {!open?<p>{s.ready?'Decisions locked for today.':'The match has ended.'}</p>:next>s.day?
           <p>{next>desk.days?'No more surveys this match.':'Next survey on Day '+next+'.'}</p>:
           <details key={good} onToggle={e=>{if(!e.currentTarget.open)ask(false)}}>

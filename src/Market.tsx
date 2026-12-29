@@ -1,3 +1,4 @@
+import {FairLink} from './Fair'
 import {ClosingBell,PriceMove} from './ClosingBell'
 import {publicRound,morningMove,type Call,type Round} from './priceCalls'
 import {PocketNav} from './PocketNav'
@@ -301,6 +302,7 @@ function Exchange({onMap,unread,previousCall,posted,pocket,seats,chat,s,room,use
   const actions=[orders.length?orders.length+(orders.length===1?' order':' orders'):'',
     chosen?companies[chosen-1]+' ('+money(price)+')':'',target?goods[target-1]+' rumour (£15)':'',quote?'sealed quote ('+money(quote)+')':''].filter(Boolean).join(' + ')
   const sale=s.auctions.find(x=>x.day===s.day-1)
+  const fair=s.news.find(n=>n.day===s.day)?.fair
   const latest=s.news.find(n=>n.day===(done&&!s.abandoned?s.day:s.day-1))
   const ready=s.players.filter(p=>p.ready).length
   const candidate={good,side,qty:Number(quantity),price_limit:Number(limit)}
@@ -473,6 +475,7 @@ function Exchange({onMap,unread,previousCall,posted,pocket,seats,chat,s,room,use
           {goods.map((name,i)=><button key={name} id={'quote-'+(i+1)} className="quotes" aria-pressed={good===i+1}
             onClick={()=>tradeGood(i+1)}><strong><Ware id={i+1}/>{name}{orders.some(o=>o.good===i+1)&&<span aria-label="Order saved">•</span>}</strong>
             <span>{money(s.prices[i])}</span>{pocket&&<span>{s.stock[i]}</span>}<span>{previous?<Change value={s.prices[i]-previous[i]}/>:"—"}</span></button>)}
+          {fair&&<FairLink fair={fair} day={s.day} read={()=>visit('News')}/>}
           <p className="market-note">{pocket?'Tap a good to trade. Orders can fill in part.':'Change since the previous quote. Orders may fill in part.'}</p>
         </section>
         <section className="order-ticket desk-paper" tabIndex={-1} aria-label="Order ticket">

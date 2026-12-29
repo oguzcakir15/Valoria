@@ -52,6 +52,14 @@ Open **News** to read The Valoria Herald. Each forecast keeps its source and cre
 
 In **News → Spy Report**, select a good and expand **Investigate**. Confirming spends £15 immediately. Reports stay private and show actual supply after the close. In **News → Tavern**, choose one of eight stories, pick the good and reserve £15. You can replace or remove it before confirming End Day. Published whispers appear anonymously the next morning.
 
+## Travelling fairs
+
+Look for **News · Fair** on the map or the red notice under the prices in **Trade**. The Herald names the two goods one morning ahead. On the fair day a caravan brings extra stock of one good and takes some of the other away. Anyone can tap either good in the current edition to open its order ticket.
+
+For example, if the caravan is taking iron away tomorrow and you need it to deliver a contract, you can buy early. If the caravan is bringing iron, you can wait for more sellers. Other merchants, your limit and market events still affect the result. Compare actual prices in the archived fair edition. A spy estimates ordinary supply and can still spot planted stories.
+
+The first fair is on Day 2, then every five days. Each new game draws a route. A game already underway before the update keeps its original rules.
+
 ## Treasure Hunt
 
 On night 5, 8 or 15 (for 10, 15 or 30 days), use three clues to find one of eight sites. The results screen shows the actual prize, the winners and your share. Awards are credited automatically. **Continue** returns to the next day. Revisit the hunt in **Report** for that night.
@@ -114,6 +122,7 @@ node --experimental-strip-types tests/market/events.mjs
 node --experimental-strip-types tests/market/price-calls.mjs
 node --experimental-strip-types tests/market/sync.mjs
 node --experimental-strip-types tests/market/campaigns.mjs replay 1
+node --experimental-strip-types tests/market/campaigns.mjs fairs 1
 node --experimental-strip-types tests/market/campaigns.mjs wide
 node --experimental-strip-types tests/market/campaigns.mjs tight
 node --experimental-strip-types tests/market/competition-test.mjs
@@ -192,6 +201,11 @@ The November selections are the visual baseline. Keep the crowned lion, night bl
 
 - Save a quote, review an older decree and return. Verify the quote survives a reload, locks on submission and shows the correct stock shortfall if awarded.
 - During a second auction, view an earlier sale and check that bid and pass controls disappear. Have another merchant bid, return to the live lot and verify the original amount stays unchanged. Raise by £5, have all challengers pass and check the winner’s receipt and stock.
+
+### Travelling fairs
+
+- In two browsers start a fresh game and compare Day 1 notices. Check that both goods open the right ticket, a reload keeps the same pair and the Day 2 fair matches the notice.
+- Check Day 3. The red sign should be gone. Day 2 in the Herald should show the closing quotes with no trade buttons. The Day 1 preview should contain no fair results.
 
 ### Chat and first load
 

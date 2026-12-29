@@ -1,6 +1,6 @@
 # Valoria · Merchant Exchange
 
-Run `supabase/migrations/202612250001_market.sql` after Milestone 1, once in the Valoria project's SQL editor. It is transactional and can be reapplied. Do not rerun the original setup. Existing matches begin on trading day 1 with their members and messages intact. Apply `202612250002_ledger.sql`, `202612250003_businesses.sql`, `202612250004_news.sql`, `202612250005_gazette.sql`, `202612250006_intelligence.sql`, `202612250007_auctions.sql`, `202612250008_contracts.sql`, `202612260001_treasure_hunt.sql`, `202612260002_market_review.sql`, `202612260003_rematches.sql`, `202612260004_liquidity.sql`, `202612260005_supply.sql`, `202612260006_guild.sql`, `202612260007_commissions.sql` and `202612280001_whispers.sql` once each, in that order. Existing merchants start with no businesses. Refresh cached tabs. The ledger migration preserves the latest known close and records every future close, including days without trades.
+Run `supabase/migrations/202612250001_market.sql` after Milestone 1, once in the Valoria project's SQL editor. It is transactional and can be reapplied. Do not rerun the original setup. Existing matches begin on trading day 1 with their members and messages intact. Apply `202612250002_ledger.sql`, `202612250003_businesses.sql`, `202612250004_news.sql`, `202612250005_gazette.sql`, `202612250006_intelligence.sql`, `202612250007_auctions.sql`, `202612250008_contracts.sql`, `202612260001_treasure_hunt.sql`, `202612260002_market_review.sql`, `202612260003_rematches.sql`, `202612260004_liquidity.sql`, `202612260005_supply.sql`, `202612260006_guild.sql`, `202612260007_commissions.sql`, `202612280001_whispers.sql` and `20261229130044_travelling_fairs.sql` once each, in that order. Existing merchants start with no businesses. Refresh cached tabs. The ledger migration preserves the latest known close and records every future close, including days without trades.
 
 ## Invitations
 
@@ -41,6 +41,14 @@ New campaigns track production separately for all six goods. In History, inspect
 The morning edition sets a private index before any orders. Start at 100. Carry 45% of the previous deviation from 100 and subtract 120 times the current fractional trend. For the affected good only, subtract 12 after a positive price shock or add 12 after a negative one. Round to the nearest integer and clamp to 70–130. Wheat weather already contributes to its trend. No player order, rumour, displayed quote or additional random draw enters the index.
 
 Scale only the background sellers’ offer curve by the index divided by 100, before rounding quantities. Buyer demand, player quantities, fees, price guards and the independent valuation benchmark retain their rules. A settled index at or below 90 is tight, 110 or above is ample, and the rest is normal. Only these labels are public to members. Matches with a first edition published before the migration retain fixed supply throughout, including partially submitted days. Rematches start fresh.
+
+## Travelling fairs
+
+The first edition of a new game stores a shuffled route privately. On Days 2, 7, 12, 17, 22 and 27, up to the game length, one good arrives and another leaves. Each good appears once in the first three fairs. During the next three it changes roles and travels with a different partner. Each fair is announced the previous morning and recorded in both editions. Returning to the same lobby keeps the route. Matches with an older first edition continue without fairs.
+
+For one close only, the incoming good uses a seller index of 130 and the outgoing good uses 70. Only the two public supply labels and the date are announced. Ordinary production is computed as usual and saved privately for the next morning’s calculation. A fair leaves the independent valuation benchmark, day limits, demand and forecasts alone. Closing prices can still move in either direction and feed into later quotes. A spy’s supply estimate covers the ordinary trend before the fair.
+
+The isolated `fairs` campaign test repeats each fair close with the same orders and closing shocks, first using ordinary production and then the caravan. It checks that only the two named goods can change price or volume and that the independent benchmarks match. Each comparison records how many of the two goods changed. Individual fills may differ when merchants tie for scarce units.
 
 ## Prototype rules
 

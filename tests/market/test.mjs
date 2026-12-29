@@ -1,3 +1,4 @@
+import {checkFairs} from './fairs.mjs'
 import {checkGuild} from './guild.mjs'
 import {checkPremium} from './economy.mjs'
 import {checkSupply} from './supply.mjs'
@@ -17,7 +18,7 @@ create function realtime.topic() returns text language sql as $$ select 'test' $
 create publication supabase_realtime;`)
 for(let u of users) await q('insert into auth.users values ($1)',[u])
 const dir=new URL('../../supabase/migrations/',import.meta.url)
-const [a,b,c,businesses,news,gazette,intel,auctions,contracts,hunt,review,replay,liquidity,supply,guild,commissions,whispers]=fs.readdirSync(dir).filter(n=>n.endsWith('.sql')).sort().map(n=>fs.readFileSync(new URL(n,dir),'utf8'))
+const [a,b,c,businesses,news,gazette,intel,auctions,contracts,hunt,review,replay,liquidity,supply,guild,commissions,whispers,fairs]=fs.readdirSync(dir).filter(n=>n.endsWith('.sql')).sort().map(n=>fs.readFileSync(new URL(n,dir),'utf8'))
 await db.exec(a)
 await as(0)
 const create=()=>q("select public.valoria_create_room('Aaa',10) v")
@@ -831,5 +832,6 @@ for(let story=1;story<=8;story++){
 }
 await db.exec('rollback')
 console.log('Eight anonymous stories, private drafts, fees, old clients and rejection of invalid templates OK')
+await checkFairs(db,fairs)
 }catch(e){console.error(e.stack,e.where,e.hint,e.position);process.exitCode=1}
 await db.close()

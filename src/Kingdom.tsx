@@ -51,6 +51,7 @@ function morning({s,days,last,tips,actions,huntTonight}:Props){
 export function Kingdom(props:Props){
   const {s,days,available,actions,blocked,visit,close,chat,tips,practice,dismiss,onMap,unread,move,call,history}=props
   const {title,note}=morning(props)
+  const fair=s.news.find(n=>n.day===s.day)?.fair
   const welcome=tips&&!actions&&!s.ready
   const ref=useRef<HTMLDialogElement>(null)
   const [expanded,expand]=useState(()=>matchMedia('(orientation:portrait)').matches)
@@ -91,9 +92,10 @@ export function Kingdom(props:Props){
       <div className={'map-region'+(failed?' no-art':'')}>
         {!failed&&<img src={kingdom} alt="" draggable={false} onError={()=>setFailed(true)}/>}
         {locations.map(([position,name,panel,brief])=>
-          <button key={position} className={'map-site '+position} aria-label={name+' · '+brief}
+          <button key={position} className={'map-site '+position+(fair&&panel==='News'?' has-fair':'')} aria-label={name+' · '+brief}
+            aria-description={fair&&panel==='News'?'Travelling fair on Day '+fair.day:undefined}
             onClick={()=>visit(panel)}>
-            <span><b>{name}</b><i>{brief}</i></span>
+            <span><b>{name}</b><i>{brief}</i>{fair&&panel==='News'&&<small> · Fair</small>}</span>
           </button>)}
       </div>
       <div className="map-ledger" id="map-ledger" role="region" aria-label="Merchant’s ledger" tabIndex={0} hidden={!expanded}>

@@ -1,9 +1,10 @@
+import {FairStory} from './Fair'
 import {supplyRun} from './liquidity'
 import {SpyReport,WhisperNetwork,Tips,campaignNote,surveyNote,type Desk} from './Intelligence'
 import {comparison,direction,review} from './marketSignals'
 import {useState} from 'react'
 import {Wheat, Trees, Pickaxe, Scroll, Gem, Flower2} from 'lucide-react'
-import {SupplyLabel,Change,goods,headline,money,opening,type Report} from './marketInfo'
+import {fairSupply,SupplyLabel,Change,goods,headline,money,opening,type Report} from './marketInfo'
 import type {Sheet} from './Market'
 import {Ware} from './Catalogue'
 import {dispatches} from './editions'
@@ -33,6 +34,7 @@ function Source({report:r,label,previous}:{report:Report;label:string;previous?:
 
 export function MarketSignals({s,good,previous}:{s:Sheet;good:number;previous?:number}){
   const edition=s.news.find(e=>e.day===s.day)
+  const supply=fairSupply(edition?.fair,good)
   const pair=edition?.reports[good-1]
   const run=supplyRun(s.history,good)
   const survey=s.intel.surveys.find(r=>r.day===s.day&&r.good===good)
@@ -48,6 +50,7 @@ export function MarketSignals({s,good,previous}:{s:Sheet;good:number;previous?:n
       <Source report={pair[0]} label="Merchant press" previous={previous}/>
       <Source report={pair[1]} label="Regional supplier"/>
     </div>}
+    {supply&&<p><b>Fair {edition?.fair?.day===s.day?'today':'tomorrow'}</b> · {supply==='ample'?'Ample':'Tight'} supply for one day.</p>}
     {outlook&&<p>{forecasts[outlook]}</p>}
     {story&&<p><b>Unverified</b> · {story.wide?'Widespread':'Local'} shortage rumour.</p>}
     {run&&<p className="supply-history">
@@ -123,9 +126,10 @@ function Herald({s,pocket,open}:{s:Sheet;pocket:boolean;open:(good:number)=>void
       <b>{live?'Morning edition':close?'Market closed':'No settlement'}</b>
       {!pocket&&<span>{clashes===0?'No opposing forecasts':'Sources disagree on '+clashes+(clashes===1?' good':' goods')}</span>}
       <select value={day} aria-label="News day" onChange={e=>choose(Number(e.target.value))}>
-        {s.news.map(n=><option key={n.day} value={n.day}>Day {n.day}{n.event?' · Event':''}</option>)}
+        {s.news.map(n=><option key={n.day} value={n.day}>Day {n.day}{n.fair?.day===n.day?' · Fair':''}{n.event?' · Event':''}</option>)}
       </select>
     </div>
+    {issue.fair&&<FairStory fair={issue.fair} day={day} prices={start} close={close?.prices} open={live?open:undefined}/>}
     <header className="lead-story">
       <h3>{lead}</h3>
       {issue.outlook&&<p>{forecasts[issue.outlook]}</p>}

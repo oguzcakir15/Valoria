@@ -4,7 +4,7 @@ import {minimumQuote} from './trading'
 import {bidOptions,deposit,estimate,fine,needs,type Draft} from './contractPlan'
 import {Crown,ArrowRight,LockKeyhole,TriangleAlert,PackageCheck,Clock3} from 'lucide-react'
 import type {Sheet} from './Market'
-import {Change,goods,money} from './marketInfo'
+import {Change,fairSupply,goods,money} from './marketInfo'
 import './contracts.css'
 
 export type Tender={
@@ -55,6 +55,8 @@ function Forecast({s,t,orders,ledger,payment,locked,trade}:Pick<Details,'s'|'ord
   const {short,pending,profit}=plan
   const name=goods[t.good-1],price=s.prices[t.good-1]
   const active=t.status==='active',left=t.due-s.day
+  const fair=s.news.find(n=>n.day===s.day)?.fair
+  const supply=fair&&fair.day<=t.due&&fairSupply(fair,t.good)
   const urgent=missing>0&&left<=1
   const Icon=!missing?PackageCheck:urgent?TriangleAlert:Clock3
   const title=!missing?'Stock ready':!left?'Due today':left===1?'Due tomorrow':left+' days to delivery'
@@ -86,9 +88,12 @@ function Forecast({s,t,orders,ledger,payment,locked,trade}:Pick<Details,'s'|'ord
       <b><Icon size={17} aria-hidden/>{title}</b>
       {!missing?<span>{active?'The Crown will collect the goods automatically.':'You have enough stock after planned sales.'}</span>:<>
         <span>{missing} {name} needed{pending?' · '+pending+' ordered':''}.{pending>0&&(' '+(short?short+' still needed after a full fill.':'A partial fill could leave you short.'))}</span>
+        {fair&&supply&&<span><strong>Fair {fair.day===s.day?'today':'tomorrow'}</strong> · {supply==='ample'?
+          'More '+name.toLowerCase()+' on offer. A full order is still not guaranteed.':
+          'Less '+name.toLowerCase()+' on offer. Allow for a partial fill.'}</span>}
         {plan.belowMarket&&<span>Your buy limit is below today’s price of {money(price)}.</span>}
         {!left?<span>{short>0?(s.ready?'Orders locked. This delivery will fall short. ':'Your saved orders cannot cover delivery. '):'Delivery depends on today’s fills. '}The evening auction is too late.</span>:
-          left===1?<span>{active?'Tomorrow is your last chance to trade.':'If you win, you’ll have just one trading day left.'} {!locked&&short>0?'Consider buying today.':''}</span>:
+          left===1?<span>{active?'Tomorrow is your last chance to trade.':'If you win, you’ll have just one trading day left.'} {!locked&&short>0&&!(supply==='ample'&&fair?.day===t.due)?'Consider buying today.':''}</span>:
           !active&&!pending&&<span>You can wait for the award to avoid buying for a bid you lose.</span>}
         {!active&&(left===1||pending>0)&&<span>You keep any goods bought even if you lose the bid.</span>}
         {order?.side==='sell'&&<span>A saved sale reduces your stock. Check it before buying.</span>}
