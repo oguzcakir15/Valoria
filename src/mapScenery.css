@@ -1,0 +1,118 @@
+/* Dye the painted landscape only. The five landmark signs stay above it. */
+.map-region .map-scenery{
+  position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none
+}
+.map-region[data-outlook=good] img{filter:saturate(1.13) brightness(1.05)}
+.map-region[data-outlook=mixed] img{filter:saturate(.87)}
+.map-region[data-outlook=poor] img{filter:saturate(.57) brightness(.8)}
+.map-region[data-outlook=poor] .map-scenery{
+  background:linear-gradient(168deg,#122e4c99,#546e8e3b 48%,#09285569)
+}
+.map-region[data-outlook=mixed] .map-scenery{
+  background:linear-gradient(118deg,#32465c5c,transparent 29%,#fff2cc21 43%,transparent 55%,#24365b52 79%,transparent 98%)
+}
+.map-region[data-dusk=true] img{filter:brightness(.66) saturate(.86)}
+.map-region[data-dusk=true] .map-scenery{
+  background:linear-gradient(173deg,#251e55ae,#a642303b 35%,#1c214875 72%,#0c2354a3)
+}
+.map-region[data-dusk=true][data-outlook=poor] .map-scenery{background:linear-gradient(#171e4991,#19294d5c,#0b1d3a94)}
+.map-region[data-dusk=true] .map-showers{opacity:.66}
+.map-birds{transform:translate(338px,116px)}
+.map-swell{opacity:.68}
+.map-swell.echo{opacity:.44}
+@media(prefers-reduced-motion:no-preference){
+  .map-scenery .map-mist{animation:valoria-mist 29s ease-in-out infinite alternate}
+  .map-scenery .sun-shaft{animation:valoria-sun 14s ease-in-out infinite alternate}
+  .map-scenery .map-birds{animation:valoria-flight 26s linear infinite}
+  .map-scenery .map-swell{animation:valoria-swell 4s ease-in-out infinite alternate}
+  .map-scenery .map-swell.echo{animation-delay:-4s}
+  .map-scenery .map-showers{animation:valoria-rain .76s linear infinite}
+  .map-scenery .map-lights{animation:valoria-lamps 3.4s ease-in-out infinite alternate}
+  .map-region.still .map-scenery *,body:has(dialog[open]:not(.kingdom)) .map-scenery *{animation-play-state:paused}
+}
+@keyframes valoria-mist{from{transform:translateX(-76px)}to{transform:translateX(68px)}}
+@keyframes valoria-sun{from{opacity:.55}to{opacity:1;transform:translateX(70px)}}
+@keyframes valoria-flight{
+  0%{transform:translate(278px,112px)}
+  18%{transform:translate(530px,65px)}
+  38%{transform:translate(810px,91px)}
+  57%{transform:translate(1040px,155px)}
+  74%{transform:translate(1295px,122px);opacity:1}
+  74.1%{transform:translate(1295px,122px);opacity:0}
+  74.2%{transform:translate(-92px,72px);opacity:0}
+  75%{transform:translate(-80px,74px);opacity:1}
+  100%{transform:translate(278px,112px)}
+}
+@keyframes valoria-swell{from{opacity:.15;transform:translateX(-5px)}to{opacity:.9;transform:translateX(5px)}}
+@keyframes valoria-rain{to{transform:translate(-62px,174px)}}
+@keyframes valoria-lamps{from{opacity:.82}to{opacity:1}}
+
+/* Reuse the existing parchment strip. The compact edition keeps one
+   two-line headline, the pause control and the original map preference. */
+.kingdom .map-settings{gap:0 10px;flex-wrap:nowrap;min-width:0;padding-inline:2vw}
+.kingdom .map-settings>span:first-child{margin-right:auto}
+.kingdom .map-dispatch,.kingdom .map-motion{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  color:#51250c;min-height:44px;padding:2px 5px;font:15px/1.15 Georgia,serif
+}
+.kingdom .map-dispatch{min-width:0;margin-right:auto;text-align:left}
+.kingdom .map-dispatch span:not(.ware){display:flex;align-items:baseline;gap:10px}
+.kingdom .map-dispatch small{font:inherit;color:#553c18}
+.kingdom .map-dispatch .ware{width:30px}
+.kingdom .map-settings button svg{color:#743813}
+.kingdom .map-motion{width:44px;flex:none;border-inline:1px solid #9e693266}
+.kingdom .map-settings label{flex:none;min-height:44px;gap:5px}
+.kingdom .map-settings button:focus-visible{outline-color:#792f0b}
+.kingdom .map-settings button:is(:hover,:focus-visible){background:#a4762d2e}
+@media(prefers-reduced-motion:reduce){
+  .kingdom .map-motion{display:none}
+}
+@media(max-width:660px),(max-height:510px) and (orientation:landscape){
+  .kingdom .map-settings{padding-inline:5px;gap:0 4px;font-size:14px}
+  .map-settings i{display:none}
+  .kingdom .map-dispatch{font-size:14px;gap:5px;padding-inline:2px}
+  .kingdom .map-dispatch span:not(.ware){display:grid;gap:0}
+  .kingdom .map-dispatch small{font-size:13px}
+  .kingdom .map-dispatch .ware{width:24px}
+}
+@media(max-height:510px) and (orientation:landscape){
+  .kingdom[open]{grid-template-columns:minmax(0,1fr) minmax(0,auto)}
+  .kingdom .map-settings{max-width:52vw;justify-content:space-evenly}
+  .kingdom nav button{min-width:0;flex:1;padding-inline:2px}
+}
+@media(max-width:805px) and (max-height:510px) and (orientation:landscape){
+  .kingdom nav button{flex-direction:column;gap:1px;font-size:13px}
+}
+@media(max-width:365px),(max-width:610px) and (max-height:510px) and (orientation:landscape){
+  .kingdom .map-settings{font-size:13px;padding-inline:3px}
+  .kingdom .map-dispatch>svg:last-child{width:12px}
+  .kingdom .map-dispatch{gap:4px}
+}
+@media(max-width:540px) and (max-height:510px) and (orientation:landscape){
+  .kingdom[open]{grid-template-columns:1fr;grid-template-rows:auto minmax(145px,1fr) auto auto}
+  .kingdom .map-settings{grid-column:1;max-width:none}
+  .kingdom nav{grid-row:4}
+}
+
+/* Engraved margins use leftover space only. They collapse when the ledger grows. */
+.kingdom .map-land{
+  background:
+    repeating-linear-gradient(36deg,transparent 0 90px,#ffda8810 91px,transparent 92px),
+    repeating-linear-gradient(-36deg,transparent 0 90px,#ffda8810 91px,transparent 92px),
+    radial-gradient(ellipse at center,#264857,#0c223b 65%,#050f22)
+}
+@media(orientation:portrait) and (min-height:730px){
+  .map-land:before,.map-land:after{
+    content:'';width:85%;flex:1 0 0;min-height:0;pointer-events:none;
+    background:center / min(100%,310px) min(100%,44px) no-repeat;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 310 44'%3E%3Cg fill='none' stroke='%23c69951'%3E%3Cpath d='M3 22h130m44 0h130M73 25h54m56 0h54M133 18h-18l-15-3M177 18h18l15-3' opacity='.65'/%3E%3Ccircle cx='155' cy='22' r='14'/%3E%3Ccircle cx='155' cy='22' r='17' opacity='.7' stroke-dasharray='1 3'/%3E%3Cpath d='M155 1l4 15 8-6-6 8 15 4-15 4 6 8-8-6-4 15-4-15-8 6 6-8-15-4 15-4-6-8 8 6z' fill='%230e2038'/%3E%3C/g%3E%3Cpath fill='%23e5bd73' d='M155 1v21l4-6zm0 42V22l-4 6zm-21-21h21l-6-4zm42 0h-21l6 4zm-52 0 4-3 4 3-4 3zm54 0 4-3 4 3-4 3z'/%3E%3C/svg%3E")
+  }
+  .map-land:after{opacity:.68;background-size:min(100%,232px) min(100%,32px)}
+}
+.map-region[data-outlook=poor] .pavilion,.map-region[data-dusk=true] .pavilion{opacity:.85}
+
+/* The tent extends the Herald's hit area into the gap below the castle.
+   Keep the same keyboard stop and the original five landmark controls. */
+.map-region[data-fair=today] .map-site.tower:before{
+  content:"";position:absolute;right:100%;bottom:0;width:40%;height:58%
+}

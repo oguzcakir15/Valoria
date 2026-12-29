@@ -46,6 +46,10 @@ At the illustrated market stall, select any of the six goods on the price board 
 
 The kingdom opens by default. Select **Map** during trading to return to it. Tap a building to open its screen. The marketplace opens trading, the windmill opens businesses, the castle opens royal contracts and the herald’s tower opens the news. The auction hall shows previous lots and winning bids. Timed bidding and hunts still open automatically.
 
+Sunlight, mist and rain illustrate the public wheat outlook. Forecasts can be wrong. The scenery has no effect on prices. If you reopen the map after locking your orders, the kingdom and harbour are lit by lanterns. Pause the motion beside the headline to keep a still map. The browser remembers that choice. Reduced motion also keeps the map still. Timers continue.
+
+Pennants over the Herald announce tomorrow’s fair. On the day, both corners fly the colours and a striped pavilion appears beside the river. Tap the pavilion or the Herald to compare the two goods. The parchment headline opens the relevant edition. A surprise from yesterday’s close takes priority there and opens the settled archive. The tower always opens today’s news.
+
 Tap the cash amount for the ledger. It shows available funds and planned or locked actions. Expand **Stock & shortcuts** for all six quantities, **Inventory**, **Spy Report** and **Tavern**. Use the navy bar for History, Report, Standings or Chat. Uncheck **Start on map** to open the exchange each morning instead. The browser remembers your choice. The artwork downloads when the map first opens.
 
 ## Business District and Herald
@@ -140,6 +144,7 @@ node --experimental-strip-types tests/market/inventory.mjs
 node --experimental-strip-types tests/market/signals.mjs
 node --experimental-strip-types tests/market/results.mjs
 node --experimental-strip-types tests/market/race.mjs
+node --experimental-strip-types tests/market/map-day.mjs
 node --experimental-strip-types tests/market/events.mjs
 node --experimental-strip-types tests/market/price-calls.mjs
 node --experimental-strip-types tests/market/parley.mjs
@@ -199,6 +204,7 @@ The migration adds the 3 Valoria tables to `supabase_realtime`, with RLS per-mem
 The November selections are the visual baseline. Keep the crowned lion, night blue and gilt trim, manuscript illustrations and parchment surfaces. The title uses the original Item 25 moonlit castle with the menu at right, and its daylight counterpart. Each illustrated control is a native button with text fallback. Keep the main scene readable when stacking controls on phones.
 
 - Compare the Merchant’s Inn with the fireplace lobby and portrait council designs. Verify the actual seat count, four-digit code and chat at narrow widths.
+- In two browsers, compare one fair preview and the fair itself. Tap the pavilion in portrait and landscape. Confirm the tower opens today’s Herald after viewing yesterday’s event. Lock one seat, return to the map and check that only that seat has lights. Test pause, reload, reduced motion and a missing map image.
 - Check the country map with its compact ledger, the illustrated marketplace with its order ticket, and the Herald, contract and auction panels against their individual references. Maintain the Spy Report’s collapsible commission and the Tavern’s categorised choices.
 - Item 9 B uses a central parchment order ticket between Today’s prices and Your holdings. At phone widths the controls stack. Select a good and verify the ticket opens at the correct row and quote. Check the £5 limit controls and drafts after rotation.
 - Item 10 A uses the tabbed ledger and treasury summary. Check owned, free and reserved quantities after a sale and a royal delivery. Verify all three tabs work with the keyboard and the ledger opens directly from the map.

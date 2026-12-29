@@ -246,6 +246,11 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
   },[s.ready,reviewing,pocket])
   const locked=s.orders.filter(o=>o.filled===null)
   const [newsPage,setNewsPage]=useState('Herald')
+  const [edition,choose]=useState<number>()
+  function showNews(page:string,day?:number){
+    setNewsPage(page)
+    choose(day)
+  }
   // A trading day mounts afresh after a close. Never cover another open
   // dialog, a timed event or the final score with the optional map.
   const rewardKey=storage+':hunt:'+s.treasure?.day
@@ -261,7 +266,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
     try{localStorage.setItem('valoria:first-turn','seen')}catch{/* Hide for this visit. */}
   }
   const mapButton=useRef<HTMLButtonElement>(null)
-  function visit(place:string){
+  function visit(place:string,day?:number){
     setConfirm(false)
     if(place==='Map'){setMapOpen(true);return}
     if(place==='Orders'){
@@ -273,7 +278,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
     }
     if(place==='Exchange')setPage('prices')
     const shortcut=place==='Tavern'||place==='Spy Report'
-    setNewsPage(shortcut?place:'Herald')
+    showNews(shortcut?place:'Herald',day)
     setPanel(shortcut?'News':place)
     topOfDesk()
   }
@@ -281,9 +286,9 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
     document.querySelector('.market-scroll')?.scrollTo(0,0)
     window.scrollTo(0,0)
   }
-  function leaveMap(destination?:string){
+  function leaveMap(destination?:string,day?:number){
     setMapOpen(false)
-    if(destination)visit(destination)
+    if(destination)visit(destination,day)
     if(!pocket&&destination!=='Orders')requestAnimationFrame(()=>{
       mapButton.current?.focus({preventScroll:true})
       mapButton.current?.scrollIntoView({block:'nearest'})
@@ -467,7 +472,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
       <Connection s={s} room={room.id} refresh={refresh}/>
       {!pocket&&<nav aria-label="Market views" className="views">
         {['Exchange','News','Businesses','Contracts','History','Report','Standings'].map(tab=>
-          <button key={tab} aria-pressed={panel===tab} onClick={()=>{setConfirm(false);setNewsPage('Herald');setPanel(tab)}}>
+          <button key={tab} aria-pressed={panel===tab} onClick={()=>{setConfirm(false);showNews('Herald');setPanel(tab)}}>
             {tab==='Exchange'&&done?'Results':tab}</button>)}
         {!done&&<button className="find-book" aria-pressed={inBook} onClick={openInventory}><BookOpen aria-hidden size={15}/> Inventory</button>}
         {!done&&<button className="open-map" ref={mapButton} aria-haspopup="dialog"
@@ -482,7 +487,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
       {inBook?<Inventory s={s} orders={orders} chosen={chosen} available={available} reservations={reservations}
         select={id=>{if(id!==good)pick(id);backToTicket()}} ticket={pocket?()=>visit('Orders'):backToTicket}
         businesses={()=>visit('Businesses')}/>:
-        panel==='Auction Hall'?<AuctionHall s={s}/>:panel==='News'?<News pocket={pocket} s={s} page={newsPage} show={setNewsPage} open={openQuote} desk={{days:room.game_days,available,target,story,busy:busy||blocked,error,
+        panel==='Auction Hall'?<AuctionHall s={s}/>:panel==='News'?<News pocket={pocket} s={s} page={newsPage} day={edition??s.news[0]?.day} choose={choose} show={showNews} open={openQuote} desk={{days:room.game_days,available,target,story,busy:busy||blocked,error,
         investigate,queue:(id,template)=>save(draft,planned,id,quote,template),review:()=>visit('Orders')}}/>:
         panel==='Businesses'?<Businesses pocket={pocket} book={s.business} day={s.day} days={room.game_days}
         funds={s.cash-total(orders)-rumourFee-commitment} selected={chosen} choose={id=>save(draft,id)}

@@ -1,6 +1,8 @@
 import {useLayoutEffect,useRef,useState} from 'react'
+import {MapScenery,MapDispatch} from './MapScenery'
+import {mapDay} from './mapDay'
 import {createPortal} from 'react-dom'
-import {ChartNoAxesCombined,ChevronDown,Coins,Crown,Map,MessageCircle,ScrollText,Trophy,X} from 'lucide-react'
+import {ChartNoAxesCombined,ChevronDown,Coins,Crown,Map,MessageCircle,Pause,Play,ScrollText,Trophy,X} from 'lucide-react'
 import type {Sheet} from './Market'
 import {goods,money} from './marketInfo'
 import {CrownRace,PriceMove} from './ClosingBell'
@@ -11,6 +13,7 @@ import {activeContract} from './Contracts'
 import kingdom from './kingdom.webp'
 import './kingdom.css'
 
+const motionKey='valoria:map-still'
 const preference='valoria:start-on-map'
 export function startsOnMap(){
   try{return localStorage.getItem(preference)!=='no'}catch{return true}
@@ -28,7 +31,7 @@ type Props={
   onMap:(visible:boolean)=>void;unread:number;move?:Move;call?:Call;history:(index:number)=>void
   s:Sheet;days:number;available:number;actions:string;blocked:boolean
   last:Trade[];tips:boolean;dismiss:()=>void;practice:()=>void;huntTonight:boolean
-  visit:(panel:string)=>void;close:()=>void;chat:React.MouseEventHandler<HTMLButtonElement>
+  visit:(panel:string,day?:number)=>void;close:()=>void;chat:React.MouseEventHandler<HTMLButtonElement>
 }
 function morning({s,days,last,tips,actions,huntTonight}:Props){
   if(s.ready){
@@ -51,7 +54,15 @@ function morning({s,days,last,tips,actions,huntTonight}:Props){
 export function Kingdom(props:Props){
   const {s,days,available,actions,blocked,visit,close,chat,tips,practice,dismiss,onMap,unread,move,call,history}=props
   const {title,note}=morning(props)
-  const fair=s.news.find(n=>n.day===s.day)?.fair
+  const {fair,notice,outlook}=mapDay(s.day,s.news,s.history)
+  const [paused,pause]=useState(()=>{
+    try{return localStorage.getItem(motionKey)==='yes'}catch{return false}
+  })
+  function toggleMotion(){
+    pause(!paused)
+    try{localStorage.setItem(motionKey,paused?'no':'yes')}catch{/* Apply to this view only. */}
+  }
+  const fairDay=!fair?null:fair.day===s.day?'today':'tomorrow'
   const welcome=tips&&!actions&&!s.ready
   const ref=useRef<HTMLDialogElement>(null)
   const [expanded,expand]=useState(()=>matchMedia('(orientation:portrait)').matches)
@@ -89,11 +100,16 @@ export function Kingdom(props:Props){
       <button className="map-exit" aria-label="Close map" onClick={close}><X size={21}/></button>
     </header>
     <div className="map-land">
-      <div className={'map-region'+(failed?' no-art':'')}>
-        {!failed&&<img src={kingdom} alt="" draggable={false} onError={()=>setFailed(true)}/>}
+      <div className={'map-region'+(failed?' no-art':'')+(paused?' still':'')} role="group"
+        aria-label={'Kingdom landmarks'+(outlook?' · Wheat outlook '+outlook:'')+(s.ready?' · Orders locked':'')}
+        data-outlook={outlook??'unknown'} data-dusk={s.ready} data-fair={failed?null:fairDay}>
+        {!failed&&<>
+          <img src={kingdom} alt="" draggable={false} onError={()=>setFailed(true)}/>
+          <MapScenery outlook={outlook} dusk={s.ready} fair={fairDay}/>
+        </>}
         {locations.map(([position,name,panel,brief])=>
           <button key={position} className={'map-site '+position+(fair&&panel==='News'?' has-fair':'')} aria-label={name+' · '+brief}
-            aria-description={fair&&panel==='News'?'Travelling fair on Day '+fair.day:undefined}
+            aria-description={fair&&panel==='News'?'Travelling fair '+fairDay+' · Day '+fair.day:undefined}
             onClick={()=>visit(panel)}>
             <span><b>{name}</b><i>{brief}</i>{fair&&panel==='News'&&<small> · Fair</small>}</span>
           </button>)}
@@ -128,7 +144,12 @@ export function Kingdom(props:Props){
       </div>
     </div>
     <div className="map-settings">
-      <span><Map size={16}/> Select a landmark to visit</span>
+      {notice?<MapDispatch notice={notice} outlook={outlook} read={()=>visit('News',notice.day)}/>:
+        <span><Map size={16}/> Select a landmark to visit</span>}
+      {!failed&&<button className="map-motion" aria-label={paused?'Play map motion':'Pause map motion'}
+        title={paused?'Play map motion':'Pause map motion'} onClick={toggleMotion}>
+        {paused?<Play size={17} aria-hidden/>:<Pause size={17} aria-hidden/>}
+      </button>}
       <label><input type="checkbox" checked={start} onChange={e=>remember(e.target.checked)}/> <span>Start <i>each day </i>on <i>the </i>map</span></label>
       {storageError&&<span role="alert">Couldn’t save this setting.</span>}
     </div>

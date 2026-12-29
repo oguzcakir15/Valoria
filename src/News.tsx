@@ -2,7 +2,6 @@ import {FairStory} from './Fair'
 import {supplyRun} from './liquidity'
 import {SpyReport,WhisperNetwork,Tips,campaignNote,surveyNote,type Desk} from './Intelligence'
 import {comparison,direction,review} from './marketSignals'
-import {useState} from 'react'
 import {Wheat, Trees, Pickaxe, Scroll, Gem, Flower2} from 'lucide-react'
 import {fairSupply,SupplyLabel,Change,goods,headline,money,opening,type Report} from './marketInfo'
 import type {Sheet} from './Market'
@@ -61,17 +60,17 @@ export function MarketSignals({s,good,previous}:{s:Sheet;good:number;previous?:n
   </section>
 }
 
-export function News({s,pocket,open,desk,page,show}:{s:Sheet;pocket:boolean;desk:Desk;page:string;show:(label:string)=>void;open:(good:number)=>void}){
+type IssueSelection={day:number;choose:(day:number)=>void}
+export function News({s,pocket,open,desk,page,show,day,choose}:IssueSelection&{s:Sheet;pocket:boolean;desk:Desk;page:string;show:(label:string)=>void;open:(good:number)=>void}){
   return <>
     <nav className="press-nav" aria-label="News and intelligence">
       {['Herald','Spy Report','Tavern'].map(label=><button key={label} aria-pressed={page===label} onClick={()=>show(label)}>{label}</button>)}
     </nav>
-    {page==='Herald'?<Herald s={s} pocket={pocket} open={open}/>:page==='Spy Report'?<SpyReport s={s} desk={desk}/>:<WhisperNetwork s={s} desk={desk}/>}
+    {page==='Herald'?<Herald s={s} pocket={pocket} open={open} day={day} choose={choose}/>:page==='Spy Report'?<SpyReport s={s} desk={desk}/>:<WhisperNetwork s={s} desk={desk}/>}
   </>
 }
 
-function Herald({s,pocket,open}:{s:Sheet;pocket:boolean;open:(good:number)=>void}){
-  const [day,choose]=useState(s.news[0]?.day)
+function Herald({s,pocket,open,day,choose}:IssueSelection&{s:Sheet;pocket:boolean;open:(good:number)=>void}){
   const issue=s.news.find(n=>n.day===day)
   if(!issue)return <p>{s.phase==='results'?'No editions were recorded for this match.':'The first edition arrives next trading day.'}</p>
   const survey=s.intel.surveys.find(x=>x.day===day)
