@@ -251,14 +251,14 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
     setNewsPage(page)
     choose(day)
   }
-  // A trading day mounts afresh after a close. Never cover another open
-  // dialog, a timed event or the final score with the optional map.
+  // The previous day's map and More menu unmount with its exchange.
+  // Persistent dialogs (chat, guide, settings) must stay on top.
   const rewardKey=storage+':hunt:'+s.treasure?.day
   const [showReward,setShowReward]=useState(()=>{
-    if(done||s.treasure?.day!==s.day-1||document.querySelector('dialog[open]'))return false
+    if(done||s.treasure?.day!==s.day-1||document.querySelector('dialog[open]:not(.pocket-menu)'))return false
     try{return sessionStorage.getItem(rewardKey)!=='seen'}catch{return true}
   })
-  const [mapOpen,setMapOpen]=useState(()=>!done&&startsOnMap()&&!document.querySelector('dialog[open]:not(.kingdom)'))
+  const [mapOpen,setMapOpen]=useState(()=>!done&&startsOnMap()&&!document.querySelector('dialog[open]:not(.kingdom,.pocket-menu)'))
   const [tips,setTips]=useState(()=>s.day===1&&showFirstDay())
   const huntTonight=s.day===({10:5,15:8,30:15})[room.game_days]
   function dismissTips(){
@@ -395,6 +395,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
     if(!pocket)requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.merchant-book [aria-selected=true]')?.focus({preventScroll:true}))
   }
   function backToTicket(){
+    setConfirm(false)
     setPanel('Exchange')
     setPage('ticket')
     if(!pocket)jumpTo('.order-ticket')
@@ -458,7 +459,9 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
   const inBook=panel==='Inventory'&&!done
   const scene=atMarket?' trading':inBook?' treasury':inHall?' hall':''
   return <>
-    {pocket&&!mapOpen&&<PocketNav panel={panel} done={done} reviewing={reviewing} ready={s.ready} count={orders.length} visit={visit}/>}
+    {pocket&&!mapOpen&&<PocketNav panel={panel} done={done} reviewing={reviewing} ready={s.ready} count={orders.length}
+      day={s.day} available={available} due={active?.due} visit={visit} resume={backToTicket}
+      unfinished={changed&&screen!=='ticket'?goods[good-1]:undefined}/>}
     <div className="section-strap"><span>{s.abandoned?'Match abandoned':done?'Final standings':'Day '+s.day+' of '+room.game_days}</span>
       <span className="journey" aria-hidden>{Array.from({length:room.game_days},(_,i)=><i key={i} className={i<s.day?'lit':''}/>)}</span>
       {atMarket&&(!pocket||page==='prices')&&<button className="notices-link" onClick={()=>jumpTo('.desk-notices')}>Day notices</button>}

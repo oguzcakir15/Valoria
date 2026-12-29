@@ -10,22 +10,85 @@
   background:transparent;color:#fff1cf;font:bold 14px Georgia,serif;padding:4px 1px
 }
 .pocket-nav svg{color:#ffd27c;width:21px;height:21px}
-.pocket-nav button[aria-pressed=true],.pocket-places button[aria-pressed=true]{background:var(--paper-art);color:#4a210b}
+.pocket-nav button[aria-pressed=true]{background:var(--paper-art);color:#4a210b}
 .pocket-nav button[aria-pressed=true] svg{color:#7c3610}
 .pocket-nav button:focus-visible{outline-offset:-4px}
 .pocket-nav .order-key b{
   position:absolute;left:54%;top:2px;background:#841e19;color:#fff3cb;border:1px solid #efb757;
   font:700 13px/17px Georgia,serif;min-width:19px;border-radius:50%
 }
+/* The menu opens within thumb reach. Both columns stay in view on short phones. */
 body:has(.pocket-menu[open]){overflow:hidden}
-.pocket-menu{width:min(94%,450px);max-width:none;max-height:88dvh;padding:0;background:var(--paper-art);border:4px double #aa6b22;border-radius:11px;color:#4c230b;overscroll-behavior:contain}
+.pocket-menu{
+  --edge:max(9px,env(safe-area-inset-right),env(safe-area-inset-left));
+  --foot:max(10px,env(safe-area-inset-bottom));
+  margin:auto auto var(--foot);width:min(456px,100% - 2 * var(--edge));max-width:none;
+  max-height:calc(100dvh - var(--foot) - max(8px,env(safe-area-inset-top)));
+  padding:0;background:var(--paper-art);border:4px double #c58a3e;border-radius:12px;
+  color:#43230f;overscroll-behavior:contain;box-shadow:0 14px 50px #0009;
+  font:16px/1.15 Georgia,serif
+}
 .pocket-menu::backdrop{background:#030917b8}
-.pocket-menu header{display:flex;align-items:center;justify-content:space-between;padding-left:16px;background:var(--enamel);color:#ffda8f}
+.pocket-menu header{display:flex;align-items:center;justify-content:space-between;padding-left:16px;background:var(--enamel);color:#ffe4a4;border-bottom:3px double #d39c50}
 .pocket-menu h2{font:bold 20px Georgia,serif;margin:0}
-.pocket-menu button{background:none;border:0;color:inherit;display:flex;align-items:center;gap:8px;min-height:48px;min-width:44px}
-.pocket-places{display:grid;grid-template-columns:1fr 1fr;padding:8px 12px 14px;gap:0 8px}
-.pocket-places button{border-bottom:1px solid #945a2580;font-weight:bold;text-align:left;font-size:16px}
-.pocket-places svg{width:20px;flex-shrink:0;color:#883215}
+.pocket-menu button{
+  background:none;border:0;color:inherit;display:flex;align-items:center;gap:9px;
+  min-height:46px;min-width:46px;width:100%;text-align:left;justify-content:flex-start;padding:5px 7px
+}
+.pocket-menu header button{width:48px;justify-content:center}
+.pocket-menu button:focus-visible{outline:3px solid #963914;outline-offset:-3px}
+.pocket-menu header button:focus-visible{outline-color:#ffe3a3}
+.pocket-places{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0 10px 8px}
+.pocket-places svg{width:22px;height:22px;flex:none;color:#8a3717}
+.pocket-places small{display:block;font:14px/1.15 Georgia,serif;margin-top:3px;color:#62401e}
+.pocket-places .pocket-feature{
+  grid-column:1/-1;padding:10px 3px;min-height:66px;background:linear-gradient(90deg,transparent,#fff3d08f,transparent);
+  border-bottom:3px double #a36d35
+}
+.pocket-feature .engraving{width:22%;flex:none}
+.pocket-feature span:nth-child(2){flex:1}
+.pocket-feature b,.pocket-feature strong{font-size:19px}
+.pocket-feature span:has(strong){text-align:right;color:#164835}
+.pocket-places section{min-width:0;padding-right:8px;margin-top:9px}
+.pocket-places section+section{border-left:1px solid #9b6a3e99;padding:0 0 0 8px}
+.pocket-places h3{
+  margin:0;display:flex;align-items:center;justify-content:center;gap:7px;
+  font:bold 13px/24px Georgia,serif;text-transform:uppercase;letter-spacing:.09em;color:#743411
+}
+.pocket-places h3:before,.pocket-places h3:after{content:'';height:1px;flex:1;background:#ab7441}
+.pocket-places section button{min-height:65px}
+.pocket-places section button+button{border-top:1px solid #ab744175}
+.pocket-places button[data-due] small{color:#912615;font-weight:bold}
+.pocket-places button[aria-current]{background:var(--enamel);color:#fff1ca;border-radius:6px;box-shadow:inset 0 0 0 2px #c88c3c}
+.pocket-places button[aria-current] :is(svg,strong,small){color:#ffda93}
+.pocket-places button[aria-current] .engraving{filter:invert(1) sepia(1);mix-blend-mode:screen}
+.pocket-places button[aria-current]:focus-visible{outline-color:#ffdb80}
+.pocket-places .pocket-return{grid-column:1/-1;border-top:3px double #a36d35;color:#6b210f}
+.pocket-return b{flex:1}
+.pocket-return small{margin:0;font-style:italic}
+@media(max-width:389px){
+  .pocket-places{padding-inline:6px}
+  .pocket-places section{padding-right:5px}
+  .pocket-places section+section{padding-left:5px}
+  .pocket-places button{font-size:15px;padding-inline:3px;gap:5px}
+  .pocket-places svg{width:18px;height:18px}
+  .pocket-places small{font-size:13px}
+  .pocket-places .pocket-feature{gap:5px}
+  .pocket-feature .engraving{width:19%}
+  .pocket-feature b,.pocket-feature strong{font-size:17px}
+}
+@media(orientation:landscape) and (max-height:530px){
+  .pocket-menu{margin:auto;width:min(540px,100% - 2 * var(--edge));max-height:calc(100dvh - 2 * max(5px,env(safe-area-inset-bottom),env(safe-area-inset-top)))}
+  .pocket-menu button{min-height:44px}
+  .pocket-places{padding-bottom:0}
+  .pocket-places section{margin-top:2px}
+  .pocket-places h3{line-height:20px}
+  .pocket-places small{margin-top:0;font-size:13px}
+  .pocket-places .pocket-feature{min-height:46px;padding-block:2px}
+  .pocket-feature .engraving{width:74px}
+  .pocket-feature b,.pocket-feature strong{font-size:17px}
+  .pocket-places section button{min-height:clamp(44px,14dvh,58px);padding-block:3px}
+}
 .inside.dialog-chat .room-layout.is-game{padding:5px}
 .inside.dialog-chat .footer{display:none}
 body:has(.pocket-nav) .inside .market-scroll{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
@@ -40,7 +103,6 @@ body:has(.pocket-nav) .inside .room-layout.is-game{grid-template-columns:minmax(
   .inside.dialog-chat .header-center{display:none}
 }
 @media (max-width:360px){
-  .pocket-places button{font-size:14px;padding-inline:2px}
   .pocket-nav button{font-size:13px}
 }
 .inside .exchange.pocket:not(.trading,.hall,.treasury){padding:9px}

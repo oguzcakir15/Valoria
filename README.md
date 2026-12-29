@@ -23,7 +23,9 @@ The map opens at the start of each day unless you switch it off. Choose a landma
 - **Trade** shows six prices, your quantities and changes. Tap a good to open its ticket. Tap **Break-even** for the fee calculation. Saving a trade opens **Orders**.
 - **Orders** lists saved decisions. Edit or remove a trade, choose another good or confirm End Day. If the ticket has unsaved changes, follow the link to finish editing it. **Locked** opens the same sheet after submitting.
 - **News** opens the Herald. Tap a good to compare both sources, see which reports are rumours and go to its ticket. The tabs above the paper open the Spy Report and Tavern.
-- **More** opens Inventory, Businesses, Contracts, Auction Hall, History, Report and Standings. In **Businesses**, expand a charter to read the terms or open the full comparison.
+- **More** shows available cash after reservations. Tap **Inventory** for stock and finances. Under **Ventures**, check business income, royal delivery deadlines and past auctions. Under **Records**, use **Report** for your trades, **History** for market prices and **Standings** for player ranks.
+- If you leave an edited ticket to check another screen, **More → Resume** returns to the same good, quantity and limit. Unsaved changes apply only after you add or update the order. Save before switching goods or refreshing.
+- At the finish, **Report** and **Standings** move to the main bar. **More** keeps the Herald archive, businesses, contracts, price history and auction results.
 - **Map** returns to the kingdom. Use the chat icon at the top to see the room conversation.
 
 Auctions and hunts open automatically. The ordinary navigation bar returns when the timed activity ends.
@@ -150,6 +152,7 @@ node --experimental-strip-types tests/market/results.mjs
 node --experimental-strip-types tests/market/race.mjs
 node --experimental-strip-types tests/market/map-day.mjs
 node --experimental-strip-types tests/market/practice-day.mjs
+node --experimental-strip-types tests/market/pocket-menu.mjs
 node --experimental-strip-types tests/market/events.mjs
 node --experimental-strip-types tests/market/price-calls.mjs
 node --experimental-strip-types tests/market/parley.mjs
@@ -219,6 +222,9 @@ The November selections are the visual baseline. Keep the crowned lion, night bl
 - Check both title themes, keyboard focus, create and join, return to menu, help and settings. On a saved seat a refresh restores the room directly.
 
 ### Phone regression checks
+
+- At 320 × 568 and 568 × 320, open all seven More destinations. Check the highlighted page and close with Escape. Compare the cash shown in More with Inventory. Edit a saved order, read the news and resume the ticket. The saved amount should stay the same until you update it.
+- Lock orders and keep More open while the next day starts. Verify the menu closes and the map follows your preference. At the finish, check the five archive links and the main bar.
 
 - From the title, practise without a room. Test both paths from the map, edit a limit, switch to rules and back, then try both a profitable sale and a price drop. Test Escape, replay and a missing map image. In a live match, save an order, open the guide and confirm the practice day. Check the saved draft, cash and ready counts on return.
 - On a fresh browser, open practice from the map, try £20 and £25 and confirm cash and orders have not changed. Dismiss the tips on one device, refresh and check that the second device still shows them.
