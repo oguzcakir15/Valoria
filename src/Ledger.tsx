@@ -238,7 +238,7 @@ export function Report({s,actions,review}:{s:Sheet;actions:string;review:()=>voi
   </section>
 }
 
-export function Standings({s,days}:{s:Sheet;days:number}){
+export function Standings({s,days,children}:{s:Sheet;days:number;children:React.ReactNode}){
   const position=liveMargin(s)
   const left=days-s.day+1
   const sorted=[...s.players].sort((a,b)=>b.wealth-a.wealth)
@@ -256,6 +256,7 @@ export function Standings({s,days}:{s:Sheet;days:number}){
         <b>#{sorted.findIndex(x=>x.wealth===p.wealth)+1} · {p.name}{p.mine?' (you)':''}</b>
         <span>{money(p.wealth)}</span><Change value={p.wealth-2000}/></div>)}
     </div>
+    {position&&children}
     {s.phase==='in_game'&&<p className="market-note">Ranked by estimated wealth. {s.guild?'Guild bonuses count at the finish.':''}</p>}
     <details className="ledger-notes" open={!!s.abandoned}><summary>Scoring &amp; privacy</summary>
     <p>{s.abandoned?'Match abandoned. No winner.':s.phase==='results'?'Final values include liquidation.':'Live estimates include cash, inventory at market quotes and 85% of business costs plus refundable deposits and less unpaid debts. Final scoring uses independent liquidation prices.'} Individual orders, businesses, stock and cash balances stay private.</p>

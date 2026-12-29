@@ -8,7 +8,9 @@ import {FirstTurn,showFirstDay} from './Welcome'
 import {breakEvenSale,limitComparison,fee,maxUnits,minimumQuote} from './trading'
 import {Discovery,Hunt,HuntResult,type Treasure} from './Hunt'
 import {Contracts,ContractNotice,activeContract,type Tender} from './Contracts'
-import {deposit,needs,estimate} from './contractPlan'
+import {guildEstimate} from './finish'
+import {StandingOptions} from './Opportunities'
+import {bidExample,deposit,needs,estimate} from './contractPlan'
 import {Auction,AuctionHall,AuctionResult,type Receipt} from './Auction'
 import {campaignNote,type Intel} from './Intelligence'
 import {MarketSignals,News} from './News'
@@ -281,7 +283,8 @@ function Exchange({onMap,unread,previousCall,posted,pocket,seats,chat,s,room,use
   const last=s.orders.filter(o=>o.filled!==null&&o.day===s.day-1)
   const orders=s.ready?locked:draft
   const chosen=done?null:s.ready?s.business.pending:planned
-  const guild=!s.business.holdings.length&&!s.contracts.some(t=>t.mine)?s.guild:null
+  const estimateGuild=guildEstimate(s)
+  const guild=estimateGuild?s.guild:null
   const price=chosen?s.business.costs[chosen-1]:0
   const campaign=s.intel.campaigns[0]
   const target=done?null:s.ready?(campaign?.outcome===null?campaign.good:null):queued
@@ -298,6 +301,18 @@ function Exchange({onMap,unread,previousCall,posted,pocket,seats,chat,s,room,use
   const reservations=[total(orders),price,rumourFee,commitment]
   const reserved=sum(reservations)
   const available=s.cash-reserved
+  const example=tender&&!done&&!active&&!s.ready&&!quote&&!blocked?
+    bidExample(s,tender,orders,available):null
+  function reviewContract(){
+    visit('Contracts')
+    requestAnimationFrame(()=>{
+      const el=document.querySelector<HTMLDetailsElement>('.contracts .quote-options')
+      if(el&&example){
+        el.open=true
+        jumpTo('.quote-options summary')
+      }else jumpTo('.supply-advice')
+    })
+  }
   const morning=s.business.log.find(row=>row.day===s.day)
   const actions=[orders.length?orders.length+(orders.length===1?' order':' orders'):'',
     chosen?companies[chosen-1]+' ('+money(price)+')':'',target?goods[target-1]+' rumour (£15)':'',quote?'sealed quote ('+money(quote)+')':''].filter(Boolean).join(' + ')
@@ -462,11 +477,13 @@ function Exchange({onMap,unread,previousCall,posted,pocket,seats,chat,s,room,use
         panel==='Businesses'?<Businesses pocket={pocket} book={s.business} day={s.day} days={room.game_days}
         funds={s.cash-total(orders)-rumourFee-commitment} selected={chosen} choose={id=>save(draft,id)}
         locked={s.ready||busy} done={done} review={()=>visit('Orders')}/>:
-        panel==='Contracts'?<Contracts s={s} orders={orders} quote={quote} funds={available+commitment}
+        panel==='Contracts'?<Contracts s={s} example={example} guild={estimateGuild} orders={orders} quote={quote} funds={available+commitment}
           ledger={ledger} text={quoteText} edit={v=>{setQuoteText(v);setQuoteEdited(true)}}
           locked={s.ready||busy} save={v=>{save(draft,planned,queued,v);setQuoteEdited(false)}} review={()=>visit('Orders')} trade={openQuote}/>:
         panel==='History'?<History key={historyTarget.visit} s={s} initial={historyTarget.visit?historyTarget.index:good-1} open={openQuote}/>:panel==='Report'?<Report s={s} actions={actions} review={()=>visit('Orders')}/>:
-        panel==='Standings'?<Standings s={s} days={room.game_days}/>:<>
+        panel==='Standings'?<Standings s={s} days={room.game_days}>
+          <StandingOptions s={s} example={example} guild={estimateGuild} review={reviewContract}/>
+        </Standings>:<>
       {done?<Results seats={seats} s={s} blocked={blocked} room={room} guest={userId} enter={enter} home={home}/>:
       <div className="exchange-grid">
         <section className="price-board desk-paper" aria-label="Market prices">

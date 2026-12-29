@@ -1,3 +1,5 @@
+import {bidExample} from '../../src/contractPlan.ts'
+import {compareRecovery} from './recovery.mjs'
 import {pairedClose} from './fairs.mjs'
 import {settlement} from '../../src/finish.ts'
 import {checkRematch,replayChecks} from './multiplayer.mjs'
@@ -18,16 +20,17 @@ const strategies=['Business','News','Crown','Mixed']
 // All six pairs, all four triples and two four-seat games. Eight seats per policy.
 const games=['01','23','02','13','03','12','012','123','230','301','0123','3210']
 const mode=process.argv[2]??'wide'
-assert.ok(['wide','tight','competition','sourcing','payouts','deadlines','economy','race','replay','fairs'].includes(mode))
+assert.ok(['wide','tight','competition','sourcing','payouts','deadlines','economy','race','replay','fairs','recovery'].includes(mode))
+const recovery=mode==='recovery'
 const race=mode==='race'
 const economy=mode==='economy'||race
 const commissions='202612260007_commissions.sql'
 const duration=Number(process.argv[4]??30)
 const limits=process.argv[5]??'tight'
-if(economy)assert.ok([10,15,30].includes(duration)&&['tight','wide'].includes(limits))
+if(economy||recovery)assert.ok([10,15,30].includes(duration)&&['tight','wide'].includes(limits))
 
 const sourcing=['sourcing','payouts','deadlines'].includes(mode)
-const contest=economy&&process.argv[6]==='contest'
+const contest=(economy||recovery)&&process.argv[6]==='contest'
 const paired=mode==='competition'||sourcing||contest
 const rounds=Number(process.argv[3]??1)
 assert.ok(Number.isSafeInteger(rounds)&&rounds>=1)
@@ -47,7 +50,7 @@ async function setup(){
 }
 
 // Each policy only acts on its own public RPC response.
-function plan(s,days,style,rate,timing){
+function plan(s,days,style,rate,timing,example){
   const orders=[],b=s.business
   let cash=s.cash,business=null,quote=null,slots=4
   function buy(i,wanted,limit){
@@ -60,11 +63,11 @@ function plan(s,days,style,rate,timing){
   const active=s.contracts.find(t=>t.mine&&t.status==='active')
   const tender=s.contracts.find(t=>t.status==='open')
   const lot=active??tender
-  if(rate!=null&&lot){
+  if((rate!=null||example||active)&&lot){
     const i=lot.good-1,price=s.prices[i],need=Math.max(0,lot.qty-s.stock[i])
     const target=Math.max(minimumQuote(lot.cap),tick(rate*lot.cap/100))
     const threshold=5*Math.ceil(11*lot.qty*price/50)
-    const offer=paired?Math.max(threshold,target):target
+    const offer=example?.quote??(paired?Math.max(threshold,target):target)
     const limit=tick(price*1.25),cost=limit*need+fee(limit*need)
     const bond=5*Math.round(offer/25)
     if(!active&&offer<=lot.cap&&offer>=(paired?threshold:1.1*lot.qty*price)&&cost+bond<=cash){
@@ -91,7 +94,7 @@ function plan(s,days,style,rate,timing){
   }
   if(style==='News'||style==='Mixed'){
     // Change only News's discretionary limits in the comparison run.
-    const tight=style==='News'&&(mode==='tight'||(economy&&limits==='tight'))
+    const tight=style==='News'&&(mode==='tight'||((economy||recovery)&&limits==='tight'))
     const signals=s.news[0].reports.map(pair=>sum(pair.map(r=>(r.direction??0)*(r.tier==='credible'?2:1))))
     for(const [i,n] of s.stock.entries()){
       if(orders.length===slots)break
@@ -128,10 +131,10 @@ async function campaign(days,index,round,policy,timing,percent=100){
   for(const _ of styles)ids.push(await q('insert into auth.users values(gen_random_uuid()) returning id v'))
   await db.exec('set local role authenticated')
   const seat=i=>q("select set_config('app.uid',$1,true)",[ids[i]])
-  const start={economy:(contest?70000:60000)+days*100,competition:42000,sourcing:53000,payouts:54000,deadlines:55000}[mode]??days*1000
+  const start={recovery:(contest?94000:93000)+days*100,economy:(contest?70000:60000)+days*100,competition:42000,sourcing:53000,payouts:54000,deadlines:55000}[mode]??days*1000
   const seed=start+round*(policy?lineups:games).length+index
   if(mode==='payouts')await q("select set_config('test.percent',$1,true)",[String(percent)])
-  if(policy||economy)await q("select set_config('test.world',$1,true)",[String(seed)])
+  if(policy||economy||recovery)await q("select set_config('test.world',$1,true)",[String(seed)])
   await q('select setseed($1)',[(seed%1000000)/1000000])
   await seat(0)
   const id=await q('select valoria_create_room($1,$2) v',[styles[0],days])
@@ -144,14 +147,41 @@ async function campaign(days,index,round,policy,timing,percent=100){
   await q('select valoria_start_room($1)',[id])
   const view=()=>q('select valoria_market($1) v',[id])
   const replay=mode==='replay'?replayChecks(db,q,id,view):null
-  const checkpoints=[]
-  const fairs=[],comparisons=[]
-  let hunts=0
-  for(let day=1;day<=days;day++){
-    if(policy||economy)await q('select setseed($1)',[-(seed*64+day)/10000000])
+  const context={id,seat,view,days,styles,seed,index,policy,timing,percent,replay}
+  const checkpoint={}
+  const baseline=await play(context,checkpoint,false)
+  let result=baseline
+  if(recovery){
+    // Start both second halves from the same seats, positions and open jobs.
+    await db.exec('rollback to halfway;release halfway')
+    const alternative=await play(context,checkpoint,true)
+    result=compareRecovery(baseline,alternative)
+  }
+  await db.exec('rollback')
+  return result
+}
+
+async function play(context,checkpoint,useExamples){
+  const {id,seat,view,days,styles,seed,index,policy,timing,percent,replay}=context
+  const halfway=Math.floor(days/2)
+  const checkpoints=useExamples?checkpoint.path:[]
+  const fairs=useExamples?checkpoint.fairs:[]
+  const comparisons=[]
+  let hunts=useExamples?checkpoint.hunts:0
+  let examples=0
+  for(let day=useExamples?halfway+1:1;day<=days;day++){
+    if(recovery&&!useExamples&&day===halfway+1){
+      await db.exec('savepoint halfway')
+      Object.assign(checkpoint,{hunts,fairs:fairs.slice(),path:checkpoints.slice()})
+    }
+    if(policy||economy||recovery)await q('select setseed($1)',[-(seed*64+day)/10000000])
     for(const [i,style] of styles.entries()){
       await seat(i)
       const s=await view()
+      if(recovery&&i===0){
+        const wealth=styles.map(style=>s.players.find(p=>p.name===style).wealth)
+        checkpoints.push(wealth)
+      }
       if(race&&i===0&&[11,16,21,26,30].includes(day)){
         const [first,second]=s.players.map(p=>p.wealth).sort((a,b)=>b-a)
         checkpoints.push(first-second)
@@ -175,7 +205,13 @@ async function campaign(days,index,round,policy,timing,percent=100){
       assert.ok(!s.ready&&s.cash>=0&&s.stock.every(n=>n>=0))
       const rate=policy?contractPrice(policy,style,index,day,i):({Crown:100,Mixed:90}[style]??null)
       if(replay&&day===1)await replay.chat()
-      const args=[id,day,...plan(s,days,style,rate,timing)]
+      const self=useExamples&&s.players.find(p=>p.mine)
+      const behind=self&&s.players.some(p=>p.wealth>self.wealth)
+      const invitation=behind&&!s.contracts.some(t=>t.mine&&t.status==='active')&&s.contracts.find(t=>t.status==='open')
+      const example=invitation?bidExample(s,invitation,[],s.cash):null
+      if(example)examples++
+      const args=[id,day,...plan(s,days,style,rate,timing,example)]
+      if(example)assert.equal(args[4],example.quote)
       const submit=()=>q('select valoria_lock_day($1,$2,$3,$4,null,$5)',args)
       if(mode==='fairs'&&fair?.day===day&&i===styles.length-1){
         comparisons.push(await pairedClose(db,q,id,fair,submit,seed))
@@ -268,7 +304,7 @@ async function campaign(days,index,round,policy,timing,percent=100){
     await seat(i)
     const s=await view()
     assert.deepEqual(s.history,final.history)
-    if(policy||economy)sheets.push(s)
+    if(policy||economy||recovery)sheets.push(s)
     assert.deepEqual(s.players.map(p=>p.score),final.players.map(p=>p.score))
     const score=s.players.find(p=>p.mine).score
     assert.ok(Number.isInteger(score)&&score>=0&&s.cash>=0&&s.stock.every(n=>n>=0))
@@ -319,13 +355,17 @@ async function campaign(days,index,round,policy,timing,percent=100){
     assert.equal(comparisons.length,fairs.length)
     result.comparisons=comparisons
   }
-  if(economy){
+  if(recovery){
+    result.path=checkpoints
+    result.examples=examples
+  }
+  if(economy||recovery){
     if(race)result.gaps=[...checkpoints,top-scores.map(p=>p.score).sort((a,b)=>b-a)[1]]
     result.world=news.map(n=>[n.trend,n.event])
     result.benchmark=benchmark
     result.tenders=auditContracts(final,sheets,days)
   }
-  if(policy&&!economy){
+  if(policy&&!economy&&!recovery){
     if(timing)Object.assign(result,{timing,percent})
     result.policy=policy
     result.tenders=auditContracts(final,sheets,days)
@@ -334,12 +374,16 @@ async function campaign(days,index,round,policy,timing,percent=100){
     await checkRematch(q,id,seat,final)
     result.replays=replay.counts
   }
-  await db.exec('rollback')
   return result
 }
 try{
   await setup()
-  if(economy){
+  if(recovery){
+    await pairWorlds(db)
+    for(let round=0;round<rounds;round++)for(const index of (contest?lineups:games).keys()){
+      console.log(JSON.stringify(await campaign(duration,index,round,contest?'discount':undefined)))
+    }
+  }else if(economy){
     const revision=fs.readFileSync(new URL(race?'../../supabase/migrations/'+commissions:'./premium-experiment.sql',import.meta.url),'utf8')
     await pairWorlds(db)
     const run=async()=>{

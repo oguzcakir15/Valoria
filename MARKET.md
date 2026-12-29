@@ -34,6 +34,8 @@ The Guild matches positive trading profit pound for pound at final settlement. A
 
 For example, £180 of net sales and £50 in liquidation against £160 spent on purchases including fees earn £70. The bonus adds £70 to final wealth. Cash and earlier standings stay unchanged. The Exchange shows the current sales limit. Results and the final Report show the settled award privately. Abandoned matches award nothing.
 
+Standings shows an optional, private estimate before settlement. It uses the same caps on sales and profit, values all stock at current market quotes and ignores open orders. The actual calculation uses independent liquidation prices. A draft business or a pending quote leaves the estimate visible until the purchase or award settles.
+
 ## Commodity supply
 
 New campaigns track production separately for all six goods. In History, inspect a settled day or check Report for the full market. Tight means background merchants offered fewer units than usual at a given relative price. Ample means more. The number actually traded also depends on demand, competing orders and the closing price. A tight market can still see a price fall. The Exchange shows the most recent run of days in the same band. The current band is hidden until settlement. A survey is an estimate and can disagree with the outcome.
@@ -109,6 +111,10 @@ Each trading close before the final day has a 20% chance of an English auction. 
 ## Royal contracts
 
 For an open tender, the Exchange previews estimated profit at the highest affordable quote until you save a bid. Under **Compare affordable quotes**, the top amount fits your available cash after the supply reserve and deposit. The low amount is the first permitted £5 step covering estimated cost. A middle option appears when there is space. If no affordable quote covers costs, only the highest affordable amount appears with a loss warning. Selecting a row edits the input only. You can still enter your own price.
+
+**Compare a bid** uses the highest £5 step strictly below 90% of the Crown budget. The comparison values held units at today’s quote because they already count towards live wealth. It includes one buy fee for any missing units. The second line tests a 25% rise in the cost of missing stock, rounded to a £5 step with a minimum rise of £5. Both illustrations assume a winning bid, a full fill where necessary and successful delivery. They exclude any lost Guild bonus. The ordinary profit table below still uses the historical cost of owned goods.
+
+The example requires a margin of at least 15% over today’s cost, at least £5 of gain at the higher price, and enough available cash for the deposit plus the larger of the supply reserve and the stressed purchase including fees. It stays hidden for an existing quote, an order in the same good, insufficient trading slots for a missing purchase or a locked day. A player with an active delivery sees that job instead. Other merchants’ bids and inventories are never inputs.
 
 Enter a total quote and expand **Estimated cost** for the break-even quote and assumptions. The delivery estimate uses the average cost of stock remaining after planned sales. It uses the limit for a saved buy order, today's price for any remaining gap and the estimated fee for each purchase. It allocates the blended cost only to the units delivered. If the stock ledger is incomplete, the preview flags its use of today's price. A thin margin warning appears when a £5 increase per missing unit would erase the projected profit or turn a break-even bid into a loss. The check includes the extra purchase fee and assumes every saved order fills at its limit. The returned deposit adds no profit. Prices, partial fills and subsequent trades can change the outcome.
 

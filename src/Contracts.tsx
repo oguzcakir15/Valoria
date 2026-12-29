@@ -1,4 +1,7 @@
-import {useState} from 'react'
+import {QuoteExample} from './Opportunities'
+import type {bidExample} from './contractPlan'
+import type {guildEstimate} from './finish'
+import {useRef,useState} from 'react'
 import {Catalogue,Ware} from './Catalogue'
 import {minimumQuote} from './trading'
 import {bidOptions,deposit,estimate,fine,needs,type Draft} from './contractPlan'
@@ -44,6 +47,7 @@ export function ContractNotice({s,open,orders,ledger,funds,quote}:Pick<Details,'
 }
 
 type Details={
+  example:ReturnType<typeof bidExample>;guild:ReturnType<typeof guildEstimate>
   s:Sheet;orders:Draft[];quote:number|null;funds:number;locked:boolean
   ledger:{basis:number[];stock:number[]};text:string|null;edit:(text:string)=>void
   save:(amount:number|null)=>void;review:()=>void;trade:(good:number,units?:number)=>void
@@ -84,7 +88,7 @@ function Forecast({s,t,orders,ledger,payment,locked,trade}:Pick<Details,'s'|'ord
         </div>
       </details>
     </div>}
-    <div className={'supply-advice '+(!missing?'covered':urgent?'urgent':'')}>
+    <div tabIndex={-1} className={'supply-advice '+(!missing?'covered':urgent?'urgent':'')}>
       <b><Icon size={17} aria-hidden/>{title}</b>
       {!missing?<span>{active?'The Crown will collect the goods automatically.':'You have enough stock after planned sales.'}</span>:<>
         <span>{missing} {name} needed{pending?' · '+pending+' ordered':''}.{pending>0&&(' '+(short?short+' still needed after a full fill.':'A partial fill could leave you short.'))}</span>
@@ -106,9 +110,19 @@ function Forecast({s,t,orders,ledger,payment,locked,trade}:Pick<Details,'s'|'ord
   </>
 }
 
-export function Contracts({s,orders,quote,funds,locked,save,review,trade,ledger,text,edit}:Details){
+export function Contracts({s,orders,quote,funds,locked,save,review,trade,ledger,text,edit,example,guild}:Details){
   const tender=s.contracts.find(t=>t.status==='open')
   const active=activeContract(s)
+  const comparison=useRef<HTMLDetailsElement>(null)
+  const fields=useRef<HTMLDivElement>(null)
+  function tryExample(price:number){
+    edit(String(price))
+    const details=comparison.current
+    if(!details)return
+    details.open=false
+    details.querySelector('summary')?.focus({preventScroll:true})
+    fields.current?.scrollIntoView({block:'start'})
+  }
   const amount=s.ready?String(quote??''):text??String(quote??tender?.cap??'')
   const value=Number(amount)
   const [viewDay,select]=useState<number|null>(null)
@@ -159,7 +173,7 @@ export function Contracts({s,orders,quote,funds,locked,save,review,trade,ledger,
         <h3><LockKeyhole size={16} aria-hidden/> {active?'Your commission':'Sealed bidding'}</h3>
         {!active&&s.ready&&!quote?<p>Orders locked without a quote.</p>:<>
         {!active&&<p className="market-note">Quote {money(minimumQuote(selected.cap))} to {money(selected.cap)} for the lot in £5 steps.</p>}
-        {!active&&<div className="quote-fields">
+        {!active&&<div ref={fields} className="quote-fields">
           <label>Your quote (£)
             <input inputMode="numeric" value={amount} disabled={locked} onChange={e=>{
               if(/^\d{0,9}$/.test(e.target.value))edit(e.target.value)
@@ -169,8 +183,10 @@ export function Contracts({s,orders,quote,funds,locked,save,review,trade,ledger,
           <div>Supply reserve<b>{money(cover)}</b></div>
         </div>}
         {!active&&problem&&<p role="alert">{problem}</p>}
-        {options.length>0&&<details className="quote-options">
+        {options.length>0&&<details ref={comparison} className="quote-options">
           <summary>Compare affordable quotes</summary>
+          {example&&<QuoteExample example={example} guild={guild} locked={locked} selected={value===example.quote}
+            use={()=>tryExample(example.quote)}/>}
           <p>Lower quotes can win more often. Estimates assume delivery. Select a row to edit your quote, then save it separately.</p>
           <div><span>Quote</span><span>Deposit</span><span>Est. profit</span></div>
           {options.map(o=><button key={o.price} type="button" disabled={locked}

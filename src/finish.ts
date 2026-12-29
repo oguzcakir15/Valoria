@@ -65,3 +65,21 @@ export function settlement(s:Sheet,score:number,receipt:number|null){
   const stock=receipt??(s.stock.every(n=>n===0)?0:score>0&&inferred>=0?inferred:null)
   return {stock,adjustment:stock===null?0:score-base-stock}
 }
+
+// A private what-if, never part of the standings. No future fills, purchase
+// drafts or rival portfolios enter this estimate. Auction bids count once.
+export function guildEstimate(s:Pick<Sheet,'phase'|'guild'|'business'|'contracts'|'prices'|'stock'|'orders'|'auctions'>){
+  if(s.phase!=='in_game'||!s.guild||s.business.holdings.length||s.contracts.some(t=>t.mine))return null
+  let sales=0,spent=0
+  for(const o of s.orders){
+    if(!o.filled||o.price==null)continue
+    const value=o.filled*o.price
+    if(o.side==='sell')sales+=value-(o.fee??0)
+    else spent+=value+(o.fee??0)
+  }
+  for(const a of s.auctions)if(a.mine)spent+=a.price
+  const stock=s.stock.reduce((sum,qty,i)=>sum+qty*s.prices[i],0)
+  const profit=sales+stock-spent
+  const bonus=Math.max(0,Math.min(profit,sales,s.guild.cap))
+  return {sales,spent,stock,profit,bonus}
+}

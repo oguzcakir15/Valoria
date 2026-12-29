@@ -60,3 +60,22 @@ export function bidOptions(cap:number,cost:number,freeForDeposit:number){
     price,bond:deposit(price),profit:Math.round(100*(price-cost))/100
   }))
 }
+
+// Evaluate a possible discount using only the current board and this player's
+// cash and inventory. Held goods already count in live wealth at today's quote.
+// The contract ledger separately reports profit against original purchase cost.
+export function bidExample(s:Market,t:Lot&{cap:number},orders:Draft[],funds:number){
+  const {missing,cover,order}=needs(s,t,orders)
+  if(order||missing>0&&orders.length>=4)return null
+  const price=s.prices[t.good-1]
+  const higher=Math.max(price+5,5*Math.round(price/4))
+  // Last legal £5 step strictly below 90% of the total Crown budget.
+  const quote=5*Math.floor((9*t.cap-1)/50)
+  const stock=t.qty*price
+  const cost=stock+fee(missing*price)
+  const purchase=missing*higher+fee(missing*higher)
+  const stressed=stock-missing*price+purchase
+  if(quote<minimumQuote(t.cap)||quote*100<cost*115||quote-stressed<5)return null
+  if(deposit(quote)+Math.max(cover,purchase)>funds)return null
+  return {quote,missing,higher,gain:quote-cost,cushion:quote-stressed}
+}

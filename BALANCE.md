@@ -1,4 +1,24 @@
-# Valoria campaign balance · 26 December 2026
+# Valoria campaign balance · 29 December 2026
+
+## Comebacks and competitive quotes
+
+The deployed change adds a private bid comparison and Guild estimate. It preserves contract sizes, entry rules, fees and scoring for all ranks. Two exploratory schedules limited early quantities. Each produced 33 halfway comebacks in 108 simulations, the same count as the original rules. One capped the first half at four units. The other limited jobs to three units in the first half and five through two thirds of the game.
+
+In a separate validation run, we played each of 108 new games to its midpoint, saved that state, and finished twice. In the second finish, merchants currently behind tried the discounted example whenever it qualified. Other decisions followed the existing strategies, including buying stock before the award. The comparison is available to all human players. Nobody is enrolled automatically.
+
+| Match type | Pairs | Wins from behind at halfway | Wins from behind after two thirds | Average winning gap | Gap of £500 or more |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 10 days | 24 | 7 → 8 | 6 → 8 | £213 → £190 | 1 → 1 |
+| 15 days | 24 | 9 → 13 | 4 → 7 | £229 → £172 | 4 → 0 |
+| 30 days | 36 | 9 → 10 | 11 → 13 | £444 → £275 | 12 → 6 |
+| 30 days, all strategies bid | 24 | 11 → 9 | 9 → 9 | £287 → £332 | 5 → 7 |
+| All | 108 | 36 → 40 | 30 → 37 | £310 → £246 | 22 → 14 |
+
+A comeback requires every eventual winner to be strictly behind the highest estimated wealth at the checkpoint. Checkpoints are taken after the first 5, 7 or 15 closes and the first 6, 10 or 20 closes. Tied winners have a zero final gap. The test checks that the midpoint positions, underlying trends, shocks, benchmark, fair routes, auction counts and tender terms match. It runs in isolated PostgreSQL. Allocation ties can vary between runs.
+
+Ten pairs gained a halfway comeback and six lost one. Loss-making awards rose from 15 of 634 to 19 of 674. Defaults went from one to zero. The group with frequent bidding had wider margins, so a blanket discount can be a poor choice when rivals already bid aggressively. Private Guild estimates help players consider the cost of switching strategies. The simulation did not model players reading those estimates. Human playtesting is still needed.
+
+Run the four `recovery` commands in README. Each output line shows a matched pair. Positive `behind` and `late` values indicate a comeback at the respective checkpoint. The `gap` field measures the final first-to-second margin in pounds.
 
 ## Closing margins in 30-day games
 

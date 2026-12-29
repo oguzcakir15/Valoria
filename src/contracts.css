@@ -52,3 +52,20 @@
   .contracts .contract-estimate{margin:0;padding:6px}
   .contracts .quote-options,.contracts .reserve-help{margin:0}
 }
+
+.contracts .bid-example{
+  margin:4px 0 9px;padding:9px 11px;background:#fff6d9aa;color:#381c09;
+  border:3px double #986134;font-size:15px
+}
+.bid-example h4{display:flex;gap:5px;align-items:center;margin:0 0 6px;color:#64260d;font:700 17px Georgia,serif}
+.contracts .bid-example p{margin:5px 0;line-height:1.28}
+.bid-example p b{white-space:nowrap;color:#215233}
+.bid-example .bid-guild{color:#72240f;font-weight:bold}
+.contracts .bid-example button{
+  padding:7px;width:100%;min-height:44px;margin-top:5px;border:3px double #b27c35;
+  background:var(--enamel);color:#ffecb4;font:bold 15px Georgia,serif
+}
+.contracts .bid-example button:disabled{opacity:1;background:#275341}
+.contracts .bid-example button:focus-visible{outline:2px solid #753e1d;outline-offset:1px}
+.bid-example .bid-line{display:flex;align-items:center;justify-content:space-between;gap:5px;font-weight:bold}
+.contracts .bid-example .bid-guild b{color:inherit}

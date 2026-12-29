@@ -86,7 +86,11 @@ On phones and small tablets, open the conversation with the chat button in the h
 
 ## Closing the gap
 
-**Standings** shows your estimated lead or deficit and the number of market closes remaining, including today. Guild bonuses and liquidation can move the final ranks. In **Contracts**, check for a thin margin warning before you submit a bid. Medium and large Crown budgets are lower in new 30-day campaigns. See the [balance trials](BALANCE.md).
+Open **Standings** from the map or **More**. Compare your gap to the next rank with your own **Guild estimate**. The estimate uses settled trades and values unsold stock at current prices. It stays private and does not enter the live rankings.
+
+When a suitable royal job opens, **Compare a bid** shows what you might gain by delivering the goods. Check how the offer holds up if prices rise. Winning ends Guild eligibility, so compare what you could give up. **Try** fills the quote field. Review the terms and choose **Add sealed quote** to save it. Buying supplies and confirming End Day remain separate actions. During an active contract, the shortcut leads to your delivery instead.
+
+The comparison is available to every rank. The [balance trials](BALANCE.md) explain when the simulated bidding strategy helped and when it backfired.
 
 ## Royal Contracts and the Auction House
 
@@ -114,6 +118,11 @@ npm install --prefix tests/market
 npm test --prefix tests/market
 node --experimental-strip-types tests/market/balance.mjs
 node --experimental-strip-types tests/market/contract-plan.mjs
+node --experimental-strip-types tests/market/opportunities.mjs
+node --experimental-strip-types tests/market/campaigns.mjs recovery 2 10 tight
+node --experimental-strip-types tests/market/campaigns.mjs recovery 2 15 tight
+node --experimental-strip-types tests/market/campaigns.mjs recovery 3 30 tight
+node --experimental-strip-types tests/market/campaigns.mjs recovery 2 30 tight contest
 node --experimental-strip-types tests/market/liquidity.mjs
 node --experimental-strip-types tests/market/inventory.mjs
 node --experimental-strip-types tests/market/signals.mjs
@@ -201,6 +210,11 @@ The November selections are the visual baseline. Keep the crowned lion, night bl
 
 - Save a quote, review an older decree and return. Verify the quote survives a reload, locks on submission and shows the correct stock shortfall if awarded.
 - During a second auction, view an earlier sale and check that bid and pass controls disappear. Have another merchant bid, return to the live lot and verify the original amount stays unchanged. Raise by £5, have all challengers pass and check the winner’s receipt and stock.
+
+### Comparing a bid on a phone
+
+- Open Standings and expand the Guild estimate. Compare the figures with settled sales, stock at current prices, purchases and any auctions you won. Check that a rival sees only their own figures.
+- When a bid example appears, open it and try the quote. Check that the quote field comes back into view, the deposit updates, and the order sheet stays unchanged until you save. Rotate before confirming. Locked orders should never show a new bidding suggestion.
 
 ### Travelling fairs
 
