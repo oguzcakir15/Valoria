@@ -6,7 +6,8 @@ import {PocketNav} from './PocketNav'
 import {eventClock,queueReads} from './sync'
 import {Results} from './Results'
 import {FirstTurn,showFirstDay} from './Welcome'
-import {breakEvenSale,limitComparison,fee,maxUnits,minimumQuote} from './trading'
+import {breakEvenSale,limitComparison,fee,minimumQuote} from './trading'
+import {ticketCapacity} from './reorder'
 import {Discovery,Hunt,HuntResult,type Treasure} from './Hunt'
 import {Contracts,ContractNotice,activeContract,type Tender} from './Contracts'
 import {guildEstimate} from './finish'
@@ -221,6 +222,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
   const [side,setSide]=useState<Side>(draft[0]?.side??'buy')
   const [quantity,setQuantity]=useState(String(draft[0]?.qty??1))
   const [limit,setLimit]=useState(String(draft[0]?.price_limit??s.prices[0]))
+  const [reportDay,setReportDay]=useState<number|null>(null)
   const [saving,setBusy]=useState(false)
   const busy=saving||checking
   const [error,setError]=useState('')
@@ -346,21 +348,22 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
   const average=owned&&owned===ledger.stock[good-1]?ledger.basis[good-1]/owned:null
   const gross=candidate.qty*candidate.price_limit
   const existing=orders.find(o=>o.good===good)
-  const changed=side!==(existing?.side??'buy')||candidate.qty!==(existing?.qty??1)||
+  // A prepared one-unit buy can look exactly like an untouched ticket.
+  const changed=reportDay!==null||side!==(existing?.side??'buy')||candidate.qty!==(existing?.qty??1)||
     candidate.price_limit!==(existing?.price_limit??s.prices[good-1])
-  const fits=(qty:number)=>{
-    const o={...candidate,qty}
-    return total(others)+reserve(o)+price+rumourFee+hold([...others,o])<=s.cash
+  function fits(order:Order){
+    const list=[...draft.filter(o=>o.good!==order.good),order]
+    return total(list)+price+rumourFee+hold(list)<=s.cash
   }
-  const sellable=owned-(active?.good===good?active.qty:0)
+  const capacity=(order:Order)=>ticketCapacity(order,s.stock,active,fits)
   const validLimit=Number.isInteger(candidate.price_limit)&&candidate.price_limit>=5&&candidate.price_limit<=100000&&candidate.price_limit%5===0
-  const maximum=validLimit&&others.length<4?maxUnits(side==='buy'?1000:sellable,fits):0
+  const maximum=validLimit&&others.length<4?capacity(candidate).max:0
   const problem=others.length>=4?'Remove an order to trade another good.':
     !Number.isInteger(candidate.qty)||candidate.qty<1||candidate.qty>1000?'Enter 1–1,000 whole units.':
     !validLimit?'Use a £5 step, from £5 to £100,000.':
     side==='sell'&&candidate.qty>s.stock[good-1]?'You do not own enough units.':
     side==='sell'&&active?.good===good&&candidate.qty>s.stock[good-1]-active.qty?'Stock reserved for royal delivery.':
-    !fits(candidate.qty)?'Insufficient cash after fees and reservations.':''
+    !fits(candidate)?'Insufficient cash after fees and reservations.':''
   const comparison=problem?null:limitComparison(side,candidate.qty,candidate.price_limit,s.prices[good-1])
   const lotCost=side==='buy'?reserve(candidate):average===null?null:average*candidate.qty
   const floor=problem||lotCost===null||(side==='buy'&&s.day===room.game_days)?null:
@@ -378,6 +381,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
     if(g===good)pick(g,remaining)
   }
   function pick(g:number,list:Order[]=orders){
+    setReportDay(null)
     const order=list.find(o=>o.good===g)
     setConfirm(false);setGood(g);setLimit(String(order?.price_limit??s.prices[g-1]))
     setQuantity(String(order?.qty??1));setSide(order?.side??'buy')
@@ -398,7 +402,17 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
     setConfirm(false)
     setPanel('Exchange')
     setPage('ticket')
-    if(!pocket)jumpTo('.order-ticket')
+    if(pocket)requestAnimationFrame(()=>document.querySelector<HTMLElement>('.order-ticket')?.focus({preventScroll:true}))
+    else jumpTo('.order-ticket')
+  }
+  function prepare(order:Order){
+    if(done||s.ready||busy||blocked||changed||draft.length>=4||draft.some(o=>o.good===order.good))return
+    setReportDay(s.day-1)
+    setGood(order.good)
+    setSide(order.side)
+    setQuantity(String(order.qty))
+    setLimit(String(order.price_limit))
+    backToTicket()
   }
   function tradeGood(id:number){
     if(id!==good)pick(id)
@@ -498,7 +512,8 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
         panel==='Contracts'?<Contracts s={s} example={example} guild={estimateGuild} orders={orders} quote={quote} funds={available+commitment}
           ledger={ledger} text={quoteText} edit={v=>{setQuoteText(v);setQuoteEdited(true)}}
           locked={s.ready||busy} save={v=>{save(draft,planned,queued,v);setQuoteEdited(false)}} review={()=>visit('Orders')} trade={openQuote}/>:
-        panel==='History'?<History key={historyTarget.visit} s={s} initial={historyTarget.visit?historyTarget.index:good-1} open={openQuote}/>:panel==='Report'?<Report s={s} actions={actions} review={()=>visit('Orders')}/>:
+        panel==='History'?<History key={historyTarget.visit} s={s} initial={historyTarget.visit?historyTarget.index:good-1} open={openQuote}/>:panel==='Report'?<Report s={s} actions={actions} review={()=>visit('Orders')}
+          desk={blocked||busy||done||s.ready?undefined:{orders:draft,capacity,editing:changed?good:undefined,prepare,resume:backToTicket}}/>:
         panel==='Standings'?<Standings s={s} days={room.game_days}>
           <StandingOptions s={s} example={example} guild={estimateGuild} review={reviewContract}/>
         </Standings>:<>
@@ -520,7 +535,11 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
             <div><strong>{goods[good-1]}</strong><span>{money(s.prices[good-1])} per unit · {owned} owned</span></div>
           </div>
           <button className="return-prices book-action" onClick={()=>pocket?visit('Exchange'):jumpTo('#quote-'+good)}>Change goods</button>
-          {!s.ready&&<form onChange={()=>setConfirm(false)} onSubmit={e=>{e.preventDefault();if(!problem&&!busy){save([...others,candidate]);if(pocket)visit('Orders')}}}>
+          {!s.ready&&<form onChange={()=>setConfirm(false)} onSubmit={e=>{e.preventDefault();if(!problem&&!busy){setReportDay(null);save([...others,candidate]);if(pocket)visit('Orders')}}}>
+            {reportDay!==null&&<div className="report-origin">
+              <span>From Day {reportDay} · Unsaved</span>
+              <button type="button" onClick={()=>{pick(good);visit('Report')}}>Discard ticket</button>
+            </div>}
             <div className="side-picker">{(['buy','sell'] as const).map(x=><button key={x}
               type="button" aria-pressed={side===x} onClick={()=>{setSide(x);setConfirm(false)}}>
               {x==='buy'?<ArrowDownLeft size={16}/>:<ArrowUpRight size={16}/>}{x} {goods[good-1]}</button>)}</div>
@@ -536,7 +555,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
               {average!==null&&<span>Avg cost {money(average)} / unit</span>}
             </div>
             {problem?<p role="alert">{problem}</p>:<div className="trade-preview">
-              <div><span>{side==='buy'?'Cash reserved':'Net at minimum'}</span><b>{money(side==='buy'?reserve(candidate):gross-fee(gross))}</b></div>
+              <div><span>{side==='buy'?(reportDay!==null?'Would reserve':'Cash reserved'):'Net at minimum'}</span><b>{money(side==='buy'?reserve(candidate):gross-fee(gross))}</b></div>
               <div><span>Fee at limit{!pocket&&' · 0.5% rounded to £5'}</span><b>{money(fee(gross))}</b></div>
               {tips&&!comparison&&<div className="limit-impact">You’ll only {side} at {money(candidate.price_limit)} or {side==='buy'?'less':'more'} per unit when the market closes.</div>}
               {comparison&&<div className="limit-impact" aria-live="polite">

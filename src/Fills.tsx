@@ -37,12 +37,15 @@ export function Fill({trade}:{trade:Trade}){
   const status=outcome(trade)
   if(status==='pending')return null
   const label={full:'Filled',partial:'Partial',limit:'Outside limit',miss:'Unfilled'}[status]
-  const limit=(trade.side==='buy'?'max ':'min ')+money(trade.price_limit)
+  const buy=trade.side==='buy'
+  const limit=(buy?'max ':'min ')+money(trade.price_limit)
+  const gap=money(Math.abs(trade.price!-trade.price_limit))
+  const left=trade.qty-trade.filled!
   return <div className="fill">
     <div><strong className={status==='full'?'':'caution'}>{label} · {trade.filled}/{trade.qty}</strong>
       <span>Close {money(trade.price!)} · {limit}</span></div>
-    {status==='partial'&&<small>Eligible orders shared the available units.</small>}
-    {status==='limit'&&<small>{trade.side==='buy'?'The price was above your maximum.':'The price was below your minimum.'} The order expired.</small>}
-    {status==='miss'&&<small>Within limit, but no units were allocated to you.</small>}
+    {status==='partial'&&<small>{buy?'Buyers shared limited stock.':'Too few buyers for the whole order.'} {left} {left===1?'unit':'units'} unfilled.</small>}
+    {status==='limit'&&<small>The close was {gap} {buy?'above your maximum':'below your minimum'} per unit.</small>}
+    {status==='miss'&&<small>Your limit qualified, but {buy?'you received no stock':'none of your units sold'}.</small>}
   </div>
 }

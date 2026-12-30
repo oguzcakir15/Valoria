@@ -67,3 +67,36 @@
 .guild-estimate dl div{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .guild-estimate dd{margin:0;font-weight:bold}
 .guild-estimate dl div:last-child{border-top:1px solid #99522d80;margin-top:4px;padding-top:5px}
+
+/* Keep yesterday's receipt in ink and today's editable ticket in enamel. */
+.records .receipt-heading b{display:flex;align-items:center;gap:6px;font-size:17px}
+.records .receipt-heading .ware{width:27px}
+.records .receipt-heading .delta{align-self:center}
+.records .fill small,.report-offer small,.report-reason{font:14px/1.28 Georgia,serif;color:#4d3216}
+.report-reason,.report-offer small{display:block;font-style:italic;margin-top:4px}
+.offer-note{font:italic 14px Georgia,serif;color:#5b3215;margin:-3px 0 7px}
+.report-offer{margin-top:7px}
+.report-offer small{margin-bottom:4px}
+.records .prepare-trade{
+  width:100%;min-height:46px;display:flex;align-items:center;justify-content:center;gap:6px;
+  padding:5px 8px;color:#ffedbd;background:var(--enamel);border:3px double #d6a54b;
+  border-radius:10px 3px;font:16px/1.15 Georgia,serif
+}
+.prepare-trade svg{color:#ffd178;flex:none}
+.prepare-trade span{margin-left:auto}
+.records .report-resume{min-height:46px;font-size:15px;margin:6px auto}
+@container(min-width:610px){
+  .records .trade-receipt:has(.report-offer){display:grid;grid-template-columns:minmax(0,1fr) minmax(273px,37%);column-gap:20px}
+  .report-offer{grid-area:1/2/3/3;align-self:center;margin:0}
+  .records .trade-receipt:has(.report-offer) .fill{grid-area:2/1}
+}
+@container(max-width:330px){
+  .records .prepare-trade{font-size:15px;gap:3px;padding-inline:4px}
+  .prepare-trade svg:first-child{display:none}
+  .records .fill>div{font-size:14px}
+}
+.order-ticket .report-origin{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:0 4px;font:14px Georgia,serif;color:#743019;border-bottom:1px solid #b78953;margin-bottom:5px
+}
+.report-origin button{min-height:44px;background:none;border:none;color:inherit;font:bold 14px Georgia,serif;text-decoration:underline;text-underline-offset:3px;padding:2px}

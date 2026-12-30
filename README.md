@@ -16,6 +16,10 @@ On the map, **Your first day** offers the Herald and a practice trade. In landsc
 
 On Day 1, **History** lists opening prices and **Report** links to your private orders. Once everyone confirms, check the next morning’s note and open **Report** to see each fill or missed limit. Use **All prices & supply** for the full market. Choose an earlier day to revisit your receipts. **History** now has a chart for each good. Drag the slider to inspect past prices and volumes. **Standings** highlights your row and explains the estimates under **Scoring & privacy**.
 
+If an order missed or filled in part, open yesterday’s **Report** and tap **Prepare ticket**. The new ticket keeps the buy or sell direction and starts at today’s quote. It includes only unfilled units that fit the current budget or free stock. Review the new limit and quantity, then add the order or discard the ticket. Preparing a ticket never reserves cash, saves an order or ends the day.
+
+A saved order for that good or a full sheet links back to **Orders**. An unfinished ticket can be resumed instead. Older reports, locked days and finished matches remain read-only.
+
 ## Playing on a phone
 
 The map opens at the start of each day unless you switch it off. Choose a landmark, or close the map to use the navigation bar. The bar sits along the bottom in portrait and moves to the side on short landscape screens.
@@ -153,6 +157,7 @@ node --experimental-strip-types tests/market/race.mjs
 node --experimental-strip-types tests/market/map-day.mjs
 node --experimental-strip-types tests/market/practice-day.mjs
 node --experimental-strip-types tests/market/pocket-menu.mjs
+node --experimental-strip-types tests/market/reorder.mjs
 node --experimental-strip-types tests/market/events.mjs
 node --experimental-strip-types tests/market/price-calls.mjs
 node --experimental-strip-types tests/market/parley.mjs
@@ -222,6 +227,9 @@ The November selections are the visual baseline. Keep the crowned lion, night bl
 - Check both title themes, keyboard focus, create and join, return to menu, help and settings. On a saved seat a refresh restores the room directly.
 
 ### Phone regression checks
+
+- Prepare an unfilled buy from the latest report. Verify the new limit matches today’s quote and an unsaved one-unit order still appears under More. Discard it and check the order sheet and ready count. Repeat with a partial sale and compare the proposed quantity with free stock after royal deliveries.
+- Save the new order. Confirm the report offers a review link and never overwrites a saved order or a different unsaved ticket. Check that switching to an older report or locking the day removes the preparation controls.
 
 - At 320 × 568 and 568 × 320, open all seven More destinations. Check the highlighted page and close with Escape. Compare the cash shown in More with Inventory. Edit a saved order, read the news and resume the ticket. The saved amount should stay the same until you update it.
 - Lock orders and keep More open while the next day starts. Verify the menu closes and the map follows your preference. At the finish, check the five archive links and the main bar.

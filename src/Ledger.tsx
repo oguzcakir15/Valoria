@@ -2,7 +2,9 @@ import {liveMargin} from './finish'
 import {Fill} from './Fills'
 import {Ware} from './Catalogue'
 import './records.css'
-import type {Close} from './liquidity'
+import type {Close,Order} from './liquidity'
+import {replacement,type OrderDesk} from './reorder'
+import {ChevronRight,Feather} from 'lucide-react'
 import {HuntResult} from './Hunt'
 import {result} from './Contracts'
 import {AuctionResult} from './Auction'
@@ -166,7 +168,22 @@ export function accounts(s:Sheet,day:number){
   return {stock,basis,wealth,cash,realised:Math.round(realised*100)/100,fees,prices}
 }
 
-export function Report({s,actions,review}:{s:Sheet;actions:string;review:()=>void}){
+type ReportDesk=OrderDesk&{prepare:(order:Order)=>void;resume:()=>void}
+function PrepareTicket({plan,prepare}:{plan:Extract<ReturnType<typeof replacement>,{kind:'prepare'}>;prepare:ReportDesk['prepare']}){
+  const {order,remaining}=plan
+  const buy=order.side==='buy'
+  const limit=money(order.price_limit)+(buy?' max':' min')
+  return <div className="report-offer">
+    {order.qty<remaining&&<small>{plan.stockBound?'Free stock':'Available cash'} covers {order.qty} of {remaining} units.</small>}
+    <button className="prepare-trade" onClick={()=>prepare(order)}
+      aria-label={'Prepare ticket to '+order.side+' '+order.qty+' '+goods[order.good-1]+' at '+limit+' per unit'}>
+      <Feather size={16} aria-hidden/><b>Prepare ticket</b>
+      <span>{order.qty} × {limit}</span><ChevronRight size={17} aria-hidden/>
+    </button>
+  </div>
+}
+
+export function Report({s,actions,review,desk}:{s:Sheet;actions:string;review:()=>void;desk?:ReportDesk}){
   const [day,setDay]=useState(s.history.at(-1)?.day??0)
   if(!day)return <section className="records">
     <LedgerTitle title="Your daily report" art="herald-rider"/>
@@ -185,6 +202,10 @@ export function Report({s,actions,review}:{s:Sheet;actions:string;review:()=>voi
   const campaign=s.intel.campaigns.find(x=>x.day===day&&x.outcome)
   const receipt=s.business.log.find(row=>row.day===day)
   const trades=s.orders.filter(o=>o.day===day&&o.filled!==null)
+  const rows=trades.map(trade=>({trade,plan:desk?replacement(trade,s,desk):null}))
+  const editing=rows.some(r=>r.plan?.kind==='editing')
+  const full=rows.some(r=>r.plan?.kind==='full')
+  const saved=rows.some(r=>r.plan?.kind==='saved')
   const supply=s.history.find(c=>c.day===day)?.supply
   return <section className="records">
     <LedgerTitle title="Your daily report" art="herald-rider">
@@ -198,11 +219,20 @@ export function Report({s,actions,review}:{s:Sheet;actions:string;review:()=>voi
     </div>
     <div className="line-summary"><b>Your orders</b><span>Fees {money(today.fees)}</span></div>
     {trades.length===0&&<p>No orders placed.</p>}
-    {trades.map(o=><div key={o.good} className="trade-receipt">
-      <div><b>{o.side==='buy'?'Buy':'Sell'} {goods[o.good-1]}</b>
+    {rows.some(r=>r.plan?.kind==='prepare')&&<div className="offer-note">New tickets use today’s quote.</div>}
+    {editing&&desk?.editing&&<button className="book-action report-resume" onClick={desk.resume}>
+      Resume unsaved {goods[desk.editing-1]} ticket</button>}
+    {rows.map(({trade:o,plan})=><div key={o.good} className="trade-receipt">
+      <div className="receipt-heading"><b><Ware id={o.good}/>{o.side==='buy'?'Buy':'Sell'} {goods[o.good-1]}</b>
         <Change value={(o.side==='buy'?-1:1)*o.filled!*o.price!-o.fee!}/></div>
       <Fill trade={o}/>
+      {plan?.kind==='prepare'&&desk&&<PrepareTicket plan={plan} prepare={desk.prepare}/>}
+      {plan?.kind==='saved'&&<small className="report-reason">Already on today’s order sheet.</small>}
+      {plan?.kind==='unavailable'&&<small className="report-reason">{plan.stockBound?
+        'No free stock to sell today.':'Not enough cash after fees and reservations.'}</small>}
     </div>)}
+    {(full||saved)&&<button className="book-action report-resume" onClick={review}>
+      {full?'Four goods saved · ':''}Review today’s orders</button>}
     <details className="ledger-notes"><summary>How the totals work</summary>
     <p>Cash changes when money enters or leaves your purse. Buying goods can reduce cash without reducing wealth.</p>
     <p>Wealth includes stock at closing quotes and 85% of business costs plus refundable deposits and less unpaid debts. Final stock values reflect liquidation. Trade profit counts completed sales and royal deliveries, including lost deposits and fines. The average cost of stock sold includes auction purchases.</p></details>
