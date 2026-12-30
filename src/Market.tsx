@@ -33,6 +33,7 @@ import {Kingdom,startsOnMap} from './Kingdom'
 import {accounts,History,Report,Connection,Standings,goods,money} from './Ledger'
 import {Comparison,Fill} from './Fills'
 import type {Side,Order,Trade,Close} from './liquidity'
+import './mobileTrade.css'
 export type Sheet={
   guild?:{cap:number;bonus:number}|null
   treasure:Treasure|null
@@ -297,6 +298,14 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
     })
   }
   const [confirm,setConfirm]=useState(false)
+  // On a short screen the two buttons can occupy the same spot. A second
+  // tap on End Day must not also commit a player's decisions.
+  const [canConfirm,setCanConfirm]=useState(false)
+  useEffect(()=>{
+    if(!confirm||!pocket){setCanConfirm(false);return}
+    const timer=window.setTimeout(()=>setCanConfirm(true),400)
+    return ()=>window.clearTimeout(timer)
+  },[confirm,pocket])
   const last=s.orders.filter(o=>o.filled!==null&&o.day===s.day-1)
   const orders=s.ready?locked:draft
   const chosen=done?null:s.ready?s.business.pending:planned
@@ -415,7 +424,10 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
     backToTicket()
   }
   function tradeGood(id:number){
+    if(pocket&&!s.ready&&changed&&id!==good&&
+      !window.confirm('Discard your unsaved '+goods[good-1]+' changes and switch to '+goods[id-1]+'?'))return
     if(id!==good)pick(id)
+    if(pocket&&page==='ticket')topOfDesk()
     setPage('ticket')
     if(!pocket&&document.querySelector('.return-prices')?.getClientRects().length)jumpTo('.order-ticket')
   }
@@ -472,6 +484,13 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
   const inHall=panel==='Exchange'&&done&&!s.abandoned
   const inBook=panel==='Inventory'&&!done
   const scene=atMarket?' trading':inBook?' treasury':inHall?' hall':''
+  const addOrder=<button className="add-order" disabled={busy||!!problem}>{others.length<draft.length?'Update':'Add'} {side} order</button>
+  const tradeTools=<div className="trade-tools">
+    <button type="button" disabled={busy||!maximum} onClick={()=>{setQuantity(String(maximum));setConfirm(false)}}>Max units · {maximum}</button>
+    {candidate.price_limit!==s.prices[good-1]&&<button type="button" disabled={busy}
+      onClick={()=>{setLimit(String(s.prices[good-1]));setConfirm(false)}}>Use quote · {money(s.prices[good-1])}</button>}
+    {average!==null&&<span>Avg cost {money(average)} / unit</span>}
+  </div>
   return <>
     {pocket&&!mapOpen&&<PocketNav panel={panel} done={done} reviewing={reviewing} ready={s.ready} count={orders.length}
       day={s.day} available={available} due={active?.due} visit={visit} resume={backToTicket}
@@ -524,7 +543,8 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
           <div className="quotes"><span>Goods</span><span>Quote</span>{pocket&&<span>Owned</span>}<span>Change</span></div>
           {goods.map((name,i)=><button key={name} id={'quote-'+(i+1)} className="quotes" aria-pressed={good===i+1}
             onClick={()=>tradeGood(i+1)}><strong><Ware id={i+1}/>{name}{orders.some(o=>o.good===i+1)&&<span aria-label="Order saved">•</span>}</strong>
-            <span>{money(s.prices[i])}</span>{pocket&&<span>{s.stock[i]}</span>}<span>{previous?<Change value={s.prices[i]-previous[i]}/>:"—"}</span></button>)}
+            <span className="quote-value">{money(s.prices[i])}</span>{pocket&&<span className="quote-stock"><span>Owned </span>{s.stock[i]}</span>}
+            <span className="quote-move">{previous?<Change value={s.prices[i]-previous[i]}/>:<><span className="no-change">—</span>{pocket&&<span className="opening-price">Opening</span>}</>}</span></button>)}
           {fair&&<FairLink fair={fair} day={s.day} read={()=>visit('News')}/>}
           <p className="market-note">{pocket?'Tap a good to trade. Orders can fill in part.':'Change since the previous quote. Orders may fill in part.'}</p>
         </section>
@@ -534,12 +554,14 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
           <div className="ticket-good" aria-live="polite"><Ware id={good}/>
             <div><strong>{goods[good-1]}</strong><span>{money(s.prices[good-1])} per unit · {owned} owned</span></div>
           </div>
-          <button className="return-prices book-action" onClick={()=>pocket?visit('Exchange'):jumpTo('#quote-'+good)}>Change goods</button>
+          <button className="return-prices book-action" onClick={()=>pocket?visit('Exchange'):jumpTo('#quote-'+good)}>
+            <span>Change goods</span><span className="full-prices">All prices</span>
+          </button>
+          {!s.ready&&reportDay!==null&&<div className="report-origin">
+            <span>From Day {reportDay} · Unsaved</span>
+            <button type="button" onClick={()=>{pick(good);visit('Report')}}>Discard ticket</button>
+          </div>}
           {!s.ready&&<form onChange={()=>setConfirm(false)} onSubmit={e=>{e.preventDefault();if(!problem&&!busy){setReportDay(null);save([...others,candidate]);if(pocket)visit('Orders')}}}>
-            {reportDay!==null&&<div className="report-origin">
-              <span>From Day {reportDay} · Unsaved</span>
-              <button type="button" onClick={()=>{pick(good);visit('Report')}}>Discard ticket</button>
-            </div>}
             <div className="side-picker">{(['buy','sell'] as const).map(x=><button key={x}
               type="button" aria-pressed={side===x} onClick={()=>{setSide(x);setConfirm(false)}}>
               {x==='buy'?<ArrowDownLeft size={16}/>:<ArrowUpRight size={16}/>}{x} {goods[good-1]}</button>)}</div>
@@ -548,36 +570,37 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
               <StepField label={(side==='buy'?'Max':'Min')+' £ / unit'} value={limit}
                 change={v=>{setLimit(v);setConfirm(false)}} step={5} max={100000}/>
             </div>
-            <div className="trade-tools">
-              <button type="button" disabled={busy||!maximum} onClick={()=>{setQuantity(String(maximum));setConfirm(false)}}>Max units · {maximum}</button>
-              {candidate.price_limit!==s.prices[good-1]&&<button type="button" disabled={busy}
-                onClick={()=>{setLimit(String(s.prices[good-1]));setConfirm(false)}}>Use quote · {money(s.prices[good-1])}</button>}
-              {average!==null&&<span>Avg cost {money(average)} / unit</span>}
+            {!pocket&&tradeTools}
+            <div className="trade-preview">
+              {problem?<p role="alert">{problem}</p>:<>
+                <div className="trade-total"><span>{side==='buy'?(reportDay!==null?'Would reserve':'Cash reserved'):'Net at minimum'}</span><b>{money(side==='buy'?reserve(candidate):gross-fee(gross))}</b></div>
+                <div className="trade-fee"><span>Fee at limit{!pocket&&' · 0.5% rounded to £5'}</span><b>{money(fee(gross))}</b></div>
+                {side==='sell'&&average!==null&&<div><span>Profit if all sell at minimum</span><Change value={Math.round((gross-fee(gross)-average*candidate.qty)*100)/100}/></div>}
+                {side==='buy'&&s.day===room.game_days&&<div className="caution">Final day · No later sale. Remaining stock is liquidated at the end of the match.</div>}
+              </>}
+              {pocket&&addOrder}
+              {pocket&&tradeTools}
+              {!problem&&<>
+                {tips&&!comparison&&<div className="limit-impact">You’ll only {side} at {money(candidate.price_limit)} or {side==='buy'?'less':'more'} per unit when the market closes.</div>}
+                {comparison&&<div className="limit-impact" aria-live="polite">
+                  {comparison.move!==undefined?
+                    <>Price must {side==='buy'?'fall':'rise'} by at least {money(comparison.move)} per unit for this order to qualify.</>:
+                    comparison.cost===0?'At this limit, the lower fee offsets the price difference for a full sale.':
+                    <>If all units trade at your limit, you {side==='buy'?'pay':'receive'} {money(comparison.cost)} {side==='buy'?'more':'less'} than at the quote, including fees.</>}
+                </div>}
+                {pocket?<details className="cost-notes">
+                  <summary>{floor!==null?'Break-even · '+money(floor)+' / unit':'How fees work'}</summary>
+                  <p>Each trade costs 0.5%, rounded to the nearest £5. {floor!==null&&(side==='buy'?
+                    'If you buy the full order at your limit, resell it in one lot at this price to cover both fees and your purchase.':
+                    'This minimum covers the average cost of your stock and the fee if you sell all requested units.')}</p>
+                </details>:floor!==null&&<div className="sale-floor">
+                  <span>{side==='buy'?'Resale to break even':'Break-even minimum'}</span>
+                  <b>{money(floor)} / unit</b>
+                  <small>{side==='buy'?'If bought at the limit and resold in one lot, including both fees.':'Based on average cost and the sale fee for a full fill.'}</small>
+                </div>}
+              </>}
             </div>
-            {problem?<p role="alert">{problem}</p>:<div className="trade-preview">
-              <div><span>{side==='buy'?(reportDay!==null?'Would reserve':'Cash reserved'):'Net at minimum'}</span><b>{money(side==='buy'?reserve(candidate):gross-fee(gross))}</b></div>
-              <div><span>Fee at limit{!pocket&&' · 0.5% rounded to £5'}</span><b>{money(fee(gross))}</b></div>
-              {tips&&!comparison&&<div className="limit-impact">You’ll only {side} at {money(candidate.price_limit)} or {side==='buy'?'less':'more'} per unit when the market closes.</div>}
-              {comparison&&<div className="limit-impact" aria-live="polite">
-                {comparison.move!==undefined?
-                  <>Price must {side==='buy'?'fall':'rise'} by at least {money(comparison.move)} per unit for this order to qualify.</>:
-                  comparison.cost===0?'At this limit, the lower fee offsets the price difference for a full sale.':
-                  <>If all units trade at your limit, you {side==='buy'?'pay':'receive'} {money(comparison.cost)} {side==='buy'?'more':'less'} than at the quote, including fees.</>}
-              </div>}
-              {side==='sell'&&average!==null&&<div><span>Profit if all sell at minimum</span><Change value={Math.round((gross-fee(gross)-average*candidate.qty)*100)/100}/></div>}
-              {pocket?<details className="cost-notes">
-                <summary>{floor!==null?'Break-even · '+money(floor)+' / unit':'How fees work'}</summary>
-                <p>Each trade costs 0.5%, rounded to the nearest £5. {floor!==null&&(side==='buy'?
-                  'If you buy the full order at your limit, resell it in one lot at this price to cover both fees and your purchase.':
-                  'This minimum covers the average cost of your stock and the fee if you sell all requested units.')}</p>
-              </details>:floor!==null&&<div className="sale-floor">
-                <span>{side==='buy'?'Resale to break even':'Break-even minimum'}</span>
-                <b>{money(floor)} / unit</b>
-                <small>{side==='buy'?'If bought at the limit and resold in one lot, including both fees.':'Based on average cost and the sale fee for a full fill.'}</small>
-              </div>}
-              {side==='buy'&&s.day===room.game_days&&<div className="caution">Final day · No later sale. Remaining stock is liquidated at the end of the match.</div>}
-            </div>}
-            <button className="add-order" disabled={busy||!!problem}>{others.length<draft.length?'Update':'Add'} {side} order</button>
+            {!pocket&&addOrder}
             {validLimit&&<Comparison history={s.history} orders={s.orders} order={candidate}/>}
           </form>}
           {pocket&&s.ready&&<p>Today’s trading is locked.</p>}
@@ -586,49 +609,55 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
           {s.ready&&<ClosingBell seats={seats} s={s} days={room.game_days} huntTonight={huntTonight}
             posted={posted} blocked={blocked} unread={unread} chat={chat}/>}
           {!s.ready&&!confirm&&<CrownRace s={s} days={room.game_days} open={()=>visit('Standings')}/>}
-          <h3 id="order-list" tabIndex={-1}>Private orders · {orders.length}/4</h3>
-          {pocket&&!s.ready&&changed&&<button className="resume-edit" onClick={backToTicket}>Unsaved {goods[good-1]} changes · Return to ticket</button>}
-          {pocket&&!orders.length&&!s.ready&&<p className="market-note">No trades saved. You can still end the day.</p>}
-          {tips&&!s.ready&&orders.length>0&&!confirm&&<p className="market-note">Saved for now. Confirm End Day to lock your choices. Prices settle when everyone is ready.</p>}
-          {orders.map(o=><div key={o.good} className="ledger-row"><span>{o.side} {o.qty} {goods[o.good-1]} @ {money(o.price_limit)}</span>
-            {pocket&&!s.ready&&<button aria-label={'Edit '+goods[o.good-1]} onClick={()=>{pick(o.good);setPage('ticket')}}>Edit</button>}
-            {!s.ready&&<button aria-label={'Remove '+goods[o.good-1]} disabled={busy} onClick={()=>removeOrder(o.good)}><Trash2 size={15}/></button>}</div>)}
-          {pocket&&!s.ready&&orders.length<4&&<button className="book-action" onClick={()=>visit('Exchange')}>{orders.length?'Add another trade':'Choose goods'}</button>}
-          {morning&&<p className="market-note">Morning income {money(sum(morning.income))} · Maintenance paid {money(morning.paid)}</p>}
-          {chosen&&<div className="ledger-row"><b>{companies[chosen-1]} · {money(price)}</b>
-            <button onClick={()=>{setConfirm(false);setPanel('Businesses')}}>{s.ready?'View':'Edit'}</button></div>}
-          {target&&<div className="ledger-row"><b>{goods[target-1]} rumour · £15</b>
-            {!s.ready&&<button disabled={busy} onClick={()=>save(draft,planned,null)}>Remove rumour</button>}</div>}
-          {quote&&<div className="ledger-row"><b>Quote {money(quote)} · {money(commitment)} reserved</b>
-            <button onClick={()=>{setConfirm(false);setPanel('Contracts')}}>{s.ready?'View':'Edit'}</button></div>}
-          <p>Available <strong>{money(available)}</strong> · Reserved {money(reserved)}</p>
-          {invalidQuote&&<p role="alert">Edit or remove the saved quote to match today’s Crown budget.</p>}
-          {available<0&&<p role="alert">Reduce a reservation before ending the day.</p>}
-          {!s.ready&&(blocked||checking)?<p role="status">{checking?'Checking your latest decisions…':'Waiting for current prices. You can still edit your draft.'}</p>:
-            !s.ready&&error&&<p role="alert">{error}</p>}
-          {s.ready?null:confirm?
-            <div className="confirm-orders" tabIndex={-1}>
-              {changed&&<p role="alert">The order form has unsaved changes. Only the saved order sheet will be locked. Cancel to {existing?'update':'add'} your order.</p>}
-              <strong>Day {s.day} · {orders.length?'Orders to lock':'No trades queued'}</strong>
-              {orders.map(o=><div className="review-trade" key={o.good}><span>{o.side==='buy'?'Buy':'Sell'} {o.qty} {goods[o.good-1]}</span>
-                <b>{o.side==='buy'?'Max':'Min'} {money(o.price_limit)} each</b></div>)}
-              <div className="review-trade"><span>Reserved {money(reserved)}</span><b>Free {money(available)}</b></div>
-              {s.day===room.game_days&&(s.stock.some(n=>n>0)||orders.length>0)&&<p>Final close · Any stock left sells at independent prices. Large lots may sell at a discount.</p>}
-              {unsavedQuote&&<p role="alert">Your latest quote edit is unsaved. {quote?'The saved '+money(quote)+' quote will be submitted.':'No quote will be submitted.'}</p>}
-              {guild&&!!(chosen||quote)&&<p role="alert">{chosen?'Buying this business':'Winning this contract'} ends your chance of a Merchant Guild bonus of up to {money(guild.cap)}.{!chosen&&' A losing bid keeps you eligible.'}</p>}
-              {reviewLot&&delivery&&<>
-                {!active&&delivery.atRisk&&<p role="alert">Thin margin · A £5 rise per missing unit would leave no profit on this bid.</p>}
-                {delivery.profit<0&&<p role="alert">Estimated loss on delivery · {money(-delivery.profit)}. Check the costs in Contracts.</p>}
-                {active?.due===s.day&&needs(s,active,orders).missing>0&&
-                  <p role="alert">{delivery.short?'Due today · '+delivery.short+' '+goods[active.good-1]+' short even if all saved orders fill.':'Delivery today depends on your buy order filling.'} The evening auction is too late.</p>}
-                {!active&&reviewLot.due===s.day+1&&delivery.short>0&&<p role="alert">If you win, you’ll have one trading day to source {delivery.short} more {goods[reviewLot.good-1]} even if all saved orders fill.</p>}
-              </>}
-              <p>Lock {actions||'an empty order sheet'} for Day {s.day}? You cannot edit after confirming.{quote&&tender?' Winning locks a '+money(deposit(quote))+' deposit. Deliver '+tender.qty+' '+goods[tender.good-1]+' by Day '+tender.due+' or lose it and pay an 8% fine.':''}{target?' If exposed, you could pay up to £25 extra and lose reputation.':''}{chosen&&s.day===room.game_days?' This purchase earns no income before the match ends.':''}</p>
-              <button className="primary-action full" disabled={blocked||busy||available<0||!!invalidQuote} onClick={submit}>{busy?'Saving…':'Confirm End Day'}</button>
-              <button className="text-action" disabled={busy} onClick={()=>setConfirm(false)}>Cancel</button>
-            </div>:
-            <button disabled={blocked||busy||available<0||!!invalidQuote} className="primary-action full" onClick={()=>{setConfirm(true);if(pocket)jumpTo('.confirm-orders')}}>
-              {actions?(pocket?'End Day':'End Day · '+actions):'End Day without trading'}</button>}
+          <div className="saved-decisions">
+            <h3 id="order-list" tabIndex={-1}>Private orders · {orders.length}/4</h3>
+            {pocket&&!s.ready&&changed&&<button className="resume-edit" onClick={backToTicket}>Unsaved {goods[good-1]} changes · Return to ticket</button>}
+            {pocket&&!orders.length&&!s.ready&&<p className="market-note">No trades saved. You can still end the day.</p>}
+            {orders.map(o=><div key={o.good} className="ledger-row"><span>{o.side} {o.qty} {goods[o.good-1]} @ {money(o.price_limit)}</span>
+              {pocket&&!s.ready&&<button aria-label={'Edit '+goods[o.good-1]} onClick={()=>{pick(o.good);setPage('ticket')}}>Edit</button>}
+              {!s.ready&&<button aria-label={'Remove '+goods[o.good-1]} disabled={busy} onClick={()=>removeOrder(o.good)}><Trash2 size={15}/></button>}</div>)}
+            {pocket&&!s.ready&&orders.length<4&&<button className="book-action" onClick={()=>visit('Exchange')}>{orders.length?'Add another trade':'Choose goods'}</button>}
+            {morning&&<p className="market-note">Morning income {money(sum(morning.income))} · Maintenance paid {money(morning.paid)}</p>}
+            {chosen&&<div className="ledger-row"><b>{companies[chosen-1]} · {money(price)}</b>
+              <button onClick={()=>{setConfirm(false);setPanel('Businesses')}}>{s.ready?'View':'Edit'}</button></div>}
+            {target&&<div className="ledger-row"><b>{goods[target-1]} rumour · £15</b>
+              {!s.ready&&<button disabled={busy} onClick={()=>save(draft,planned,null)}>Remove rumour</button>}</div>}
+            {quote&&<div className="ledger-row"><b>Quote {money(quote)} · {money(commitment)} reserved</b>
+              <button onClick={()=>{setConfirm(false);setPanel('Contracts')}}>{s.ready?'View':'Edit'}</button></div>}
+          </div>
+          <div className="order-close">
+            <p className="order-balance">
+              <span>Available <strong>{money(available)}</strong></span> <i>·</i> <span>Reserved <b>{money(reserved)}</b></span>
+            </p>
+            {tips&&!s.ready&&orders.length>0&&!confirm&&<p className="market-note">Confirm End Day to lock your choices. Prices settle when everyone is ready.</p>}
+            {invalidQuote&&<p role="alert">Edit or remove the saved quote to match today’s Crown budget.</p>}
+            {available<0&&<p role="alert">Reduce a reservation before ending the day.</p>}
+            {!s.ready&&(blocked||checking)?<p role="status">{checking?'Checking your latest decisions…':'Waiting for current prices. You can still edit your draft.'}</p>:
+              !s.ready&&error&&<p role="alert">{error}</p>}
+            {s.ready?null:confirm?
+              <div className="confirm-orders" tabIndex={-1}>
+                {changed&&<p role="alert">The order form has unsaved changes. Only the saved order sheet will be locked. Cancel to {existing?'update':'add'} your order.</p>}
+                <strong>Day {s.day} · {orders.length?'Orders to lock':'No trades queued'}</strong>
+                {orders.map(o=><div className="review-trade" key={o.good}><span>{o.side==='buy'?'Buy':'Sell'} {o.qty} {goods[o.good-1]}</span>
+                  <b>{o.side==='buy'?'Max':'Min'} {money(o.price_limit)} each</b></div>)}
+                <div className="review-trade"><span>Reserved {money(reserved)}</span><b>Free {money(available)}</b></div>
+                {s.day===room.game_days&&(s.stock.some(n=>n>0)||orders.length>0)&&<p>Final close · Any stock left sells at independent prices. Large lots may sell at a discount.</p>}
+                {unsavedQuote&&<p role="alert">Your latest quote edit is unsaved. {quote?'The saved '+money(quote)+' quote will be submitted.':'No quote will be submitted.'}</p>}
+                {guild&&!!(chosen||quote)&&<p role="alert">{chosen?'Buying this business':'Winning this contract'} ends your chance of a Merchant Guild bonus of up to {money(guild.cap)}.{!chosen&&' A losing bid keeps you eligible.'}</p>}
+                {reviewLot&&delivery&&<>
+                  {!active&&delivery.atRisk&&<p role="alert">Thin margin · A £5 rise per missing unit would leave no profit on this bid.</p>}
+                  {delivery.profit<0&&<p role="alert">Estimated loss on delivery · {money(-delivery.profit)}. Check the costs in Contracts.</p>}
+                  {active?.due===s.day&&needs(s,active,orders).missing>0&&
+                    <p role="alert">{delivery.short?'Due today · '+delivery.short+' '+goods[active.good-1]+' short even if all saved orders fill.':'Delivery today depends on your buy order filling.'} The evening auction is too late.</p>}
+                  {!active&&reviewLot.due===s.day+1&&delivery.short>0&&<p role="alert">If you win, you’ll have one trading day to source {delivery.short} more {goods[reviewLot.good-1]} even if all saved orders fill.</p>}
+                </>}
+                <p>Lock {actions||'an empty order sheet'} for Day {s.day}? You cannot edit after confirming.{quote&&tender?' Winning locks a '+money(deposit(quote))+' deposit. Deliver '+tender.qty+' '+goods[tender.good-1]+' by Day '+tender.due+' or lose it and pay an 8% fine.':''}{target?' If exposed, you could pay up to £25 extra and lose reputation.':''}{chosen&&s.day===room.game_days?' This purchase earns no income before the match ends.':''}</p>
+                <button className="primary-action full" disabled={(pocket&&!canConfirm)||blocked||busy||available<0||!!invalidQuote} onClick={submit}>{busy?'Saving…':'Confirm End Day'}</button>
+                <button className="text-action" disabled={busy} onClick={()=>setConfirm(false)}>Cancel</button>
+              </div>:
+              <button disabled={blocked||busy||available<0||!!invalidQuote} className="primary-action full" onClick={()=>{setConfirm(true);if(pocket)jumpTo('.confirm-orders')}}>
+                {actions?(pocket?'End Day':'End Day · '+actions):'End Day without trading'}</button>}
+          </div>
           </div>
         </section>
         {!pocket&&<Holdings s={s} orders={orders} available={available} select={tradeGood} open={openInventory}/>}

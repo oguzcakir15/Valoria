@@ -77,7 +77,7 @@ body:has(.pocket-menu[open]){overflow:hidden}
   .pocket-feature .engraving{width:19%}
   .pocket-feature b,.pocket-feature strong{font-size:17px}
 }
-@media(orientation:landscape) and (max-height:530px){
+@media(orientation:landscape) and (max-height:600px){
   .pocket-menu{margin:auto;width:min(540px,100% - 2 * var(--edge));max-height:calc(100dvh - 2 * max(5px,env(safe-area-inset-bottom),env(safe-area-inset-top)))}
   .pocket-menu button{min-height:44px}
   .pocket-places{padding-bottom:0}
@@ -94,7 +94,7 @@ body:has(.pocket-menu[open]){overflow:hidden}
 body:has(.pocket-nav) .inside .market-scroll{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 body:has(.pocket-nav) .inside .market-scroll :is(button,input,summary,select){scroll-margin-bottom:70px}
 body:has(.pocket-nav) .inside .room-layout.is-game{grid-template-columns:minmax(0,1fr)}
-@media (orientation:landscape) and (max-height:530px){
+@media (orientation:landscape) and (max-height:600px){
   .pocket-nav{inset:0 0 0 auto;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;border:0;border-left:3px double #dea445;overflow:auto}
   .pocket-nav button{width:68px;min-height:45px;border:0;border-bottom:1px solid #ae845568}
   body:has(.pocket-nav) .app-shell.inside{margin-right:calc(71px + env(safe-area-inset-right));padding-right:0}
@@ -150,7 +150,7 @@ body:has(.pocket-nav) .inside .room-layout.is-game{grid-template-columns:minmax(
   .pocket.trading .price-board button.quotes{font-size:16px}
 }
 body:has(.pocket-nav) .guild-alert{bottom:calc(65px + env(safe-area-inset-bottom))}
-@media(orientation:landscape) and (max-height:530px){
+@media(orientation:landscape) and (max-height:600px){
   body:has(.pocket-nav) .guild-alert{bottom:6px;max-width:68vw}
 }
 .inside .pocket.trading .price-board .quotes{grid-template-columns:minmax(0,1fr) 19% 19% 22%;gap:2px;padding-inline:8px}
@@ -168,7 +168,7 @@ body:has(.pocket-nav) .guild-alert{bottom:calc(65px + env(safe-area-inset-bottom
 .pocket .desk-notices .first-turn button[aria-label]{min-width:44px}
 .pocket .daily-sheet button{overflow-wrap:anywhere}
 .pocket.trading[data-page=orders] .order-ticket{background:var(--paper-art)}
-@media (orientation:landscape) and (max-height:530px){
+@media (orientation:landscape) and (max-height:600px){
   body:has(.pocket-nav) .inside .header .brand-sub{display:none}
 }
 .pocket.trading .confirm-orders{scroll-margin-top:66px}
@@ -176,7 +176,7 @@ body:has(.pocket-nav) .guild-alert{bottom:calc(65px + env(safe-area-inset-bottom
 .pocket .order-ticket .step-field>div{grid-template-columns:44px minmax(0,1fr) 44px}
 .inside .pocket .order-ticket .side-picker button{min-height:44px}
 .pocket .order-ticket .step-field input{font-size:16px}
-@media(orientation:landscape) and (max-height:530px){
+@media(orientation:landscape) and (max-height:600px){
   .dialog-chat .exchange.pocket.trading .market-title{display:flex;min-height:58px;padding:4px 2%;gap:4px}
   .dialog-chat .exchange.pocket.trading .market-title h1{font-size:19px;padding:5px 8px}
   .dialog-chat .exchange.pocket.trading .market-title .cash,.dialog-chat .sheet-link{font-size:14px;padding:4px 8px;min-height:40px}

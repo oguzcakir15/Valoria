@@ -22,9 +22,10 @@ A saved order for that good or a full sheet links back to **Orders**. An unfinis
 
 ## Playing on a phone
 
-The map opens at the start of each day unless you switch it off. Choose a landmark, or close the map to use the navigation bar. The bar sits along the bottom in portrait and moves to the side on short landscape screens.
+The map opens at the start of each day unless you switch it off. Choose a landmark, or close the map to use the navigation bar. In landscape, the navigation bar runs down the side of the phone. In portrait it sits along the bottom. You can turn the phone while editing a trade.
 
-- **Trade** shows six prices, your quantities and changes. Tap a good to open its ticket. Tap **Break-even** for the fee calculation. Saving a trade opens **Orders**.
+- **Trade** shows all six goods, their prices, stock and daily changes. Tap a good to open its ticket. On landscape phones, tap another price beside the ticket to switch goods. If you have unsaved edits, cancel the switch to keep them. **All prices** returns to the full list.
+- Review the cash reserved for a buy or net proceeds at your minimum for a sale. The fee is already included. Tap **Break-even** for the calculation. Adding or updating an order opens **Orders**.
 - **Orders** lists saved decisions. Edit or remove a trade, choose another good or confirm End Day. If the ticket has unsaved changes, follow the link to finish editing it. **Locked** opens the same sheet after submitting.
 - **News** opens the Herald. Tap a good to compare both sources, see which reports are rumours and go to its ticket. The tabs above the paper open the Spy Report and Tavern.
 - **More** shows available cash after reservations. Tap **Inventory** for stock and finances. Under **Ventures**, check business income, royal delivery deadlines and past auctions. Under **Records**, use **Report** for your trades, **History** for market prices and **Standings** for player ranks.
@@ -219,7 +220,7 @@ The November selections are the visual baseline. Keep the crowned lion, night bl
 - Compare the Merchant’s Inn with the fireplace lobby and portrait council designs. Verify the actual seat count, four-digit code and chat at narrow widths.
 - In two browsers, compare one fair preview and the fair itself. Tap the pavilion in portrait and landscape. Confirm the tower opens today’s Herald after viewing yesterday’s event. Lock one seat, return to the map and check that only that seat has lights. Test pause, reload, reduced motion and a missing map image.
 - Check the country map with its compact ledger, the illustrated marketplace with its order ticket, and the Herald, contract and auction panels against their individual references. Maintain the Spy Report’s collapsible commission and the Tavern’s categorised choices.
-- Item 9 B uses a central parchment order ticket between Today’s prices and Your holdings. At phone widths the controls stack. Select a good and verify the ticket opens at the correct row and quote. Check the £5 limit controls and drafts after rotation.
+- Item 9 B uses a central parchment order ticket between Today’s prices and Your holdings. Landscape phones keep the six prices beside the ticket. Portrait phones show the list and ticket separately. Select a good and verify the ticket opens at the correct row and quote. Check the £5 limit controls and drafts after rotation.
 - Item 10 A uses the tabbed ledger and treasury summary. Check owned, free and reserved quantities after a sale and a royal delivery. Verify all three tabs work with the keyboard and the ledger opens directly from the map.
 - Follow a match through the last three days in the same tab. Check the red banner opens Standings from both the map and Orders. Compare each replay day with the public estimates you saw. Reload and return to Finish. Test a second tab without earlier estimates, shared ranks, long names, reduced motion and the rematch lobby.
 - Item 18 C uses an open book for the Merchant Hall of Fame. Check a solo winner from a later lobby seat, joint winners, long names and an abandoned game. Portraits follow lobby order. Settled wealth determines rank. Only the player’s own breakdown and business receipts appear below.
@@ -227,6 +228,10 @@ The November selections are the visual baseline. Keep the crowned lion, night bl
 - Check both title themes, keyboard focus, create and join, return to menu, help and settings. On a saved seat a refresh restores the room directly.
 
 ### Phone regression checks
+
+- At 568 × 320 and 844 × 390, open Trade. Check all six prices, select Spices, set 15 units and a £55 limit. The buy should reserve £830 including a £5 fee. Verify both steppers, the total and Add buy order are in view with the keyboard closed.
+- Rotate to portrait and back. Check the quantity, side and limit. Tap another good and cancel, then open All prices and return to Spices. Try an invalid £37 limit and check that Use quote restores a valid price.
+- Add, edit and remove an order. Check that reserved funds and free cash update together. Save four orders, check the fifth is blocked and cancel End Day. Confirm only once and check the next day with both players.
 
 - Prepare an unfilled buy from the latest report. Verify the new limit matches today’s quote and an unsaved one-unit order still appears under More. Discard it and check the order sheet and ready count. Repeat with a partial sale and compare the proposed quantity with free stock after royal deliveries.
 - Save the new order. Confirm the report offers a review link and never overwrites a saved order or a different unsaved ticket. Check that switching to an older report or locking the day removes the preparation controls.
