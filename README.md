@@ -29,6 +29,8 @@ The map opens at the start of each day unless you switch it off. Choose a landma
 - **Orders** lists saved decisions. Edit or remove a trade, choose another good or confirm End Day. If the ticket has unsaved changes, follow the link to finish editing it. **Locked** opens the same sheet after submitting.
 - **News** opens the Herald. Tap a good to compare both sources, see which reports are rumours and go to its ticket. In landscape, the other five goods stay in view. Tap **Headlines** to return to the front page, or select an earlier day to check how the forecasts turned out. The tabs above the paper open the Spy Report and Tavern.
 - **More** shows available cash after reservations. Tap **Inventory** for stock and finances. Under **Ventures**, check business income, royal delivery deadlines and past auctions. Under **Records**, use **Report** for your trades, **History** for market prices and **Standings** for player ranks.
+- Turn the phone sideways in **Inventory** to see the six goods beside the selected stock, reserved deliveries and saved order. Tap **History** to follow that good. On the first day, tap an opening price to see its ticket. After the first close, tap the chart, move the slider or step between recorded prices. **Today’s quote** opens the current ticket even when viewing an older day.
+- During a timed auction, check the lot beside the bid controls. **Use minimum** changes the amount only. **Bid** is binding and **Pass** is final for the lot. During a hunt, tap an answer or a site, then confirm. The clock keeps running if you rotate.
 - In **Businesses**, turn the phone sideways and tap any of the four illustrations to check its price, market and estimated gain. **Reserve** or **Switch** changes your selection. You can still compare all four businesses below.
 - In **Contracts**, read the decree beside the sealed bid. The bid is for the entire lot. Compare affordable quotes to try an amount, then **Add sealed quote** or **Update quote** to save it. Check how much you stand to lose if you miss delivery.
 - If you leave an edited ticket to check another screen, **More → Resume** returns to the same good, quantity and limit. Unsaved changes apply only after you add or update the order. Save before switching goods or refreshing.
@@ -230,6 +232,10 @@ The November selections are the visual baseline. Keep the crowned lion, night bl
 - Check both title themes, keyboard focus, create and join, return to menu, help and settings. On a saved seat a refresh restores the room directly.
 
 ### Phone regression checks
+
+- On a landscape phone, inspect each good in Inventory. Compare free stock with pending sales and royal deliveries. Open another good with an unsaved ticket and cancel the change. Check that the quantity and limit survived.
+- After closing a day, select a good in History, step back to opening and rotate. Check that the chart, volume and receipt follow the same selection. Follow Inventory back to History and check that the ticket opens at the current quote. Check that finished games offer no trading actions.
+- With two or more players, leave a bid ready while someone else raises. The entered amount must stay put. Check Use minimum, bid and pass separately. During a hunt, rotate with a selected answer and a selected site. Verify that only confirmation sends a choice. Check the timer, all six answers, the eight sites and the search button at 568 × 320 and 844 × 390.
 
 - At 568 × 320 and 844 × 390, check all four businesses, switch a reservation, rotate and remove it. Compare the remaining cash with Orders. Inspecting a business should leave cash unchanged.
 - Enter a valid bid and rotate before saving it. Check that the same amount, deposit and supply reserve appear. Try a comparison, save the bid and edit it. Check the draft and the new amount separately. Verify that a locked or archived contract has no submit button.

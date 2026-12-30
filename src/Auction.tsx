@@ -130,7 +130,7 @@ export function Auction({lot,receipts,room,refresh,blocked}:{receipts:Receipt[];
         {!seconds?<p role="status">Checking the final bid…</p>:mine.leading?
           <p role="status" className="auction-state">You lead at {money(lot.price)}. Your offer stands unless someone raises.</p>:
           mine.passed?<p className="auction-state">You passed on this lot. Waiting for bidding to end.</p>:
-          <>
+          <div className="bid-controls">
             {lot.budget<minimum?<p>The minimum bid of {money(minimum)} exceeds your limit.</p>:<>
               <div className="bid-input">
                 <button aria-label="Decrease bid by £5" disabled={busy||value<=minimum} onClick={()=>setAmount(String(lower))}><Minus size={17}/></button>
@@ -143,7 +143,7 @@ export function Auction({lot,receipts,room,refresh,blocked}:{receipts:Receipt[];
                 {problem||'Bid '+money(value)+' for the lot'}</button>
             </>}
             <button className="pass" disabled={blocked||busy} onClick={()=>act('pass')}>Pass for this lot</button>
-          </>}
+          </div>}
         {error&&!mine.leading&&!mine.passed&&<p role="alert">{error}</p>}
 
         <h3>Merchants</h3>

@@ -24,7 +24,9 @@ function LedgerTitle({title,art,children}:{title:string;art:string;children?:Rea
   </div>
 }
 
-export function History({s,initial,open}:{s:Sheet;initial:number;open:(id:number)=>void}){
+export function History({s,initial,open,inventory,wide}:{
+  s:Sheet;initial:number;open:(id:number)=>void;inventory:(index:number)=>void;wide:boolean
+}){
   const [i,select]=useState(initial)
   const points:Close[]=[opening,...s.history]
   const [cursor,setCursor]=useState(points.length-1)
@@ -38,11 +40,21 @@ export function History({s,initial,open}:{s:Sheet;initial:number;open:(id:number
   const trade=s.orders.find(t=>t.day===points[cursor].day&&t.good===i+1&&t.filled!==null)
   const low=Math.max(0,Math.min(...values)-5),high=Math.max(...values)+5
   const end=points.at(-1)!.day
-  const x=(day:number)=>50+day*424/Math.max(1,end)
+  const left=wide?72:50
+  const x=(day:number)=>left+day*(474-left)/Math.max(1,end)
   const y=(price:number)=>145-125*(price-low)/(high-low)
   const line=points.map((p,j)=>(j&&p.day===points[j-1].day+1?'L':'M')+x(p.day)+' '+y(values[j])).join(' ')
   const prev=points[cursor-1]
-  if(end===0)return <section className="records">
+  // The plot is letterboxed on short phones. Use its actual SVG coordinates
+  // and only select recorded closes, including in games with missing days.
+  function inspect(event:React.MouseEvent<SVGSVGElement>){
+    const matrix=event.currentTarget.getScreenCTM()
+    if(!matrix)return
+    const tap=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse()).x
+    const distance=(j:number)=>Math.abs(x(points[j].day)-tap)
+    setCursor(points.reduce((closest,_,j)=>distance(j)<distance(closest)?j:closest,0))
+  }
+  if(end===0)return <section className="records price-history">
     <LedgerTitle title="Price history" art="herald-port"/>
     <p className="record-subtitle">Opening prices</p>
     <div className="opening-list">
@@ -56,43 +68,51 @@ export function History({s,initial,open}:{s:Sheet;initial:number;open:(id:number
     <p className="market-note">{s.phase==='results'?'No closing prices were recorded.':
       s.day===1?'Tap a good to see its quote. The first chart appears when everyone ends Day 1.':'No closing prices recorded yet.'}</p>
   </section>
-  return <section className="records">
+  return <section className="records price-history">
     <LedgerTitle title="Price history" art="herald-port"/>
-    <div className="goods-picker">{goods.map((name,j)=><button key={name} aria-pressed={i===j} onClick={()=>select(j)}>{name}</button>)}</div>
-    <div className="line-summary"><b>{goods[i]} · {cursor?'Day '+points[cursor].day:'Opening'}</b>
+    <div className="goods-picker">{goods.map((name,j)=><button key={name} aria-pressed={i===j} onClick={()=>select(j)}>{wide&&<Ware id={j+1}/>}{name}</button>)}</div>
+    {wide&&s.phase==='in_game'&&<div className="ledger-links">
+      <button onClick={()=>inventory(i)}>Inventory</button>
+      <button onClick={()=>open(i+1)}>Today’s quote</button>
+    </div>}
+    <div className="line-summary" aria-live="polite" aria-atomic="true"><b>{goods[i]} · {cursor?'Day '+points[cursor].day:'Opening'}</b>
       <strong>{money(values[cursor])}</strong>
       {prev&&points[cursor].day===prev.day+1&&<Change value={values[cursor]-values[cursor-1]}/>}</div>
     <div className="chart-box">
-      <svg viewBox={bars?'0 0 500 232':'0 0 500 176'} role="img" aria-label={goods[i]+' closing prices in pounds, '+points.map((p,j)=>'day '+p.day+' '+values[j]).join(', ')}>
-        {[low,(low+high)/2,high].map(v=><g key={v}>
-          <text x="45" y={y(v)+4} fontSize={v>=100&&v%1?13:15} textAnchor="end">£{v}</text>
-          <path d={'M50 '+y(v)+'H474'} stroke="#47606a" strokeDasharray="3 4"/>
+      <svg onClick={inspect} viewBox={bars?'0 0 500 232':'0 0 500 176'} role="img" aria-label={goods[i]+' closing prices in pounds, '+points.map((p,j)=>'day '+p.day+' '+values[j]).join(', ')}>
+        {[low,wide?Math.round((low+high)/2):(low+high)/2,high].map(v=><g key={v}>
+          <text x={left-5} y={y(v)+5} fontSize={wide?(v>=1000?18:22):v>=100&&v%1?13:15} textAnchor="end">£{v}</text>
+          <path d={'M'+left+' '+y(v)+'H474'} stroke="#47606a" strokeDasharray="3 4"/>
         </g>)}
         <path d={line} stroke="#ffdb90" strokeWidth="2.6" fill="none"/>
         {bars&&<g aria-hidden="true">
-          <path d="M50 207H474" stroke="#769393"/>
-          <text x="45" y="180" textAnchor="end">{peak}</text>
+          <path d={'M'+left+' 207H474'} stroke="#769393"/>
+          <text x={left-5} y="183" textAnchor="end">{peak}</text>
           {points.map((p,j)=>{
             const n=p.volume?.[i]
             if(n==null)return null
             const h=n*37/peak,w=Math.min(30,330/end)
             return <rect key={p.day} x={x(p.day)-w/2} y={207-h} width={w} height={h}
-              rx="2" fill={j===cursor?'#ffdb90':'#83c9c2'} onClick={()=>setCursor(j)}/>
+              rx="2" fill={j===cursor?'#ffdb90':'#83c9c2'}/>
           })}
         </g>}
         {points.map((p,j)=><g key={p.day}>
           {events.has(p.day)&&<circle cx={x(p.day)} cy={y(values[j])} r={9} fill="none" stroke="#ffad63" strokeWidth={2}/>}
           <circle cx={x(p.day)} cy={y(values[j])} fill="#ffdb90" r={3}/>
-          {(end<=5||j===0||j===points.length-1||(end-p.day>1&&p.day%Math.max(2,Math.ceil(end/7))===0))&&
+          {(end<=5||j===0||j===points.length-1||(end-p.day>1&&p.day%Math.max(2,Math.ceil(end/(wide?5:7)))===0))&&
             <text x={x(p.day)} y={bars?225:166} textAnchor="middle">{p.day?'D'+p.day:'Open'}</text>}
-          <circle r={10} fill="transparent" cx={x(p.day)} cy={y(values[j])} onClick={()=>setCursor(j)}/>
         </g>)}
+        <path d={'M'+x(points[cursor].day)+' 13V'+(bars?207:146)} stroke="#ffdb90" strokeDasharray="4 4" opacity=".6"/>
         <circle r={6} stroke="#ffdb90" fill="#172f3a" strokeWidth="3" cx={x(points[cursor].day)} cy={y(values[cursor])}/>
       </svg>
       <div className="volume-caption" aria-live="polite">
         <span>Units traded</span><b>{cursor===0?'Opening': 'Day '+points[cursor].day+' · '+(volume??'Unavailable')}</b>
       </div>
-      <input type="range" aria-label="Inspect closing day" min={0} max={points.length-1} aria-valuetext={cursor?"Day "+points[cursor].day:"Opening"} value={cursor} onChange={e=>setCursor(Number(e.target.value))}/>
+      <div className="close-picker">
+        {wide&&<button aria-label="Previous recorded price" disabled={!cursor} onClick={()=>setCursor(cursor-1)}>‹</button>}
+        <input type="range" aria-label="Inspect closing day" min={0} max={points.length-1} aria-valuetext={cursor?"Day "+points[cursor].day:"Opening"} value={cursor} onChange={e=>setCursor(Number(e.target.value))}/>
+        {wide&&<button aria-label="Next recorded price" disabled={cursor===points.length-1} onClick={()=>setCursor(cursor+1)}>›</button>}
+      </div>
     </div>
     {level&&<p className="supply-history">
       <SupplyLabel level={level}/>
@@ -102,8 +122,11 @@ export function History({s,initial,open}:{s:Sheet;initial:number;open:(id:number
     {selected&&<p className="bulletin">{headline(selected)}</p>}
     {events.size>0&&<div className="event-links"><span>Surprise events</span>
       {points.map((point,j)=>events.has(point.day)&&<button key={point.day}
-        aria-pressed={cursor===j} onClick={()=>setCursor(j)}>Day {point.day}</button>)}</div>}
-    <p className="market-note">Drag to inspect a close. Prices in pounds. {bars?'Bars count each unit once, including trades by background merchants.':''} {points.length!==end+1?'Missing days predate record keeping.':''}</p>
+        aria-pressed={cursor===j} onClick={e=>{
+          setCursor(j)
+          e.currentTarget.closest('.price-history')?.scrollIntoView({block:'start'})
+        }}>Day {point.day}</button>)}</div>}
+    <p className="market-note">Tap the chart or drag to inspect a close. Prices in pounds. {bars?'Bars count each unit once, including trades by background merchants.':''} {points.length!==end+1?'Missing days predate record keeping.':''}</p>
     <div className="metrics"><div>Low<b>{money(Math.min(...values))}</b></div><div>High<b>{money(Math.max(...values))}</b></div>
       <div>Since opening<Change value={values.at(-1)!-values[0]}/></div></div>
   </section>

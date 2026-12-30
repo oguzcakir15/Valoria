@@ -35,6 +35,7 @@ import {Comparison,Fill} from './Fills'
 import type {Side,Order,Trade,Close} from './liquidity'
 import './mobileTrade.css'
 import './landscape.css'
+import './mobileLedger.css'
 export type Sheet={
   guild?:{cap:number;bonus:number}|null
   treasure:Treasure|null
@@ -240,6 +241,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
   const [error,setError]=useState('')
   const done=s.phase==='results'
   const [panel,setPanel]=useState('Exchange')
+  const [inventoryTarget,setInventoryTarget]=useState<number|null>(null)
   const [historyTarget,setHistoryTarget]=useState({index:0,visit:0})
   const move=morningMove(s.day,s.history,previousCall)
   function seeHistory(index:number){
@@ -248,6 +250,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
     else visit('History')
   }
   useEffect(()=>{
+    if(panel!=='Inventory')setInventoryTarget(null)
     if(panel!=='History'&&historyTarget.visit)setHistoryTarget({index:0,visit:0})
   },[panel,historyTarget.visit])
   const [page,setPage]=useState<'prices'|'ticket'|'orders'>(s.ready?'orders':'prices')
@@ -286,11 +289,11 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
     if(wide===lastWide.current)return
     lastWide.current=wide
     if(!pocket||mapOpen||document.querySelector('dialog[open]'))return
-    const book=document.querySelector('.exchange.pocket :is(.companies,.contracts,.gazette)')
+    const book=document.querySelector('.exchange.pocket :is(.companies,.contracts,.gazette,.merchant-book,.price-history)')
     if(!book)return
     const expanded=book.querySelector('details[open]:is(.quote-options,.compare-charters,.charter-rules,.reserve-help),.contract-estimate details[open]')
     if(wide&&!expanded){topOfDesk();return}
-    const target=expanded?.querySelector('summary')??book.querySelector('.herald-list details[open],.charter-list details[open],.quote-fields,.supply-advice')
+    const target=expanded?.querySelector('summary')??book.querySelector('.herald-list details[open],.charter-list details[open],.quote-fields,.supply-advice,.goods-picker [aria-pressed=true],.merchant-book [aria-selected=true]')
     if(!target)return
     const rect=target.getBoundingClientRect()
     if(rect.top<64||rect.bottom>window.innerHeight-75)target.scrollIntoView({block:'center'})
@@ -531,7 +534,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
       {atMarket&&(!pocket||page==='prices')&&<button className="notices-link" onClick={()=>jumpTo('.desk-notices')}>Day notices</button>}
       <span>{done?'Market closed':ready+' / '+s.players.length+' ready'}</span></div>
     <section className={'parchment exchange'+scene+(pocket?' pocket':'')+(wide?' wide-phone':'')} data-page={atMarket?page:undefined}>
-      {!inHall&&(!pocket||inBook||atMarket&&page==='prices')&&<div className="market-title">
+      {!inHall&&(!pocket||inBook&&!wide||atMarket&&page==='prices')&&<div className="market-title">
         {atMarket&&<button className="sheet-link" onClick={()=>pocket?openInventory():jumpTo('#order-list')}>{pocket?'Inventory':'Orders · '+orders.length+'/4'}</button>}
         <h1>{!scene&&<Scale size={22}/>} {inBook?'Inventory & Finances':atMarket?'Marketplace':s.abandoned?'Match ended':done?'The final reckoning':'Merchant Exchange'}</h1>
         {!inBook&&<div className="cash"><Coins aria-hidden size={19}/>Cash <strong>{money(s.cash)}</strong></div>}
@@ -551,8 +554,8 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
         blocked={blocked} visit={leaveMap} close={()=>leaveMap()} chat={chat}/>}
       <div key={panel} className="panel-change" data-guide={panel!=='Exchange'?panel:done?'Results':
         tips&&page==='prices'&&!actions&&!s.ready?'Welcome':'Exchange'}>
-      {inBook?<Inventory s={s} orders={orders} chosen={chosen} available={available} reservations={reservations}
-        select={id=>{if(id!==good)pick(id);backToTicket()}} ticket={pocket?()=>visit('Orders'):backToTicket}
+      {inBook?<Inventory wide={wide} initial={inventoryTarget??good-1} history={seeHistory} s={s} orders={orders} chosen={chosen} available={available} reservations={reservations}
+        select={id=>{if(!canReplaceTicket(id))return;if(id!==good)pick(id);backToTicket()}} ticket={pocket?()=>visit('Orders'):backToTicket}
         businesses={()=>visit('Businesses')}/>:
         panel==='Auction Hall'?<AuctionHall s={s}/>:panel==='News'?<News wide={wide} pocket={pocket} s={s} page={newsPage} day={edition??s.news[0]?.day} choose={choose} show={showNews} open={openQuote} desk={{days:room.game_days,available,target,story,busy:busy||blocked,error,
         investigate,queue:(id,template)=>save(draft,planned,id,quote,template),review:()=>visit('Orders')}}/>:
@@ -562,7 +565,8 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
         panel==='Contracts'?<Contracts wide={wide} s={s} example={example} guild={estimateGuild} orders={orders} quote={quote} funds={available+commitment}
           ledger={ledger} text={quoteText} edit={v=>{setQuoteText(v);setQuoteEdited(true)}}
           locked={s.ready||busy} save={v=>{save(draft,planned,queued,v);setQuoteEdited(false)}} review={()=>visit('Orders')} trade={openQuote}/>:
-        panel==='History'?<History key={historyTarget.visit} s={s} initial={historyTarget.visit?historyTarget.index:good-1} open={openQuote}/>:panel==='Report'?<Report s={s} actions={actions} review={()=>visit('Orders')}
+        panel==='History'?<History key={historyTarget.visit} wide={wide} inventory={index=>{setInventoryTarget(index);openInventory()}}
+          s={s} initial={historyTarget.visit?historyTarget.index:good-1} open={openQuote}/>:panel==='Report'?<Report s={s} actions={actions} review={()=>visit('Orders')}
           desk={blocked||busy||done||s.ready?undefined:{orders:draft,capacity,editing:changed?good:undefined,prepare,resume:backToTicket}}/>:
         panel==='Standings'?<Standings s={s} days={room.game_days}>
           <StandingOptions s={s} example={example} guild={estimateGuild} review={reviewContract}/>

@@ -32,6 +32,7 @@ export function StepField({label,value,change,step,max}:{
 }
 
 type Props={
+  wide:boolean;initial:number;history:(index:number)=>void
   s:Sheet;orders:Order[];chosen:number|null;available:number;reservations:number[]
   select:(good:number)=>void;businesses:()=>void;ticket:()=>void
 }
@@ -62,13 +63,15 @@ export function Holdings({s,orders,available,select,open}:Pick<Props,'s'|'orders
   </section>
 }
 
-export function Inventory({s,orders,chosen,available,reservations,select,businesses,ticket}:Props){
+export function Inventory({wide,initial,history,s,orders,chosen,available,reservations,select,businesses,ticket}:Props){
+  const [item,inspect]=useState(initial)
   const [index,setIndex]=useState(0)
   const prefix=useId()
   const book=s.business
   const income=book.log.find(row=>row.day===s.day)?.income??[]
   const active=activeContract(s)
   const rows=inventoryRows(s.stock,s.prices,orders,active)
+  const stock=rows[item]
   const value=sum(rows.map(r=>r.value))
   const wealth=s.players.find(p=>p.mine)?.wealth
   return <section className="merchant-book" aria-label="Inventory">
@@ -82,9 +85,30 @@ export function Inventory({s,orders,chosen,available,reservations,select,busines
             e.preventDefault();setIndex(next);document.getElementById(prefix+next)?.focus()
           }}><Icon size={17} aria-hidden/>{name}</button>)}
       </div>
+      {wide&&<div className="book-tools">
+        <span>Available <b>{money(available)}</b></span>
+        <button className="book-action jump-ticket" onClick={ticket}>Back to orders</button>
+      </div>}
       {tabs.map(([name],i)=><div key={name} id={prefix+'page'+i} role="tabpanel" aria-labelledby={prefix+i}
         hidden={index!==i} tabIndex={0}>
-        {i===0?<Stock rows={rows} locked={s.ready} select={select} detailed/>:i===1?<>
+        {i===0&&wide?<div className="stock-spread">
+          <div className="stock-picker" role="group" aria-label="Inspect your goods">
+            {rows.map((r,j)=><button key={r.good} aria-pressed={item===j} onClick={()=>inspect(j)}>
+              <Ware id={r.good}/><b>{goods[j]}</b>
+              <span>{r.free} free · {r.owned} owned</span>
+            </button>)}
+          </div>
+          <div className="stock-detail" aria-live="polite">
+            <div><b>{goods[item]}</b><strong>{money(s.prices[item])} / unit</strong></div>
+            <div>Stock value <b>{money(stock.value)}</b></div>
+            <div>Royal delivery <b>{stock.reserved} held</b></div>
+            <p>{stock.order?(s.ready?'Locked':'Draft')+' · '+stock.order.side+' '+stock.order.qty+' at '+money(stock.order.price_limit):'No order saved'}</p>
+            <div className="ledger-links">
+              <button onClick={()=>history(item)}>History</button>
+              <button onClick={()=>select(stock.good)}>Trade {goods[item]}</button>
+            </div>
+          </div>
+        </div>:i===0?<Stock rows={rows} locked={s.ready} select={select} detailed/>:i===1?<>
           <dl>
             <div><dt>Owned</dt><dd>{book.holdings.length} / 3</dd></div>
             {companies.map((name,j)=>{
@@ -120,7 +144,8 @@ export function Inventory({s,orders,chosen,available,reservations,select,busines
         <div><dt>Income today</dt><dd>{money(sum(income))}</dd></div>
         {wealth!=null&&<div className="wealth"><dt>Estimated wealth</dt><dd>{money(wealth)}</dd></div>}
       </dl>
-      <button className="book-action jump-ticket" onClick={ticket}>Back to orders</button>
+      {wide?<p>Values use current quotes. Free stock excludes royal deliveries and saved sales. Buys count once filled.</p>:
+        <button className="book-action jump-ticket" onClick={ticket}>Back to orders</button>}
     </aside>
   </section>
 }

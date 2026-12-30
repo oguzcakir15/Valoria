@@ -1,0 +1,217 @@
+/* Keep a selected good and its actions together in the space beside the dock. */
+.wide-phone .merchant-book{grid-template-columns:minmax(0,1fr);padding:6px 2%;gap:8px}
+.wide-phone .book-pages{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 6px}
+.wide-phone .book-pages [role=tablist]{margin:0 0 0 5px}
+.wide-phone .book-pages [role=tab]{font-size:clamp(14px,2.3cqi,17px)}
+.wide-phone .book-pages [role=tabpanel]{grid-column:1/-1;padding:5px}
+.book-tools{display:flex;align-items:center;gap:8px;font-size:15px}
+.book-tools span{background:#201309da;padding:4px 8px;color:#ffe2a6}
+.book-tools .jump-ticket{font:600 15px Georgia,serif;margin:0;padding:3px 8px}
+.stock-spread{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;font-variant-numeric:tabular-nums}
+.stock-picker,.wide-phone .price-history .goods-picker,.ledger-links{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px
+}
+.stock-picker button,.wide-phone .price-history .goods-picker button,.ledger-links button{
+  border:1px solid #99602e;color:#3d230d;background:#fff1cc77;
+  font:600 clamp(14px,2.2cqi,17px)/1.1 Georgia,serif;padding:3px;min-height:44px;border-radius:4px
+}
+.stock-picker button{
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;text-align:left;column-gap:5px
+}
+.stock-picker button span:last-child{font:14px/1 Georgia,serif}
+.stock-picker .ware{grid-row:1/3;width:clamp(26px,5cqi,42px)}
+.stock-picker button[aria-pressed=true],.wide-phone .price-history .goods-picker button[aria-pressed=true]{
+  color:#412009;background:linear-gradient(125deg,#ffe8ae,#e4b15d);box-shadow:inset 0 0 0 1px #8e3b0e,inset 0 0 0 3px #ffedb8
+}
+.stock-detail{
+  display:flex;flex-direction:column;justify-content:space-between;border:3px double #cc9745;
+  padding:6px 9px;background:var(--enamel);color:#ffedc4;font:clamp(14px,2.2cqi,17px)/1.2 Georgia,serif
+}
+.stock-detail>div:not(.ledger-links){display:flex;justify-content:space-between;gap:4px;padding-block:3px}
+.stock-detail>div:first-child{color:#ffd687;border-bottom:1px solid #ba9154}
+.exchange .stock-detail p{font:inherit;margin:4px 0}
+.ledger-links button{background:var(--paper-art);font-size:clamp(14px,2.1cqi,16px)}
+.ledger-links button:last-child{background:var(--enamel);border:3px double #f3c06b;color:#ffefb7}
+.wide-phone .book-pages dl,.wide-phone .balance-sheet dl{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+.wide-phone .balance-sheet .wealth{grid-column:1/-1}
+.wide-phone .balance-sheet p{margin:4px 0;font:14px/1.25 Georgia,serif;color:inherit}
+
+.inside .wide-phone.exchange:has(.price-history){padding:5px}
+.wide-phone .price-history{
+  display:grid;grid-template-columns:34% minmax(0,1fr);gap:5px 10px;
+  padding:2px 6px 8px;align-items:center
+}
+.wide-phone .price-history>*{grid-column:1/-1;min-width:0}
+.wide-phone .price-history .record-heading{grid-area:1/1;margin:0;padding:0;gap:5px;border-top:none;min-height:32px}
+.wide-phone .price-history .record-heading h2{font-size:clamp(17px,3.1cqi,22px)}
+.wide-phone .price-history .record-heading .engraving{width:clamp(45px,8cqi,78px)}
+.wide-phone .price-history .record-subtitle{grid-area:1/2;text-align:right;margin:0}
+.wide-phone .price-history .opening-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 10px}
+.wide-phone .price-history .opening-list>*{padding:3px;gap:4px;min-height:clamp(52px,17dvh,90px)}
+.wide-phone .price-history .opening-list .ware{width:clamp(28px,6cqi,54px)}
+.wide-phone .price-history .goods-picker{grid-area:2/1;align-self:stretch}
+.wide-phone .price-history .goods-picker button{display:flex;align-items:center;justify-content:center;gap:4px}
+.wide-phone .price-history .goods-picker .ware{width:clamp(22px,4.5cqi,38px)}
+.wide-phone .price-history .ledger-links{grid-area:3/1}
+.wide-phone .price-history:not(:has(.ledger-links)) .goods-picker{grid-row:2/4}
+.wide-phone .price-history .line-summary{grid-area:1/2;gap:4px;padding:0;font-size:clamp(14px,2.6cqi,18px)}
+.wide-phone .price-history .line-summary strong{margin-left:auto}
+.wide-phone .price-history .line-summary .delta{padding-left:6px;border-left:1px solid #936130;font-size:.9em}
+.wide-phone .price-history .chart-box{grid-area:2/2/4/3;align-self:stretch;display:flex;flex-direction:column;padding:1px 4px}
+.price-history .chart-box>svg{cursor:crosshair}
+.wide-phone .price-history .chart-box>svg{
+  flex:1 0 0;height:0;min-height:clamp(112px,calc(100dvh - 230px),245px);font-size:21px
+}
+.wide-phone .price-history .volume-caption{margin:1px 5px;line-height:1.1}
+.close-picker{display:flex;align-items:center;gap:6px}
+.close-picker input{min-width:0}
+.close-picker button{
+  flex:none;display:grid;place-items:center;border:1px solid #d5a453;background:#ffe5aa15;
+  color:#ffe4a8;width:44px;height:44px;border-radius:4px;font:30px/1 Georgia,serif;padding:0 0 4px
+}
+@container(max-width:655px){
+  .stock-picker button{justify-content:center;align-content:center;grid-template-columns:auto auto;text-align:center}
+  .stock-picker .ware{grid-row:1;width:22px}
+  .stock-picker button span:last-child{grid-column:1/-1;font-size:13px}
+  .wide-phone .price-history .goods-picker .ware{width:23px}
+  .wide-phone .price-history .goods-picker button{font-size:15px}
+}
+@container(max-width:590px){
+  .book-tools span{display:none}
+}
+@container(max-width:535px){
+  .stock-picker .ware,.wide-phone .price-history .goods-picker .ware{display:none}
+  .stock-picker button{display:flex;flex-direction:column;gap:2px}
+  .wide-phone .price-history .ledger-links button:first-child{font-size:13px;letter-spacing:-.15px}
+  .wide-phone .book-pages [role=tab] svg,.wide-phone .price-history .record-heading .engraving,
+  .wide-phone .price-history .opening-list button>span:last-child{display:none}
+  .wide-phone .price-history .opening-list>*{font-size:14px;gap:2px}
+  .stock-spread{grid-template-columns:1fr 1fr;gap:4px}
+  .stock-detail{padding:3px 4px}
+  .wide-phone .price-history .ledger-links button{font-size:13px;padding:1px}
+  .wide-phone .price-history .line-summary .delta svg{display:none}
+}
+@media(max-height:345px){
+  .inside.dialog-chat:has(.wide-phone :is(.price-history,.merchant-book)) .header{min-height:44px;padding-block:1px}
+  .inside.dialog-chat .room-layout.is-game:has(.wide-phone :is(.price-history,.merchant-book)){padding-block:1px}
+  .wide-phone .price-history .record-heading .engraving{width:45px}
+  .wide-phone .price-history .record-heading{min-height:24px}
+  .wide-phone .merchant-book{padding:3px 1%}
+  .stock-detail>div:not(.ledger-links){padding-block:1px}
+}
+
+/* Timed rounds replace the trading desk and use the full width of the phone. */
+@media(orientation:landscape) and (min-width:510px) and (max-width:960px) and (max-height:600px){
+  body:has(.market-scroll :is(.auction,.hunt,.price-history,.merchant-book)) .guild-alert{
+    left:calc(env(safe-area-inset-left) + 10px);top:calc(env(safe-area-inset-top) + 5px);
+    bottom:auto;transform:none;min-width:190px;max-width:calc(100vw - 228px - env(safe-area-inset-left) - env(safe-area-inset-right))
+  }
+  body:has(.market-scroll :is(.auction,.hunt,.price-history,.merchant-book)) .guild-alert>div{
+    justify-content:center;padding:6px 8px;font-size:14px;gap:6px;background:#102c3f
+  }
+  .inside.dialog-chat:has(.auction,.hunt) .header{min-height:44px;padding-block:1px}
+  .inside.dialog-chat .room-layout.is-game:has(.auction,.hunt){padding-block:1px}
+  .inside.dialog-chat .market-scroll :is(.auction,.hunt){padding:5px 7px}
+  .market-scroll :is(.auction,.hunt) :is(button,select,input){min-height:44px;scroll-margin-top:50px}
+  .auction .auction-head,.hunt .hunt-title{padding:2px 8px}
+  .market-scroll .auction .auction-head h1,.hunt .hunt-title h1{font-size:20px;margin:0}
+  .auction .clock{padding:1px 4px}
+  .market-scroll .auction .catalogue-layout{
+    grid-template-columns:minmax(0,1fr) minmax(0,1.24fr);grid-template-rows:auto 1fr;
+    gap:5px 8px;margin:5px 0
+  }
+  .auction .register{grid-area:1/1;display:block;padding:0;border:0}
+  .auction .register.only-entry,.auction .register :is(h3,.register-list),.auction .register::after{display:none}
+  .auction .register select{
+    display:block;width:100%;padding:3px;color:#42210c;background:#fff0c9;border:1px solid #97641e;font-size:16px
+  }
+  .market-scroll .auction .lot-card{grid-area:2/1;padding:6px}
+  .auction .register.only-entry+.lot-card{grid-area:1/1/3/2}
+  .market-scroll .auction .lot-card>.ware{width:clamp(60px,18dvh,108px);float:none;margin:2px auto}
+  .market-scroll .auction .lot-card .lot-terms{margin:3px 5px 0;clear:both}
+  .market-scroll .auction .lot-terms>div{padding-block:3px}
+  .auction .register:not(.only-entry)+.lot-card>.ware{float:left;margin:0 4px;width:51px}
+  .auction .register:not(.only-entry)+.lot-card h2{margin:2px}
+  .market-scroll .auction .register-action{grid-area:1/2/3/3;padding:5px 7px}
+  .market-scroll .auction .auction-pair{padding:1px 3px 4px}
+  .market-scroll .auction .bid-rule{margin:5px 0}
+  .auction .bid-controls{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:7px 10px}
+  .auction .bid-controls p,.auction .bid-controls .pass:only-of-type{grid-column:1/-1}
+  .auction .bid-controls :is(.bid-input,.primary-action,.pass){margin:0}
+  .auction .bid-input label{padding:0 5px}
+  .auction .bid-input input{width:100%;padding:0}
+  .auction .bid-controls button{padding:3px 5px}
+  .auction .bid-controls .pass{border:1px solid #934519;color:#6d240d;background:#fff0cd}
+  .auction .bid-controls .use-min{color:#402407;line-height:1.2}
+  .market-scroll .auction .register-action h3:first-child{margin:-5px -7px 4px}
+  .market-scroll .auction .register-action h3{margin-top:12px}
+
+  .market-scroll .hunt{display:flex;flex-direction:column;gap:6px}
+  .hunt .hunt-title{
+    position:sticky;top:0;z-index:2;background:var(--enamel);color:#ffe4a5;
+    border:3px double #c3934a;gap:6px
+  }
+  .hunt-title>div{display:flex;align-items:center;gap:14px;flex-direction:row-reverse}
+  .hunt .hunt-title strong{color:#ffedbd;padding:1px 5px}
+  .hunt .hunt-title strong.short{background:#9b3219;color:white}
+  .hunt .hunter{order:1;padding:4px 8px;margin:0}
+  .hunt>.hunt-warn{order:1}
+  .hunt .hunt-grid~*{order:2}
+  .hunt .hunt-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:12px}
+  .hunt .puzzle-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1px 6px;flex-direction:row-reverse}
+  .hunt .puzzle-heading h2{font-size:clamp(16px,2.5cqi,18px);margin:0}
+  .hunt .puzzle p{line-height:1.18}
+  .hunt .puzzle p,.hunt .hunt-key,.hunt>.hunt-warn{margin:4px 0}
+  .hunt .answers{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  .hunt .answers button{padding:2px;overflow-wrap:anywhere;font-size:16px}
+  .hunt .hunt-submit{padding:5px;margin-top:6px}
+  .hunt .puzzle{display:flex;flex-direction:column}
+  .hunt .puzzle .hunt-warn,.hunt .puzzle .hunt-clues{order:1}
+  .hunt .hunt-clues{margin-top:6px}
+  .hunt .hunt-clues div{padding:4px 0}
+  .hunt .hunt-map{
+    max-width:none;aspect-ratio:auto;min-height:0;height:clamp(146px,calc(100dvh - 167px - env(safe-area-inset-bottom)),310px);
+    row-gap:18px;padding:16px 0
+  }
+  .hunt .hunt-map button{gap:0}
+  .hunt .hunt-map button span{width:clamp(30px,9dvh,45px);height:clamp(30px,9dvh,45px)}
+  .hunt .hunt-map button b{line-height:1.05;padding:1px 3px}
+
+  @container(max-width:650px){
+    .auction .bid-controls{gap:5px}
+    .auction .bid-controls .bid-input{grid-column:1/-1}
+    .auction .bid-controls .use-min{grid-column:1/-1;padding:0}
+    .auction .bid-controls button,.auction .bid-controls .primary-action.full{font-size:14px;padding:1px 2px;line-height:1.1}
+    .auction .bid-controls{gap:3px 6px}
+    .market-scroll .auction .bid-rule{font-size:14px;margin:3px 0}
+    .hunt .hunt-grid{gap:7px;grid-template-columns:minmax(0,1.03fr) minmax(0,1fr)}
+    .hunt .puzzle-heading{display:block}
+    .hunt .hunt-grid:has(.answers){position:relative}
+    .hunt .puzzle:has(.answers) .hunt-step{position:absolute;right:0;top:0;width:48%;text-align:center}
+    .hunt .puzzle:has(.answers)+section{padding-top:21px}
+    .hunt .puzzle-heading h2{font-size:16px}
+    .hunt .puzzle p,.hunt .answers button{font-size:14px;line-height:1.15}
+    .hunt .answers{gap:3px}
+    .hunt .hunt-clues div{font-size:14px;padding:2px 0;gap:4px}
+    .hunt .hunt-map button b{font-size:13px}
+    .hunt .hunt-map button span svg+svg{width:18px;height:18px;right:-9px;top:-4px}
+  }
+  @media(max-height:360px){
+    .market-scroll .auction .auction-pair{padding:0 0 2px}
+    .market-scroll .auction .lot-terms>div{padding-block:2px}
+    .market-scroll .auction .bid-rule{margin:2px 0}
+    .market-scroll .hunt{gap:3px}
+    .hunt .hunt-title,.market-scroll .auction .auction-head{padding-block:0}
+    .hunt .hunt-submit{margin-top:3px}
+    .hunt .hunt-map button b{font-size:13px}
+    .hunt .hunt-map button span>svg:first-child{width:19px}
+    .hunt .hunt-grid:has(.answers){grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
+    .hunt .puzzle p{margin-block:2px;line-height:1.1}
+    .hunt .puzzle-heading h2{font-size:16px}
+    @container(max-width:650px){.hunt .puzzle:has(.answers) .hunt-step{width:46%}}
+    .hunt .puzzle-heading{line-height:1.1}
+    .hunt .answers{gap:3px}
+    .hunt .puzzle p{font-size:14px}
+    .hunt .answers button{font-size:14px}
+  }
+}

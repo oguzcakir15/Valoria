@@ -106,10 +106,10 @@ export function Hunt({h,room,refresh,blocked}:{blocked:boolean;h:Progress;room:s
   const search=playing&&h.stage===4
   const frozen=blocked||busy||!seconds||!playing
   useEffect(()=>{
-    box.current?.scrollIntoView({block:'start'})
     const id=window.setInterval(()=>setNow(performance.now()),250)
     return ()=>clearInterval(id)
   },[])
+  useEffect(()=>{box.current?.scrollIntoView({block:'start'})},[h.stage,h.status])
   useEffect(()=>{setPick(null);setLeave(false);setError(null)},[h.turn])
   async function act(action:'answer'|'search'|'leave'){
     if(frozen||performance.now()>=h.endsAt||(!pick&&action!=='leave'))return
@@ -123,7 +123,7 @@ export function Hunt({h,room,refresh,blocked}:{blocked:boolean;h:Progress;room:s
   }
   return <section ref={box} className="hunt parchment" aria-label="Treasure Hunt">
     <header className="hunt-title">
-      <div><span>Night {h.day} · {money(h.prize)} prize</span><h1><Compass size={24}/> Treasure Hunt</h1></div>
+      <div><span>Night {h.day} · {h.eligible?money(h.prize)+' prize':'Practice only'}</span><h1><Compass size={24}/> Treasure Hunt</h1></div>
       <strong role="timer" className={seconds<=20?'short':''}><Clock3 size={17}/>{Math.floor(seconds/60)}:{String(seconds%60).padStart(2,'0')}</strong>
     </header>
     <div className="hunter"><span className="crest" aria-hidden>{Array.from(h.name)[0]}</span><b>{h.name}</b><span>Mistakes · {h.mistakes}</span></div>
@@ -133,8 +133,10 @@ export function Hunt({h,room,refresh,blocked}:{blocked:boolean;h:Progress;room:s
         {!seconds?<h2 role="status">Time’s up. Checking results…</h2>:!playing?<div role="status">
           <h2>{verdict(h)}</h2><p>{h.status==='found'&&h.eligible?'Your result is saved. ':''}The next day opens when everyone finishes or the clock runs out.</p>
         </div>:<>
-          <div className="hunt-step">Step {h.stage} of 4 · {search?3-h.searches.length+' searches left':3-h.wrong.length+' attempts left'}</div>
-          <h2>{steps[h.stage-1]}</h2>
+          <div className="puzzle-heading">
+            <div className="hunt-step">Step {h.stage} of 4 · {search?3-h.searches.length+' searches left':3-h.wrong.length+' attempts left'}</div>
+            <h2>{steps[h.stage-1]}</h2>
+          </div>
           {h.puzzle&&<>
             <p>{h.puzzle.prompt}</p>
             <div className="answers">{h.puzzle.options.map((item,i)=>
