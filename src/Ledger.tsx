@@ -1,4 +1,5 @@
-import {liveMargin} from './finish'
+import {liveMargin,podium} from './finish'
+import {winningMargin} from './race'
 import {Fill} from './Fills'
 import {Ware} from './Catalogue'
 import './records.css'
@@ -24,12 +25,15 @@ function LedgerTitle({title,art,children}:{title:string;art:string;children?:Rea
   </div>
 }
 
-export function History({s,initial,open,inventory,wide}:{
-  s:Sheet;initial:number;open:(id:number)=>void;inventory:(index:number)=>void;wide:boolean
+export function History({s,initial,initialDay,open,inventory,wide}:{
+  s:Sheet;initial:number;initialDay?:number;open:(id:number)=>void;inventory:(index:number)=>void;wide:boolean
 }){
   const [i,select]=useState(initial)
   const points:Close[]=[opening,...s.history]
-  const [cursor,setCursor]=useState(points.length-1)
+  const [cursor,setCursor]=useState(()=>{
+    const target=points.findIndex(point=>point.day===initialDay)
+    return target<0?points.length-1:target
+  })
   const events=new Map(s.news.filter(n=>Math.abs(n.event??0)===i+1).map(n=>[n.day,n]))
   const selected=events.get(points[cursor].day)
   const values=points.map(p=>p.prices[i])
@@ -206,9 +210,27 @@ function PrepareTicket({plan,prepare}:{plan:Extract<ReturnType<typeof replacemen
   </div>
 }
 
-export function Report({s,actions,review,desk}:{s:Sheet;actions:string;review:()=>void;desk?:ReportDesk}){
-  const [day,setDay]=useState(s.history.at(-1)?.day??0)
-  if(!day)return <section className="records">
+// On a short screen, only the selected page is visible. The same controls
+// stay mounted when the phone rotates or a new lobby invitation arrives.
+export function BookSections({label,names,current,choose}:{
+  label:string;names:string[];current:number;choose:(value:number)=>void
+}){
+  return <div className="book-sections" role="group" aria-label={label}>
+    {names.map((name,index)=><button key={index} aria-pressed={current===index}
+      onClick={e=>{
+        choose(index)
+        e.currentTarget.closest('.market-scroll')?.scrollTo(0,0)
+      }}>{name}</button>)}
+  </div>
+}
+
+export function Report({s,actions,review,desk,wide,initialDay,history}:{
+  s:Sheet;actions:string;review:()=>void;desk?:ReportDesk;wide:boolean
+  initialDay?:number;history:(index:number,day:number)=>void
+}){
+  const [day,setDay]=useState(()=>s.history.find(h=>h.day===initialDay)?.day??s.history.at(-1)?.day??0)
+  const [page,choose]=useState(0)
+  if(!day)return <section className="records daily-report report-awaiting">
     <LedgerTitle title="Your daily report" art="herald-rider"/>
     {s.phase==='results'?<p>No trading days were completed.</p>:<>
       <p className="record-subtitle">Day {s.day} · {s.ready?'Orders locked':'Trading open'}</p>
@@ -229,88 +251,140 @@ export function Report({s,actions,review,desk}:{s:Sheet;actions:string;review:()
   const editing=rows.some(r=>r.plan?.kind==='editing')
   const full=rows.some(r=>r.plan?.kind==='full')
   const saved=rows.some(r=>r.plan?.kind==='saved')
-  const supply=s.history.find(c=>c.day===day)?.supply
-  return <section className="records">
-    <LedgerTitle title="Your daily report" art="herald-rider">
-      <select aria-label="Report day" value={day} onChange={e=>setDay(Number(e.target.value))}>
-        {s.history.map(h=><option key={h.day} value={h.day}>Day {h.day}</option>)}
-      </select></LedgerTitle>
-    <div className="metrics">
-      <div>Wealth change{today.wealth!=null&&before.wealth!=null?<Change value={today.wealth-before.wealth}/>:<b>Unavailable</b>}</div>
-      <div>Trade profit<Change value={today.realised}/></div>
-      <div>Cash change<Change value={today.cash-before.cash}/></div>
-    </div>
-    <div className="line-summary"><b>Your orders</b><span>Fees {money(today.fees)}</span></div>
-    {trades.length===0&&<p>No orders placed.</p>}
-    {rows.some(r=>r.plan?.kind==='prepare')&&<div className="offer-note">New tickets use today’s quote.</div>}
-    {editing&&desk?.editing&&<button className="book-action report-resume" onClick={desk.resume}>
-      Resume unsaved {goods[desk.editing-1]} ticket</button>}
-    {rows.map(({trade:o,plan})=><div key={o.good} className="trade-receipt">
-      <div className="receipt-heading"><b><Ware id={o.good}/>{o.side==='buy'?'Buy':'Sell'} {goods[o.good-1]}</b>
-        <Change value={(o.side==='buy'?-1:1)*o.filled!*o.price!-o.fee!}/></div>
-      <Fill trade={o}/>
-      {plan?.kind==='prepare'&&desk&&<PrepareTicket plan={plan} prepare={desk.prepare}/>}
-      {plan?.kind==='saved'&&<small className="report-reason">Already on today’s order sheet.</small>}
-      {plan?.kind==='unavailable'&&<small className="report-reason">{plan.stockBound?
-        'No free stock to sell today.':'Not enough cash after fees and reservations.'}</small>}
-    </div>)}
-    {(full||saved)&&<button className="book-action report-resume" onClick={review}>
-      {full?'Four goods saved · ':''}Review today’s orders</button>}
-    <details className="ledger-notes"><summary>How the totals work</summary>
+  const entry=s.history.findIndex(c=>c.day===day)
+  const supply=s.history[entry]?.supply
+  // An open tender has no awarded payment to put on a closing receipt.
+  const contracts=s.contracts.filter(t=>t.status!=='open'&&(t.day===day||t.due===day&&t.winner))
+  const hunt=s.treasure?.day===day?s.treasure:null
+  const bonus=s.phase==='results'&&day===s.day?s.guild?.bonus:0
+  const businessActivity=!!receipt&&!!(receipt.bought||receipt.due||receipt.paid||receipt.debt||sum(receipt.income))
+  const activity=!!(contracts.length||hunt||sale||survey||campaign||bonus||receipt?.crown_paid||businessActivity)
+  const picker=<select aria-label="Report day" value={day} onChange={e=>setDay(Number(e.target.value))}>
+    {s.history.map(h=><option key={h.day} value={h.day}>Day {h.day}</option>)}
+  </select>
+  const totals=<details className="ledger-notes"><summary>How the totals work</summary>
     <p>Cash changes when money enters or leaves your purse. Buying goods can reduce cash without reducing wealth.</p>
-    <p>Wealth includes stock at closing quotes and 85% of business costs plus refundable deposits and less unpaid debts. Final stock values reflect liquidation. Trade profit counts completed sales and royal deliveries, including lost deposits and fines. The average cost of stock sold includes auction purchases.</p></details>
-    {s.phase==='results'&&day===s.day&&!!s.guild?.bonus&&<p><b>Merchant Guild · +{money(s.guild.bonus)}</b> Included in final wealth only.</p>}
-    {s.contracts.filter(t=>t.day===day||t.due===day&&t.winner).map(t=>
-      <div className="royal-record" key={t.day}>
-        <b>Royal contract · {t.qty} × {goods[t.good-1]}</b>
-        <span>{result(t,day)}</span>
-        {t.mine&&t.day===day&&<span>Deposit held · {money(t.bond!)}</span>}
-        {t.day===day&&t.quote&&!t.mine&&<span>Your quote · {money(t.quote)}</span>}
-        {t.mine&&t.due===day&&<span>{t.status==='delivered'?'Deposit returned · '+money(t.bond!):
-          'Deposit lost · '+money(t.bond!)+' · Fine paid '+money(t.paid!)+' · Carried forward '+money(t.fine-t.paid!)}</span>}
-      </div>)}
-    {!!receipt?.crown_paid&&<p>Unpaid Crown fine collected · −{money(receipt.crown_paid)}</p>}
-    {s.treasure?.day===day&&<HuntResult t={s.treasure}/>}
-    {sale&&<AuctionResult lot={sale}/>}
-    {survey&&<p><b>Private survey · −£15</b> {surveyNote(survey)}</p>}
-    {campaign&&<p><b>Campaign fee · −£15</b> {campaignNote(campaign)}</p>}
-    {receipt&&<details key={day} className="ledger-notes" open={!!(receipt.bought||receipt.due||receipt.paid||receipt.debt||sum(receipt.income))}>
-      <summary>Business accounts</summary>
-      <div className="line-summary"><b>Net change</b><Change value={sum(receipt.income)-receipt.paid-receipt.cost}/></div>
-      {receipt.bought&&<div className="ledger-row"><span>Bought {companies[receipt.bought-1]}</span><Change value={-receipt.cost}/></div>}
-      {receipt.income.map((amount,i)=>amount>0&&<div key={i} className="ledger-row"><span>{companies[i]} income</span><Change value={amount}/></div>)}
-      <p className="market-note">Morning income {money(sum(receipt.income))} · Maintenance due {money(receipt.due)} · Paid {money(receipt.paid)} · Outstanding {money(receipt.debt)}</p>
-    </details>}
-    <h3>Market close</h3>
-    {issue?.event&&<p className="bulletin">{headline(issue)}</p>}
-    <details className="ledger-notes"><summary>All prices &amp; supply</summary>
-    {goods.map((name,i)=><div key={name} className="report-line"><div><b>{name}</b><SupplyLabel level={supply?.[i]}/></div>
-      <span>{money(today.prices![i])}</span>{before.prices?<Change value={today.prices![i]-before.prices[i]}/>:<span>—</span>}</div>)}
-    {!before.prices&&<p>Previous close unavailable for this older match.</p>}
-    </details>
+    <p>Wealth includes stock at closing quotes and 85% of business costs plus refundable deposits and less unpaid debts. Final stock values reflect liquidation. Trade profit counts completed sales and royal deliveries, including lost deposits and fines. The average cost of stock sold includes auction purchases.</p>
+  </details>
+  return <section className="records daily-report">
+    <div className="report-totals">
+      <LedgerTitle title={wide?'Daily report':'Your daily report'} art="herald-rider">{!wide&&picker}</LedgerTitle>
+      {wide&&<div className="report-picker">
+        <button aria-label="Previous report" disabled={entry<=0} onClick={()=>setDay(s.history[entry-1].day)}>‹</button>
+        {picker}
+        <button aria-label="Next report" disabled={entry>=s.history.length-1} onClick={()=>setDay(s.history[entry+1].day)}>›</button>
+      </div>}
+      <div className="metrics" aria-live="polite">
+        <div>Wealth change{today.wealth!=null&&before.wealth!=null?<Change value={today.wealth-before.wealth}/>:<b>Unavailable</b>}</div>
+        <div>Trade profit<Change value={today.realised}/></div>
+        <div>Cash change<Change value={today.cash-before.cash}/></div>
+        {wide&&<div>Trading fees<b>{money(today.fees)}</b></div>}
+      </div>
+      {wide&&totals}
+    </div>
+    <div className="report-pages">
+      {wide&&<BookSections label="Daily report sections" names={['Orders','Accounts','Prices']} current={page} choose={choose}/>}
+      <div hidden={wide&&page!==0}>
+        {!wide&&<div className="line-summary"><b>Your orders</b><span>Fees {money(today.fees)}</span></div>}
+        {trades.length===0&&<p>No orders placed.</p>}
+        {rows.some(r=>r.plan?.kind==='prepare')&&<div className="offer-note">New tickets use today’s quote.</div>}
+        {editing&&desk?.editing&&<button className="book-action report-resume" onClick={desk.resume}>
+          Resume unsaved {goods[desk.editing-1]} ticket</button>}
+        {rows.map(({trade:o,plan})=><div key={o.good} className="trade-receipt">
+          <div className="receipt-heading"><b><Ware id={o.good}/>{o.side==='buy'?'Buy':'Sell'} {goods[o.good-1]}</b>
+            <Change value={(o.side==='buy'?-1:1)*o.filled!*o.price!-o.fee!}/></div>
+          <Fill trade={o}/>
+          {plan?.kind==='prepare'&&desk&&<PrepareTicket plan={plan} prepare={desk.prepare}/>}
+          {plan?.kind==='saved'&&<small className="report-reason">Already on today’s order sheet.</small>}
+          {plan?.kind==='unavailable'&&<small className="report-reason">{plan.stockBound?
+            'No free stock to sell today.':'Not enough cash after fees and reservations.'}</small>}
+        </div>)}
+        {(full||saved)&&<button className="book-action report-resume" onClick={review}>
+          {full?'Four goods saved · ':''}Review today’s orders</button>}
+        {wide&&activity&&<button className="account-link" onClick={()=>choose(1)}>Other activity in Accounts <ChevronRight size={16} aria-hidden/></button>}
+        {!wide&&totals}
+      </div>
+      <div hidden={wide&&page!==1} data-current-page={page===1}>
+        {wide&&!activity&&<p>No other transactions on Day {day}.</p>}
+        {!!bonus&&<p><b>Merchant Guild · +{money(bonus)}</b> Included in final wealth only.</p>}
+        {contracts.map(t=>
+          <div className="royal-record" key={t.day}>
+            <b>Royal contract · {t.qty} × {goods[t.good-1]}</b>
+            <span>{result(t,day)}</span>
+            {t.mine&&t.day===day&&<span>Deposit held · {money(t.bond!)}</span>}
+            {t.day===day&&t.quote&&!t.mine&&<span>Your quote · {money(t.quote)}</span>}
+            {t.mine&&t.due===day&&<span>{t.status==='delivered'?'Deposit returned · '+money(t.bond!):
+              'Deposit lost · '+money(t.bond!)+' · Fine paid '+money(t.paid!)+' · Carried forward '+money(t.fine-t.paid!)}</span>}
+          </div>)}
+        {!!receipt?.crown_paid&&<p>Unpaid Crown fine collected · −{money(receipt.crown_paid)}</p>}
+        {hunt&&<HuntResult t={hunt}/>}
+        {sale&&<AuctionResult lot={sale}/>}
+        {survey&&<p><b>Private survey · −£15</b> {surveyNote(survey)}</p>}
+        {campaign&&<p><b>Campaign fee · −£15</b> {campaignNote(campaign)}</p>}
+        {receipt&&<details key={day} className="ledger-notes" open={businessActivity}>
+          <summary>Business accounts</summary>
+          <div className="line-summary"><b>Net change</b><Change value={sum(receipt.income)-receipt.paid-receipt.cost}/></div>
+          {receipt.bought&&<div className="ledger-row"><span>Bought {companies[receipt.bought-1]}</span><Change value={-receipt.cost}/></div>}
+          {receipt.income.map((amount,i)=>amount>0&&<div key={i} className="ledger-row"><span>{companies[i]} income</span><Change value={amount}/></div>)}
+          <p className="market-note">Morning income {money(sum(receipt.income))} · Maintenance due {money(receipt.due)} · Paid {money(receipt.paid)} · Outstanding {money(receipt.debt)}</p>
+        </details>}
+      </div>
+      <div hidden={wide&&page!==2} data-current-page={page===2}>
+        {wide?<p className="price-instruction">Price, supply and change · Tap for history</p>:<h3>Market close</h3>}
+        {issue?.event&&<p className="bulletin">{headline(issue)}</p>}
+        {wide?<div className="closing-prices">{goods.map((name,i)=>
+          <button key={name} onClick={()=>history(i,day)}>
+            <b>{name}</b><strong>{money(today.prices![i])}</strong>
+            {supply?.[i]&&<span className={'supply-label '+supply[i]}>{supply[i]}<span> supply</span></span>}
+            {before.prices?<Change value={today.prices![i]-before.prices[i]}/>:<span>—</span>}
+          </button>)}</div>:<details className="ledger-notes" open={page===2}><summary>All prices &amp; supply</summary>
+          {goods.map((name,i)=><div key={name} className="report-line"><div><b>{name}</b><SupplyLabel level={supply?.[i]}/></div>
+            <span>{money(today.prices![i])}</span>{before.prices?<Change value={today.prices![i]-before.prices[i]}/>:<span>—</span>}</div>)}
+        </details>}
+        {!before.prices&&<p>Previous close unavailable for this older match.</p>}
+      </div>
+    </div>
   </section>
 }
 
-export function Standings({s,days,children}:{s:Sheet;days:number;children:React.ReactNode}){
+export function Standings({s,days,children,seats,wide}:{
+  s:Sheet;days:number;children:React.ReactNode;seats:string[];wide:boolean
+}){
   const position=liveMargin(s)
   const left=days-s.day+1
-  const sorted=[...s.players].sort((a,b)=>b.wealth-a.wealth)
-  return <section className="records">
-    <LedgerTitle title={s.phase==='results'?'Final standings':'Standings'} art="estate-3"/>
-    {position&&<div className="standing-margin">
-      <div><b>{position.margin>0?'You lead by '+money(position.margin):
-        position.margin<0?money(-position.margin)+' behind first':'You share first place'}</b>
-        {position.next!=null&&<span>{money(position.next)} behind the next rank</span>}</div>
-      <span>{left===1?'Final close today':left+' closes left'}</span>
-    </div>}
+  const final=podium(s)
+  const sorted=final.length?final.map(p=>({...p,wealth:p.score})):[...s.players].sort((a,b)=>b.wealth-a.wealth)
+  const rank=(wealth:number)=>sorted.findIndex(x=>x.wealth===wealth)+1
+  const me=sorted.find(p=>p.mine)
+  return <section className="records standings-book">
+    <div className="rank-heading">
+      <LedgerTitle title={s.phase==='results'?'Final standings':'Standings'} art="estate-3"/>
+      {wide&&me&&!s.abandoned&&<div className="standing-self"><span>Rank {rank(me.wealth)} of {sorted.length}</span>
+        <strong>{money(me.wealth)}</strong></div>}
+      {wide&&me&&final.length>0&&<div className="personal-finish">
+        <i aria-hidden className={'shield seat-'+seats.indexOf(me.name)}/>
+        <div><strong>{me.name}</strong>
+          <span>{me.wealth===final[0].score?winningMargin(final):money(final[0].score-me.wealth)+' behind first'}</span>
+        </div>
+      </div>}
+      {position&&<div className="standing-margin">
+        <div><b>{position.margin>0?'You lead by '+money(position.margin):
+          position.margin<0?money(-position.margin)+' behind first':'You share first place'}</b>
+          {position.next!=null&&<span>{money(position.next)} behind the next rank</span>}</div>
+        <span>{left===1?'Final close today':left+' closes left'}</span>
+      </div>}
+    </div>
     <div className="rank-list">
       <div className="report-line"><b>Merchant</b><span>Wealth</span><span>Since start</span></div>
       {sorted.map(p=><div key={p.name} className={p.mine?'report-line my-place':'report-line'}>
-        <b>#{sorted.findIndex(x=>x.wealth===p.wealth)+1} · {p.name}{p.mine?' (you)':''}</b>
+        <b>{wide&&<i aria-hidden className={'shield seat-'+seats.indexOf(p.name)}/>}
+          <span>#{rank(p.wealth)} · {p.name}{p.mine?' (you)':''}</span></b>
         <span>{money(p.wealth)}</span><Change value={p.wealth-2000}/></div>)}
     </div>
-    {position&&children}
-    {s.phase==='in_game'&&<p className="market-note">Ranked by estimated wealth. {s.guild?'Guild bonuses count at the finish.':''}</p>}
+    <div className="rank-options">
+      {position&&children}
+      {s.phase==='in_game'&&<p className="market-note">Ranked by estimated wealth. {s.guild?'Guild bonuses count at the finish.':''}</p>}
+    </div>
     <details className="ledger-notes" open={!!s.abandoned}><summary>Scoring &amp; privacy</summary>
     <p>{s.abandoned?'Match abandoned. No winner.':s.phase==='results'?'Final values include liquidation.':'Live estimates include cash, inventory at market quotes and 85% of business costs plus refundable deposits and less unpaid debts. Final scoring uses independent liquidation prices.'} Individual orders, businesses, stock and cash balances stay private.</p>
     </details>

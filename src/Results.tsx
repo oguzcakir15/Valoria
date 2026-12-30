@@ -3,7 +3,7 @@ import {Award,ChevronRight,Crown,Flag,RotateCcw} from 'lucide-react'
 import type {Sheet} from './Market'
 import type {Room} from './types'
 import {companies,sum} from './businessModel'
-import {accounts} from './Ledger'
+import {accounts,BookSections} from './Ledger'
 import {Change,money} from './marketInfo'
 import {performanceOf,podium,remember,settlement,type RecordEntry} from './finish'
 import {recordGain,replayDays,winningMargin,type RaceDay} from './race'
@@ -12,7 +12,7 @@ import './results.css'
 
 type Invitation={target:string|null;days:number|null;phase:Room['phase']|null;count:number;seated:boolean;liquidation:number|null}
 type Enter=(id:string)=>Promise<void>
-type Props={race:RaceDay[];seats:string[];blocked:boolean;s:Sheet;room:Room;guest:string;enter:Enter;home:()=>void}
+type Props={wide:boolean;report:(day:number)=>void;race:RaceDay[];seats:string[];blocked:boolean;s:Sheet;room:Room;guest:string;enter:Enter;home:()=>void}
 
 function Rematch({room,enter,home,offer,update,blocked}:{blocked:boolean;room:Room;enter:Enter;home:()=>void;offer:Invitation|null;update:(info:Invitation)=>void}){
   const [days,setDays]=useState<number>(room.game_days)
@@ -115,10 +115,10 @@ function Rematch({room,enter,home,offer,update,blocked}:{blocked:boolean;room:Ro
   </section>
 }
 
-function Journey({s}:{s:Sheet}){
+function Journey({s,wide,report}:Pick<Props,'s'|'wide'|'report'>){
   const [day,setDay]=useState(s.day)
   const series=Array.from({length:s.day+1},(_,d)=>accounts(s,d).wealth)
-  if(series.some(n=>n==null||!Number.isFinite(n)))return null
+  if(series.some(n=>n==null||!Number.isFinite(n)))return <p className="market-note">Some daily values are missing from this campaign. Open Report to review recorded days.</p>
   const values=series as number[]
   const high=Math.max(...values),low=Math.min(...values)
   const x=(d:number)=>8+344*d/s.day
@@ -126,10 +126,16 @@ function Journey({s}:{s:Sheet}){
   const points=values.map((n,d)=>x(d)+','+y(n)).join(' ')
   const changes=values.slice(1).map((v,i)=>v-values[i])
   const best=Math.max(...changes)
+  function inspect(event:React.MouseEvent<SVGSVGElement>){
+    const matrix=event.currentTarget.getScreenCTM()
+    if(!matrix)return
+    const tap=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse()).x
+    setDay(Math.max(0,Math.min(s.day,Math.round((tap-8)*s.day/344))))
+  }
   return <div className="campaign-graph">
     <div><label htmlFor="score-day">{day===0?'Opening':day===s.day?'Finish':'Day '+day}</label>
       <span aria-live="polite">{money(values[day])} {day>0&&<Change value={changes[day-1]}/>}</span></div>
-    <svg viewBox="0 0 360 94" role="img" aria-label={'Wealth from £2,000 to '+money(values[s.day])+'. Peak '+money(high)}>
+    <svg onClick={inspect} viewBox="0 0 360 94" role="img" aria-label={'Wealth from £2,000 to '+money(values[s.day])+'. Peak '+money(high)}>
       <defs><linearGradient id="fortune" x2="0" y2="1"><stop stopColor="#f7d27d" stopOpacity=".42"/><stop offset="1" stopColor="#f7d27d" stopOpacity="0"/></linearGradient></defs>
       <polygon fill="url(#fortune)" points={'8,94 '+points+' 352,94'}/>
       <path d={'M8 '+y(2000)+'H352'} stroke="#ffebbc88" strokeDasharray="3 4"/>
@@ -137,8 +143,15 @@ function Journey({s}:{s:Sheet}){
       <path d={'M'+x(day)+' 4V91'} stroke="#ffe7ad99"/>
       <circle cx={x(day)} cy={y(values[day])} r="4.5" fill="#fff5c8" stroke="#8d5826" strokeWidth="2"/>
     </svg>
-    <input id="score-day" type="range" min={0} max={s.day} value={day} aria-label="Review campaign day" onChange={e=>setDay(Number(e.target.value))}/>
-    <div><small>Opening</small><small>Day {s.day}</small></div>
+    <div className="close-picker">
+      {wide&&<button aria-label="Previous campaign day" disabled={day===0} onClick={()=>setDay(day-1)}>‹</button>}
+      <input id="score-day" type="range" min={0} max={s.day} value={day} aria-label="Review campaign day"
+        aria-valuetext={day===0?'Opening':day===s.day?'Finish':'Day '+day} onChange={e=>setDay(Number(e.target.value))}/>
+      {wide&&<button aria-label="Next campaign day" disabled={day===s.day} onClick={()=>setDay(day+1)}>›</button>}
+    </div>
+    {wide&&day&&s.history.some(h=>h.day===day)?
+      <button className="day-receipt" onClick={()=>report(day)}>Open Day {day} report <ChevronRight size={16} aria-hidden/></button>:
+      <div><small>Opening</small><small>Day {s.day}</small></div>}
     <p>{best>0?'Best gain · Day '+(changes.indexOf(best)+1)+' · +'+money(best):'Peak wealth · '+money(high)}</p>
     <small>Earlier days use closing quotes. The final point uses the settled score.</small>
   </div>
@@ -150,11 +163,13 @@ function Stat({label,value}:{label:string;value:string}){
 
 const deduction=(n:number)=>(n>0?'−':'')+money(n)
 
-function Breakdown({s,score,stock:receipt}:{s:Sheet;score:number;stock:number|null}){
+function Breakdown({s,score,stock:receipt,wide,report,page}:Pick<Props,'s'|'wide'|'report'>&{
+  score:number;stock:number|null;page:number
+}){
   const v=performanceOf(s)
   const {stock,adjustment}=settlement(s,score,receipt)
-  return <div className="finish-grid">
-    <section><h3>Your final wealth</h3>
+  return <div className="finish-grid" hidden={wide&&page!==1&&page!==2}>
+    <section hidden={wide&&page!==1} data-current-page={page===1}><h3>Your final wealth</h3>
       <Stat label="Cash" value={money(s.cash)}/>
       <Stat label="Stock liquidation" value={stock==null?'—':money(stock)}/>
       <Stat label="Business value" value={money(s.business.value)}/>
@@ -169,8 +184,8 @@ function Breakdown({s,score,stock:receipt}:{s:Sheet;score:number;stock:number|nu
         'The Guild matches positive trading profit up to '+money(s.guild.cap)+' or your net Exchange sales, whichever is lower.'}</p>}
       <p className="market-note">Stock sells at independent prices with a discount on large lots. Businesses retain 85% of their combined cost, rounded to £5.</p>
     </section>
-    <section><h3>Your wealth by day</h3><Journey s={s}/></section>
-    <section><h3>Trade ledger</h3>
+    <section hidden={wide&&page!==1}><h3>Your wealth by day</h3><Journey s={s} wide={wide} report={report}/></section>
+    <section hidden={wide&&page!==2} data-current-page={page===2}><h3>Trade ledger</h3>
       <Stat label="Units filled / ordered" value={v.requested?v.filled+' / '+v.requested:'No orders'}/>
       <Stat label="Goods bought" value={money(v.buys)}/>
       <Stat label="Goods sold" value={money(v.sales)}/>
@@ -178,7 +193,7 @@ function Breakdown({s,score,stock:receipt}:{s:Sheet;score:number;stock:number|nu
       <Stat label="Auctions won" value={String(v.lots)}/>
       <Stat label="Auction spend" value={money(v.spent)}/>
     </section>
-    <section><h3>Other ventures</h3>
+    <section hidden={wide&&page!==2}><h3>Other ventures</h3>
       <Stat label="Business investment" value={money(v.invested)}/>
       <Stat label="Business income" value={money(v.income)}/>
       {companies.map((name,index)=>{
@@ -235,7 +250,8 @@ function Rankings({race,players,seats,days}:{race:RaceDay[];players:ReturnType<t
   </div>
 }
 
-export function Results({race,s,seats,room,guest,enter,home,blocked}:Props){
+export function Results({race,s,seats,room,guest,enter,home,blocked,wide,report}:Props){
+  const [page,choose]=useState(0)
   const [offer,setOffer]=useState<Invitation|null>(null)
   const [records,setRecords]=useState<RecordEntry[]>([])
   const players=podium(s),me=players.find(p=>p.mine)
@@ -251,8 +267,10 @@ export function Results({race,s,seats,room,guest,enter,home,blocked}:Props){
   const winner=me?.rank===1
   const title=shared?(winner?'You share the crown':'Joint victors'):(winner?'The crown is yours':'Champion of Valoria')
   const margin=winningMargin(players)
+  const rematch=offer?.target&&offer.phase==='lobby'?'Rematch · '+offer.count+'/4':'Rematch'
   return <div className="finish">
-    {me?<section className="roll" aria-label="Merchant Hall of Fame">
+    {me&&wide&&<BookSections label="Results sections" names={['Winners','My score','Ledger',rematch]} current={page} choose={choose}/>}
+    {me?<section className="roll" aria-label="Merchant Hall of Fame" hidden={wide&&page!==0}>
       <div className={'champion'+(winner?' triumph':'')+(shared?' joint':' solo')}>
         <div className="proclamation" role="status">
           <div className="royal-mark" aria-hidden><i/></div>
@@ -275,14 +293,14 @@ export function Results({race,s,seats,room,guest,enter,home,blocked}:Props){
       <h2>{s.abandoned?'Campaign abandoned':'Campaign complete'}</h2>
       {s.abandoned&&<p>No winner. Unsettled orders, purchases, royal contracts and rumours were cancelled.</p>}
     </section>}
-    <Rematch blocked={blocked} room={room} home={home} enter={enter} offer={offer} update={setOffer}/>
-    {me&&<>
-      {sameLength.length>0&&<div className="honours"><Award size={20}/>
+    <div className="after-match" hidden={wide&&!!me&&page!==3} data-current-page={page===3}>
+      <Rematch blocked={blocked} room={room} home={home} enter={enter} offer={offer} update={setOffer}/>
+      {me&&sameLength.length>0&&<div className="honours"><Award size={20}/>
         <span>{gain!==null?<strong className="new-record">New {room.game_days}-day best · {money(gain)} above your previous best</strong>:null}
         {room.game_days}-day record · Best {money(Math.max(...sameLength.map(r=>r.score)))} · Solo wins {sameLength.filter(r=>r.rank===1&&!r.shared).length} · Shared wins {sameLength.filter(r=>r.rank===1&&r.shared).length}
         <small>From {sameLength.length} matching {sameLength.length===1?'game':'games'} in the last 30 finishes viewed in this browser.</small></span>
       </div>}
-      <Breakdown s={s} score={me.score} stock={offer?.liquidation??null}/>
-    </>}
+    </div>
+    {me&&<Breakdown s={s} wide={wide} report={report} page={page} score={me.score} stock={offer?.liquidation??null}/>}
   </div>
 }

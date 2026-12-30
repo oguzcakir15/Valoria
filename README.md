@@ -34,7 +34,10 @@ The map opens at the start of each day unless you switch it off. Choose a landma
 - In **Businesses**, turn the phone sideways and tap any of the four illustrations to check its price, market and estimated gain. **Reserve** or **Switch** changes your selection. You can still compare all four businesses below.
 - In **Contracts**, read the decree beside the sealed bid. The bid is for the entire lot. Compare affordable quotes to try an amount, then **Add sealed quote** or **Update quote** to save it. Check how much you stand to lose if you miss delivery.
 - If you leave an edited ticket to check another screen, **More → Resume** returns to the same good, quantity and limit. Unsaved changes apply only after you add or update the order. Save before switching goods or refreshing.
+- In landscape, **Report** keeps the totals beside **Orders**, **Accounts** and **Prices**. Use the arrows to step through recorded days. Tap a closing price to inspect the same good and day in **History**. Check **Accounts** for deliveries, fees, auctions, treasure and business activity.
+- In **Standings**, compare your rank and gap to first with all four merchants. The private Guild estimate and any available contract shortcuts stay beside the public scores. Tied merchants share a rank.
 - At the finish, **Report** and **Standings** move to the main bar. **More** keeps the Herald archive, businesses, contracts, price history and auction results.
+- In landscape **Results**, switch between **Winners**, **My score**, **Ledger** and **Rematch**. The winner is decided by settled scores. The day buttons replay the estimates this browser saw during the last three days. Tap your wealth graph or move its slider to open a daily report. Choosing the rematch length leaves your lobby unchanged until you host.
 - **Map** returns to the kingdom. Use the chat icon at the top to see the room conversation.
 
 Auctions and hunts open automatically. The ordinary navigation bar returns when the timed activity ends.
@@ -232,6 +235,10 @@ The November selections are the visual baseline. Keep the crowned lion, night bl
 - Check both title themes, keyboard focus, create and join, return to menu, help and settings. On a saved seat a refresh restores the room directly.
 
 ### Phone regression checks
+
+- Inspect a partial fill and a missed order. Switch report days, check a receipt under Accounts, rotate and tap a price. History should show the matching good and day, including in games with missing dates. Check that a past report cannot create a ticket.
+- Compare the private rank and the shared standings for a lead, a tie and a deficit. Check four players, long names, a shared win and an abandoned match. Earlier estimates must never change the awarded score.
+- In landscape Results, tap a point in My score and open that day’s report. Change the rematch length, rotate and reopen Rematch. Verify that no lobby opens until the explicit host action and that a lost reply can be recovered without repeating a write.
 
 - On a landscape phone, inspect each good in Inventory. Compare free stock with pending sales and royal deliveries. Open another good with an unsaved ticket and cancel the change. Check that the quantity and limit survived.
 - After closing a day, select a good in History, step back to opening and rotate. Check that the chart, volume and receipt follow the same selection. Follow Inventory back to History and check that the ticket opens at the current quote. Check that finished games offer no trading actions.

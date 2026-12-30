@@ -1,0 +1,283 @@
+/* The record books use the remaining width beside the landscape dock. */
+.inside .wide-phone.exchange:has(.daily-report,.standings-book){padding:5px}
+.wide-phone :is(.daily-report,.standings-book){padding:3px 6px 7px}
+.wide-phone :is(.daily-report,.standings-book) .record-heading{
+  gap:6px;min-height:40px;border-top:0;padding:0;margin-bottom:5px
+}
+.wide-phone :is(.daily-report,.standings-book) .record-heading h2{font-size:clamp(17px,3cqi,23px)}
+.wide-phone :is(.daily-report,.standings-book) .record-heading .engraving{width:clamp(50px,10cqi,82px)}
+.book-sections{
+  display:flex;background:var(--enamel);border:3px double #d89b44;border-radius:7px;
+  color:#ffdf98;position:sticky;top:0;z-index:2
+}
+.book-sections button{
+  flex:1;min-width:0;min-height:44px;border:0;background:none;color:inherit;
+  padding:2px 4px;font:bold clamp(14px,2.3cqi,17px) Georgia,serif
+}
+.book-sections button+button{border-left:1px solid #e5a95199}
+.exchange .book-sections button[aria-pressed=true]{background:var(--paper-art);color:#512609;box-shadow:inset 0 -4px #9b4016}
+.book-sections button:focus-visible{outline-offset:-4px}
+.wide-phone :is(.report-pages,.finish) :is(button,summary,input,select){scroll-margin-top:55px}
+
+/* Daily totals stay next to the selected set of entries. */
+.wide-phone .daily-report:not(.report-awaiting){
+  display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.5fr);gap:9px;align-items:start
+}
+.wide-phone .report-totals{padding-right:8px;border-right:3px double #a26d39}
+.report-picker{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:4px;margin-bottom:5px}
+.report-picker :is(select,button){
+  min-height:44px;color:#412108;background:#ffedc694;border-radius:4px;border:1px solid #8e561b;text-align:center;
+  padding:2px;font:bold 16px Georgia,serif
+}
+.report-picker button{font:28px/1 Georgia,serif;background:var(--enamel);color:#ffde9b;border:3px double #cb8c40;padding-bottom:6px}
+.wide-phone .report-totals .metrics{display:block;padding:0 5px}
+.wide-phone .report-totals .metrics>div{
+  display:flex;justify-content:space-between;align-items:center;gap:2px 5px;
+  flex-wrap:wrap;min-height:clamp(26px,8dvh,40px);font-size:clamp(14px,2.15cqi,17px);border-left:0
+}
+.wide-phone .report-totals .metrics>div+div{border-top:1px solid #a66d3c66}
+.wide-phone .report-totals .metrics :is(.delta,b){font-size:inherit}
+.wide-phone .report-totals summary{font-size:15px}
+.wide-phone .report-pages .line-summary{padding:4px 0}
+.wide-phone .report-pages .book-sections+div{margin-top:5px}
+.wide-phone .report-pages .trade-receipt{padding:5px 7px;border-left:3px solid #945321}
+.wide-phone .report-pages .trade-receipt+.trade-receipt{margin-top:5px}
+.wide-phone .report-pages .fill{margin-top:2px}
+.wide-phone .report-pages .report-offer{grid-area:auto;margin:4px 0 0}
+.wide-phone .report-pages .offer-note{margin:0 0 4px}
+.wide-phone .report-pages .account-link,.day-receipt{
+  display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;
+  font:bold 15px Georgia,serif;color:#63270d;border:1px solid #9c6430;background:#fff0c875;width:100%
+}
+.wide-phone .report-pages .account-link{margin-top:5px}
+.wide-phone .report-pages .trade-receipt:has(.report-offer){display:block}
+.wide-phone .report-pages .prepare-trade{min-height:44px}
+.wide-phone .daily-report .price-instruction{font-size:14px;margin:5px 0}
+.closing-prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.closing-prices button{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px;align-items:center;min-height:46px;
+  color:#42200b;background:#fff4d080;border:1px solid #955521;border-radius:4px;
+  font:clamp(14px,2.2cqi,17px)/1.12 Georgia,serif;text-align:left;padding:6px 8px
+}
+.closing-prices button :is(.delta,strong){justify-self:end}
+.closing-prices .delta{grid-column:2}
+.closing-prices .supply-label{text-transform:capitalize;font:14px/1.15 Georgia,serif;padding:1px 3px}
+.wide-phone .report-awaiting{
+  display:grid;grid-template-columns:38% minmax(0,1fr);column-gap:14px;align-items:center
+}
+.wide-phone .report-awaiting .record-heading{
+  grid-area:1/1/5/2;flex-direction:column;text-align:center;justify-content:center;padding:6px 0
+}
+.wide-phone .report-awaiting .record-heading .engraving{width:76%}
+.wide-phone .report-awaiting p,.wide-phone .report-awaiting .book-action{margin:5px 0}
+.wide-phone .report-awaiting .market-note{grid-column:1/-1;border-top:1px solid #946126;padding-top:6px}
+
+/* Standings retain the same player shields as the final ranking. */
+.wide-phone .standings-book{
+  display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr);column-gap:12px;
+  grid-template-rows:auto 1fr;align-items:start
+}
+.wide-phone .standings-book .rank-list{grid-area:1/2/3/3;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:0 9px}
+.wide-phone .rank-list .report-line{
+  grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(60px,auto) minmax(72px,auto);
+  padding:4px;min-height:clamp(34px,11dvh,56px);gap:0 7px;font-size:clamp(14px,2.25cqi,18px)
+}
+@supports(grid-template-columns:subgrid){
+  .wide-phone .rank-list .report-line{grid-template-columns:subgrid}
+}
+.wide-phone .rank-list .report-line:first-child{
+  min-height:32px;border-block:3px double #99501e;color:#6c2b0d;font-size:15px
+}
+.wide-phone .rank-list .report-line b{display:flex;gap:5px;align-items:center;min-width:0}
+.wide-phone .rank-list .my-place{box-shadow:inset 3px 0 #832b0a;background:#c478203b;font-weight:bold}
+.wide-phone .rank-list .shield{width:clamp(21px,4.2cqi,33px)}
+.personal-finish{
+  display:flex;gap:10px;align-items:center;background:var(--enamel);color:#ffedbc;
+  border:3px double #c78e36;padding:9px
+}
+.personal-finish .shield{width:clamp(28px,7cqi,60px)}
+.personal-finish strong{display:block;font-size:18px;color:#ffdf90}
+.personal-finish span{font-size:15px}
+.standing-self{
+  display:flex;align-items:center;justify-content:space-between;gap:5px;color:#582609;font-weight:bold;
+  padding:3px 6px 7px
+}
+.standing-self strong{font-size:clamp(17px,3cqi,23px)}
+.wide-phone .rank-heading .standing-margin{display:grid;gap:2px;padding:7px 9px}
+.wide-phone .rank-options .market-note{margin:5px 0}
+.wide-phone .rank-options .standing-job{margin-top:5px;padding:5px 7px;gap:6px}
+.wide-phone .standings-book>.ledger-notes{grid-column:2;grid-row:3}
+.wide-phone .rank-options{grid-row:2/4;grid-column:1}
+.wide-phone .rank-options:empty{display:none}
+
+@container(max-width:655px){
+  .wide-phone .report-totals .record-heading .engraving{width:41px}
+  .wide-phone .report-pages .prepare-trade{font-size:14px;padding-inline:5px;gap:3px}
+  .wide-phone .report-pages .prepare-trade svg:first-child{display:none}
+  .wide-phone .report-pages .trade-receipt{padding:3px 5px}
+  .wide-phone .report-pages .fill>div,.wide-phone .report-pages .fill small{font-size:14px}
+  .closing-prices button{padding:4px}
+  .closing-prices .supply-label{font-size:13px;border:0;background:none;padding:0}
+  .closing-prices .delta svg{display:none}
+  .wide-phone .standings-book{column-gap:7px}
+  .wide-phone .rank-list .report-line{column-gap:4px}
+  .wide-phone .rank-options .standing-job,.wide-phone .rank-heading .standing-margin{font-size:14px}
+  .wide-phone .rank-options .standing-job b{font-size:15px}
+  .wide-phone .rank-options .standing-job svg{display:none}
+  .wide-phone .rank-heading .standing-margin span{font-size:14px}
+}
+@container(max-width:535px){
+  .wide-phone .daily-report:not(.report-awaiting){gap:5px;grid-template-columns:minmax(0,.94fr) minmax(0,1.4fr)}
+  .report-picker{gap:2px}
+  .report-picker select{appearance:none;text-align-last:center;padding:0;font-weight:400;text-decoration:underline;text-underline-offset:3px}
+  .closing-prices .supply-label span{display:none}
+  .wide-phone .daily-report .price-instruction{font-size:13px}
+  .wide-phone .report-pages .prepare-trade{padding:2px;gap:2px}
+  .wide-phone .report-pages .fill small{line-height:1.1}
+  .wide-phone .report-pages .fill{gap:2px}
+  .wide-phone .report-totals{padding-right:4px}
+  .wide-phone .report-totals .metrics{padding-inline:0}
+  .wide-phone .report-totals .record-heading .engraving,.wide-phone .rank-list .shield,
+  .wide-phone .rank-options .standing-job .ware,.wide-phone .rank-heading .record-heading .engraving,
+  .wide-phone .rank-list .delta svg{display:none}
+  .wide-phone .rank-list .report-line:first-child{font-size:13px}
+  .wide-phone .book-sections button{padding-inline:1px}
+  .wide-phone .report-totals summary{font-size:14px}
+  .wide-phone .report-pages .prepare-trade svg{display:none}
+  .wide-phone .report-pages .trade-receipt .receipt-heading b{font-size:15px}
+  .wide-phone .rank-heading .standing-margin{padding:4px;line-height:1.1}
+  .wide-phone .rank-options .standing-job{padding:3px;font-size:14px;line-height:1.15}
+  .wide-phone .rank-options .standing-job b{font-size:14px}
+  .wide-phone .standing-self{padding:2px 2px 4px}
+  .personal-finish{display:block;padding:5px;text-align:center}
+  .personal-finish .shield{margin:0 auto}
+}
+
+/* Final book. The winner keeps the left page while the right page replays
+   standings. Score, ventures and lobby controls have their own spreads. */
+.finish :is(.roll,.after-match,.finish-grid,.finish-grid>section)[hidden]{display:none}
+.wide-phone.hall .finish{padding:4px 1% 0}
+.wide-phone .finish>.book-sections{margin:0 0 5px}
+.wide-phone .finish .roll{grid-template-columns:minmax(0,.82fr) minmax(0,1.53fr);border-width:3px}
+.wide-phone .roll :is(.champion,.ranking){padding:9px 12px;min-width:0}
+.wide-phone .roll .champion{display:flex;border-radius:9px 17px 14px 9px}
+.wide-phone .roll .ranking{border-radius:17px 9px 9px 14px}
+.wide-phone .roll h2{font-size:clamp(17px,2.6cqi,22px);margin:1px 0;line-height:1.06}
+.wide-phone .champion .royal-mark i{width:clamp(34px,11dvh,62px)}
+.wide-phone .champion .champions{margin:5px 0;gap:5px 4%;flex-wrap:wrap}
+.wide-phone .champion .champions>div:not(:only-child){flex:0 0 48%;width:48%}
+.wide-phone .champions .portrait{width:min(72%,clamp(60px,calc(100dvh - 294px),140px))}
+.wide-phone .joint .champions .portrait{width:min(76%,64px)}
+.wide-phone .joint .champions:has(>div:nth-child(3)) .portrait{width:min(76%,clamp(33px,calc(50dvh - 143px),65px))}
+.wide-phone .champions b{width:100%;max-width:183px;font-size:clamp(14px,2.3cqi,18px);line-height:1.08;padding:3px}
+.wide-phone .joint .champions b{font-size:14px;padding:1px}
+.wide-phone .roll .champion .winning-score{align-self:center;gap:1px 6px}
+.wide-phone .champion .winning-score strong{font-size:clamp(18px,3cqi,24px)}
+.wide-phone .champion .winning-score span{font-size:15px}
+.wide-phone .ranking .race-days{margin:4px 0 0}
+.wide-phone .ranking p{font-size:15px;margin:3px 0}
+.wide-phone .ranking :is(.rank-labels,.finish-ranks li){
+  grid-template-columns:30px minmax(0,1fr) minmax(65px,auto) 46px;gap:5px;padding:2px 3px
+}
+.wide-phone .ranking .finish-ranks{margin-bottom:5px}
+.wide-phone .ranking .finish-ranks li{min-height:clamp(25px,7.5dvh,41px);font-size:clamp(15px,2.3cqi,18px);line-height:1.12}
+.wide-phone .ranking .shield{width:clamp(19px,6dvh,30px)}
+.wide-phone .ranking .my-finish{font-size:14px;line-height:1.15;gap:2px 10px}
+.wide-phone .my-finish .rank-shift{order:1}
+.wide-phone .ranking .rank-labels{line-height:1.1;padding-block:2px}
+.wide-phone .finish .after-match,.wide-phone.hall .finish-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start
+}
+.wide-phone .finish .after-match:has(.replay:only-child){display:block}
+.wide-phone .finish .after-match[hidden],.wide-phone.hall .finish-grid[hidden]{display:none}
+.wide-phone.hall .finish-grid{padding:6px 9px}
+.wide-phone .finish-grid section h3{font-size:17px;margin:0 0 4px;padding:3px 0 5px;color:#692b0b}
+.wide-phone .finish-grid .finish-stat{font-size:15px;gap:4px;padding-block:4px}
+.wide-phone .finish-grid .market-note{font-size:14px;margin:6px 0}
+.wide-phone .finish .campaign-graph{background:var(--enamel);border:3px double #d09440;padding:5px 8px;margin:0}
+.campaign-graph>svg{cursor:crosshair}
+.wide-phone .campaign-graph>svg{height:clamp(47px,calc(100dvh - 312px - env(safe-area-inset-bottom)),112px)}
+.wide-phone .campaign-graph .day-receipt{background:var(--paper-art);border:3px double #9b621e;margin-top:4px}
+.wide-phone .campaign-graph .day-receipt svg{width:16px;flex:none}
+.wide-phone .campaign-graph p{margin:5px 0 2px;font-size:15px}
+.wide-phone .after-match .replay,.wide-phone .after-match .honours{padding:8px 12px;margin:0}
+.wide-phone .after-match .honours{display:block;font-size:16px}
+.wide-phone .after-match .honours svg{margin-right:6px;vertical-align:middle;color:#933211}
+.wide-phone .after-match .honours small{margin-top:8px;border-top:1px solid #985417;padding-top:6px}
+.wide-phone .after-match .replay-choice{gap:6px;margin-top:4px}
+.wide-phone .after-match .replay-choice :is(select,.primary-action){padding:4px 8px;font-size:16px}
+.wide-phone .after-match .replay p{margin:6px 0}
+@container(max-width:630px){
+  .wide-phone .finish .roll{grid-template-columns:minmax(0,.86fr) minmax(0,1.64fr)}
+  .wide-phone .roll :is(.champion,.ranking){padding:8px 9px;outline-offset:-5px}
+  .wide-phone .ranking :is(.rank-labels,.finish-ranks li){grid-template-columns:31px minmax(0,1fr) minmax(50px,auto) 43px;gap:2px}
+  .wide-phone .ranking .finish-ranks li,.wide-phone .ranking .race-days button{font-size:14px}
+  .wide-phone .ranking .my-finish{gap:2px 6px}
+  .wide-phone .finish .after-match{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:5px}
+  .wide-phone .after-match .replay-title svg,.wide-phone .after-match .replay-choice svg{display:none}
+  .wide-phone .after-match .replay,.wide-phone .after-match .honours{padding:6px 8px;font-size:15px}
+  .wide-phone .after-match .replay-choice :is(select,.primary-action){font-size:15px;padding-inline:4px}
+  .wide-phone .after-match .replay p{font-size:14px}
+  .wide-phone .finish-grid .finish-stat,.wide-phone .finish .campaign-graph{font-size:14px}
+  .wide-phone .finish .campaign-graph{padding:3px}
+  .wide-phone .campaign-graph div{gap:4px}
+}
+@container(max-width:535px){
+  .wide-phone .ranking .shield,.wide-phone .my-finish .delta svg{display:none}
+  .wide-phone .ranking .finish-ranks small{font-size:13px}
+  .wide-phone .champion .winning-score span,.wide-phone .ranking p{font-size:14px}
+  .wide-phone .champion h2{font-size:15px}
+  .wide-phone .ranking .finish-ranks li>span{gap:0}
+  .wide-phone .ranking .my-finish{font-size:13px}
+  .wide-phone .campaign-graph>div:first-child{flex-wrap:wrap;gap:0}
+  .wide-phone .campaign-graph .day-receipt{font-size:14px}
+}
+@media(orientation:landscape) and (max-height:600px){
+  body:has(.wide-phone :is(.daily-report,.standings-book,.finish)) .guild-alert{
+    inset:calc(env(safe-area-inset-top) + 5px) auto auto calc(env(safe-area-inset-left) + 8px);
+    transform:none;min-width:190px;max-width:calc(100vw - 320px - env(safe-area-inset-left) - env(safe-area-inset-right))
+  }
+  body:has(.wide-phone :is(.daily-report,.standings-book,.finish)) .guild-alert>div{
+    padding:5px 8px;font-size:14px;gap:6px;justify-content:center;background:#102c3f
+  }
+}
+@media(max-height:420px){
+  .inside.dialog-chat:has(.wide-phone.hall) .header{min-height:44px;padding-block:1px}
+  .inside.dialog-chat .room-layout.is-game:has(.wide-phone.hall){padding-block:1px}
+  .wide-phone .ranking .finish-ranks li{min-height:25px;padding-block:1px}
+  .wide-phone .ranking .shield{width:21px}
+  .wide-phone .champions .portrait{width:min(74%,clamp(56px,calc(100dvh - 308px - env(safe-area-inset-bottom)),104px))}
+  .wide-phone .ranking .finish-ranks{margin-bottom:3px}
+}
+@media(max-height:375px){
+  .inside.dialog-chat:has(.wide-phone :is(.daily-report,.standings-book,.finish)) .header{min-height:44px;padding-block:1px}
+  .inside.dialog-chat .room-layout.is-game:has(.wide-phone :is(.daily-report,.standings-book,.finish)){padding-block:1px}
+  .wide-phone .ranking .race-days{margin:0}
+  .wide-phone .ranking .my-finish{font-size:13px}
+  .wide-phone .ranking .finish-ranks li{min-height:24px;padding-block:1px}
+  .wide-phone .ranking .shield{width:19px}
+  .wide-phone .ranking .finish-ranks{margin-bottom:2px}
+  .wide-phone .roll h2{font-size:16px}
+  .wide-phone .roll .champion .royal-mark i{width:33px}
+  .wide-phone .rank-list .report-line{min-height:32px}
+  .wide-phone .finish-grid .finish-stat{padding-block:3px}
+  .wide-phone .finish-grid section h3{margin:0;padding:2px 0}
+}
+@media(max-height:345px){
+  .wide-phone.hall .finish{padding-top:1px}
+  .wide-phone .finish>.book-sections{margin-bottom:2px}
+  .wide-phone .ranking:has(.race-days) h2{display:none}
+  .wide-phone .ranking .finish-ranks li{min-height:22px;font-size:14px}
+  .wide-phone .ranking p{margin:2px 0;font-size:14px}
+  .wide-phone .rank-heading .record-heading,.wide-phone .report-totals .record-heading{min-height:26px}
+  .wide-phone .rank-heading .record-heading .engraving,.wide-phone .report-totals .record-heading .engraving{width:47px}
+  .wide-phone .report-pages .price-instruction{margin:2px 0}
+  .wide-phone .finish-grid .finish-stat{font-size:14px;padding-block:2px}
+  .wide-phone .finish-grid .campaign-graph{padding:2px}
+  .wide-phone .finish-grid .day-receipt{margin-top:2px}
+  .wide-phone .finish-grid section h3{font-size:16px}
+  .wide-phone .finish-grid .campaign-graph>svg{height:45px}
+  .wide-phone .roll .champion .winning-score span{font-size:14px}
+  .wide-phone .roll .champion .winning-score strong{font-size:18px}
+  .wide-phone .closing-prices button{padding:2px 4px;min-height:44px}
+}

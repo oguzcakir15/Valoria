@@ -36,6 +36,7 @@ import type {Side,Order,Trade,Close} from './liquidity'
 import './mobileTrade.css'
 import './landscape.css'
 import './mobileLedger.css'
+import './mobileRecords.css'
 export type Sheet={
   guild?:{cap:number;bonus:number}|null
   treasure:Treasure|null
@@ -242,10 +243,11 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
   const done=s.phase==='results'
   const [panel,setPanel]=useState('Exchange')
   const [inventoryTarget,setInventoryTarget]=useState<number|null>(null)
-  const [historyTarget,setHistoryTarget]=useState({index:0,visit:0})
+  const [reportStart,setReportStart]=useState<number>()
+  const [historyTarget,setHistoryTarget]=useState<{index:number;visit:number;day?:number}>({index:0,visit:0})
   const move=morningMove(s.day,s.history,previousCall)
-  function seeHistory(index:number){
-    setHistoryTarget(t=>({index,visit:t.visit+1}))
+  function seeHistory(index:number,day?:number){
+    setHistoryTarget(t=>({index,visit:t.visit+1,day}))
     if(mapOpen)leaveMap('History')
     else visit('History')
   }
@@ -289,11 +291,12 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
     if(wide===lastWide.current)return
     lastWide.current=wide
     if(!pocket||mapOpen||document.querySelector('dialog[open]'))return
-    const book=document.querySelector('.exchange.pocket :is(.companies,.contracts,.gazette,.merchant-book,.price-history)')
+    const book=document.querySelector('.exchange.pocket :is(.companies,.contracts,.gazette,.merchant-book,.price-history,.daily-report,.standings-book,.finish)')
     if(!book)return
     const expanded=book.querySelector('details[open]:is(.quote-options,.compare-charters,.charter-rules,.reserve-help),.contract-estimate details[open]')
     if(wide&&!expanded){topOfDesk();return}
-    const target=expanded?.querySelector('summary')??book.querySelector('.herald-list details[open],.charter-list details[open],.quote-fields,.supply-advice,.goods-picker [aria-pressed=true],.merchant-book [aria-selected=true]')
+    const selected=book.querySelector('[data-current-page=true]')
+    const target=expanded?.querySelector('summary')??selected?.firstElementChild??book.querySelector('.herald-list details[open],.charter-list details[open],.quote-fields,.supply-advice,.goods-picker [aria-pressed=true],.merchant-book [aria-selected=true]')
     if(!target)return
     const rect=target.getBoundingClientRect()
     if(rect.top<64||rect.bottom>window.innerHeight-75)target.scrollIntoView({block:'center'})
@@ -310,6 +313,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
       return
     }
     if(place==='Exchange')setPage('prices')
+    if(place==='Report')setReportStart(day)
     const shortcut=place==='Tavern'||place==='Spy Report'
     showNews(shortcut?place:'Herald',day)
     setPanel(shortcut?'News':place)
@@ -529,10 +533,10 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
     {pocket&&!mapOpen&&<PocketNav panel={panel} done={done} reviewing={reviewing} ready={s.ready} count={orders.length}
       day={s.day} available={available} due={active?.due} visit={visit} resume={backToTicket}
       unfinished={changed&&screen!=='ticket'?goods[good-1]:undefined}/>}
-    <div className="section-strap"><span>{s.abandoned?'Match abandoned':done?'Final standings':'Day '+s.day+' of '+room.game_days}</span>
+    {!(wide&&inHall)&&<div className="section-strap"><span>{s.abandoned?'Match abandoned':done?'Final standings':'Day '+s.day+' of '+room.game_days}</span>
       <span className="journey" aria-hidden>{Array.from({length:room.game_days},(_,i)=><i key={i} className={i<s.day?'lit':''}/>)}</span>
       {atMarket&&(!pocket||page==='prices')&&<button className="notices-link" onClick={()=>jumpTo('.desk-notices')}>Day notices</button>}
-      <span>{done?'Market closed':ready+' / '+s.players.length+' ready'}</span></div>
+      <span>{done?'Market closed':ready+' / '+s.players.length+' ready'}</span></div>}
     <section className={'parchment exchange'+scene+(pocket?' pocket':'')+(wide?' wide-phone':'')} data-page={atMarket?page:undefined}>
       {!inHall&&(!pocket||inBook&&!wide||atMarket&&page==='prices')&&<div className="market-title">
         {atMarket&&<button className="sheet-link" onClick={()=>pocket?openInventory():jumpTo('#order-list')}>{pocket?'Inventory':'Orders · '+orders.length+'/4'}</button>}
@@ -566,12 +570,13 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
           ledger={ledger} text={quoteText} edit={v=>{setQuoteText(v);setQuoteEdited(true)}}
           locked={s.ready||busy} save={v=>{save(draft,planned,queued,v);setQuoteEdited(false)}} review={()=>visit('Orders')} trade={openQuote}/>:
         panel==='History'?<History key={historyTarget.visit} wide={wide} inventory={index=>{setInventoryTarget(index);openInventory()}}
-          s={s} initial={historyTarget.visit?historyTarget.index:good-1} open={openQuote}/>:panel==='Report'?<Report s={s} actions={actions} review={()=>visit('Orders')}
+          s={s} initial={historyTarget.visit?historyTarget.index:good-1} initialDay={historyTarget.day} open={openQuote}/>:
+        panel==='Report'?<Report wide={wide} initialDay={reportStart} history={seeHistory} s={s} actions={actions} review={()=>visit('Orders')}
           desk={blocked||busy||done||s.ready?undefined:{orders:draft,capacity,editing:changed?good:undefined,prepare,resume:backToTicket}}/>:
-        panel==='Standings'?<Standings s={s} days={room.game_days}>
+        panel==='Standings'?<Standings s={s} days={room.game_days} seats={seats} wide={wide}>
           <StandingOptions s={s} example={example} guild={estimateGuild} review={reviewContract}/>
         </Standings>:<>
-      {done?<Results race={race} seats={seats} s={s} blocked={blocked} room={room} guest={userId} enter={enter} home={home}/>:
+      {done?<Results wide={wide} report={day=>visit('Report',day)} race={race} seats={seats} s={s} blocked={blocked} room={room} guest={userId} enter={enter} home={home}/>:
       <div className="exchange-grid">
         <section className="price-board desk-paper" aria-label="Market prices">
           <h2 className="desk-heading">Today’s prices</h2>
