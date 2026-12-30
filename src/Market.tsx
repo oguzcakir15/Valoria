@@ -21,7 +21,7 @@ import {Businesses} from './Businesses'
 import {companies,sum,type BusinessBook} from './businessModel'
 import {marketNotice,type Snapshot} from './events'
 import {useSignal} from './Soundscape'
-import {useEffect,useLayoutEffect,useRef,useState} from 'react'
+import {useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore} from 'react'
 import {ArrowDownLeft,ArrowUpRight,Scale,Trash2,Coins,Feather,BookOpen,Map} from 'lucide-react'
 import {supabase} from './client'
 import type {Room} from './types'
@@ -34,6 +34,7 @@ import {accounts,History,Report,Connection,Standings,goods,money} from './Ledger
 import {Comparison,Fill} from './Fills'
 import type {Side,Order,Trade,Close} from './liquidity'
 import './mobileTrade.css'
+import './landscape.css'
 export type Sheet={
   guild?:{cap:number;bonus:number}|null
   treasure:Treasure|null
@@ -204,8 +205,18 @@ function Guild({s,cap}:{s:Sheet;cap:number}){
   </details>
 }
 
+// A single breakpoint for the open books. Keep the exchange and its
+// drafts mounted while moving between a single page and a spread.
+const widePhone=matchMedia('(orientation:landscape) and (min-width:510px) and (max-height:600px)')
+function watchLayout(update:()=>void){
+  widePhone.addEventListener('change',update)
+  return ()=>widePhone.removeEventListener('change',update)
+}
+
 function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,room,userId,refresh,home,practice,enter,storage,blocked,checking,verify}:Social&{race:RaceDay[];pocket:boolean;seats:string[];chat:MarketProps['chat'];storage:string;blocked:boolean;checking:boolean;verify:()=>void;enter:MarketProps['enter'];s:Sheet;practice:()=>void;room:Room;userId:string;refresh:()=>void;home:()=>void}){
   const signal=useSignal()
+  const horizontal=useSyncExternalStore(watchLayout,()=>widePhone.matches)
+  const wide=pocket&&horizontal
   const [{orders:draft,business:planned,campaign:queued,story:draftStory,quote:offered},setDraft]=useState<{orders:Order[];business:number|null;campaign:number|null;story:number|null;quote:number|null}>(()=>{
 
     try{
@@ -268,6 +279,22 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
     setTips(false)
     try{localStorage.setItem('valoria:first-turn','seen')}catch{/* Hide for this visit. */}
   }
+  // After turning the phone, a selected item can be several rows down the
+  // portrait page. Keep it clear of the fixed header and navigation bar.
+  const lastWide=useRef(wide)
+  useLayoutEffect(()=>{
+    if(wide===lastWide.current)return
+    lastWide.current=wide
+    if(!pocket||mapOpen||document.querySelector('dialog[open]'))return
+    const book=document.querySelector('.exchange.pocket :is(.companies,.contracts,.gazette)')
+    if(!book)return
+    const expanded=book.querySelector('details[open]:is(.quote-options,.compare-charters,.charter-rules,.reserve-help),.contract-estimate details[open]')
+    if(wide&&!expanded){topOfDesk();return}
+    const target=expanded?.querySelector('summary')??book.querySelector('.herald-list details[open],.charter-list details[open],.quote-fields,.supply-advice')
+    if(!target)return
+    const rect=target.getBoundingClientRect()
+    if(rect.top<64||rect.bottom>window.innerHeight-75)target.scrollIntoView({block:'center'})
+  },[wide,pocket,mapOpen])
   const mapButton=useRef<HTMLButtonElement>(null)
   function visit(place:string,day?:number){
     setConfirm(false)
@@ -423,15 +450,19 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
     setLimit(String(order.price_limit))
     backToTicket()
   }
+  function canReplaceTicket(id:number,units?:number){
+    if(!pocket||s.ready||!changed||(good===id&&units==null))return true
+    return window.confirm('Discard your unsaved '+goods[good-1]+' changes and open the '+goods[id-1]+' ticket?')
+  }
   function tradeGood(id:number){
-    if(pocket&&!s.ready&&changed&&id!==good&&
-      !window.confirm('Discard your unsaved '+goods[good-1]+' changes and switch to '+goods[id-1]+'?'))return
+    if(!canReplaceTicket(id))return
     if(id!==good)pick(id)
     if(pocket&&page==='ticket')topOfDesk()
     setPage('ticket')
     if(!pocket&&document.querySelector('.return-prices')?.getClientRects().length)jumpTo('.order-ticket')
   }
   function openQuote(id:number,units?:number){
+    if(!canReplaceTicket(id,units))return
     if(id!==good||units!=null)pick(id)
     if(units!=null)setQuantity(String(units))
     setPanel('Exchange')
@@ -499,7 +530,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
       <span className="journey" aria-hidden>{Array.from({length:room.game_days},(_,i)=><i key={i} className={i<s.day?'lit':''}/>)}</span>
       {atMarket&&(!pocket||page==='prices')&&<button className="notices-link" onClick={()=>jumpTo('.desk-notices')}>Day notices</button>}
       <span>{done?'Market closed':ready+' / '+s.players.length+' ready'}</span></div>
-    <section className={'parchment exchange'+scene+(pocket?' pocket':'')} data-page={atMarket?page:undefined}>
+    <section className={'parchment exchange'+scene+(pocket?' pocket':'')+(wide?' wide-phone':'')} data-page={atMarket?page:undefined}>
       {!inHall&&(!pocket||inBook||atMarket&&page==='prices')&&<div className="market-title">
         {atMarket&&<button className="sheet-link" onClick={()=>pocket?openInventory():jumpTo('#order-list')}>{pocket?'Inventory':'Orders · '+orders.length+'/4'}</button>}
         <h1>{!scene&&<Scale size={22}/>} {inBook?'Inventory & Finances':atMarket?'Marketplace':s.abandoned?'Match ended':done?'The final reckoning':'Merchant Exchange'}</h1>
@@ -523,12 +554,12 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
       {inBook?<Inventory s={s} orders={orders} chosen={chosen} available={available} reservations={reservations}
         select={id=>{if(id!==good)pick(id);backToTicket()}} ticket={pocket?()=>visit('Orders'):backToTicket}
         businesses={()=>visit('Businesses')}/>:
-        panel==='Auction Hall'?<AuctionHall s={s}/>:panel==='News'?<News pocket={pocket} s={s} page={newsPage} day={edition??s.news[0]?.day} choose={choose} show={showNews} open={openQuote} desk={{days:room.game_days,available,target,story,busy:busy||blocked,error,
+        panel==='Auction Hall'?<AuctionHall s={s}/>:panel==='News'?<News wide={wide} pocket={pocket} s={s} page={newsPage} day={edition??s.news[0]?.day} choose={choose} show={showNews} open={openQuote} desk={{days:room.game_days,available,target,story,busy:busy||blocked,error,
         investigate,queue:(id,template)=>save(draft,planned,id,quote,template),review:()=>visit('Orders')}}/>:
-        panel==='Businesses'?<Businesses pocket={pocket} book={s.business} day={s.day} days={room.game_days}
+        panel==='Businesses'?<Businesses wide={wide} pocket={pocket} book={s.business} day={s.day} days={room.game_days}
         funds={s.cash-total(orders)-rumourFee-commitment} selected={chosen} choose={id=>save(draft,id)}
         locked={s.ready||busy} done={done} review={()=>visit('Orders')}/>:
-        panel==='Contracts'?<Contracts s={s} example={example} guild={estimateGuild} orders={orders} quote={quote} funds={available+commitment}
+        panel==='Contracts'?<Contracts wide={wide} s={s} example={example} guild={estimateGuild} orders={orders} quote={quote} funds={available+commitment}
           ledger={ledger} text={quoteText} edit={v=>{setQuoteText(v);setQuoteEdited(true)}}
           locked={s.ready||busy} save={v=>{save(draft,planned,queued,v);setQuoteEdited(false)}} review={()=>visit('Orders')} trade={openQuote}/>:
         panel==='History'?<History key={historyTarget.visit} s={s} initial={historyTarget.visit?historyTarget.index:good-1} open={openQuote}/>:panel==='Report'?<Report s={s} actions={actions} review={()=>visit('Orders')}

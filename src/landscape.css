@@ -1,0 +1,212 @@
+/* The side dock already owns the right edge. These spreads share the
+   remaining width with the original single-page controls. */
+.inside .wide-phone.exchange:has(.companies,.contracts,.gazette){padding:6px}
+.wide-phone :is(.companies,.contracts,.gazette) :is(button,select,summary,input){min-height:44px}
+.wide-phone :is(.companies,.contracts,.gazette) button:focus-visible{outline-offset:-4px}
+.wide-phone :is(.estate-head,.contracts .guild-ribbon){padding:5px 10px;gap:5px}
+.wide-phone :is(.estate-head,.contracts .guild-ribbon) h2{font:700 clamp(17px,3cqi,21px) Georgia,serif}
+.wide-phone :is(.estate-choices,.report-choices) button{
+  background:#ffefca5c;color:#41220c;border:1px solid #95541899;min-width:0;
+  font:16px/1.1 Georgia,serif;padding:4px;overflow-wrap:anywhere
+}
+.wide-phone :is(.estate-choices,.report-choices) button[aria-pressed=true]{
+  color:#441d08;background:linear-gradient(115deg,#ffebba,#e8bc73);
+  box-shadow:inset 0 0 0 2px #883d11,inset 0 0 0 4px #fff0c3
+}
+
+/* Business deeds */
+.wide-phone .companies{display:flex;flex-direction:column}
+.wide-phone .companies .estate-head{order:-2}
+.charter-spread{
+  order:-1;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);
+  gap:10px;margin:7px 0;align-items:start
+}
+.estate-choices,.report-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.wide-phone .estate-choices button:not([aria-pressed=true]){background:var(--paper-art)}
+.estate-choices button{display:grid;justify-items:center;align-content:center;gap:2px}
+.estate-choices .engraving{width:clamp(72px,17cqi,138px)}
+.estate-choices button span:last-child{font-size:15px;color:#683616}
+.charter-spread .charter-detail{
+  padding:0 9px 8px;border:3px double #905622;border-radius:4px;
+  background:#fff3d288;font:16px/1.2 Georgia,serif
+}
+.charter-detail h3{
+  margin:0 -9px 6px;padding:7px 10px;background:var(--enamel);color:#ffe5a3;
+  font:bold 18px Georgia,serif;display:flex;justify-content:space-between;gap:4px
+}
+.charter-spread .charter-detail>div{padding:4px 0;margin:0;gap:3px;align-items:center}
+.charter-detail .deed-actions{display:flex;margin:6px 0 0;gap:6px}
+.charter-spread .deed-actions button{flex:1;min-width:0;padding:4px}
+.deed-actions .see-orders{background:#f2d69e;border-color:#935c28;color:#44200f}
+.wide-phone .companies .metrics{border-top:3px double #ab8c59;padding:6px 0}
+.wide-phone .companies .metrics>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:center}
+.wide-phone .companies .reservation{margin:0;padding:6px;order:-1}
+.wide-phone .companies .market-note{margin:6px 1px}
+.wide-phone .deeds button{min-height:44px}
+@container(max-width:575px){
+  .charter-spread{grid-template-columns:1fr 1fr;gap:6px;margin:4px 0}
+  .wide-phone .estate-choices button{font-size:15px;gap:0}
+  .estate-choices .engraving{width:clamp(68px,18cqi,94px)}
+  .charter-spread .charter-detail{font-size:14px;padding:0 6px 4px}
+  .charter-detail h3{margin:0 -6px 3px;font-size:16px;padding:5px 7px}
+  .charter-spread .charter-detail>div{padding:3px 0}
+  .charter-detail .delta svg{display:none}
+}
+
+/* Royal contracts. Use the native day picker in the title bar in place
+   of a third column, including when the register contains old tenders. */
+.wide-phone .contracts{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);align-items:start;gap:6px 8px
+}
+.wide-phone .contracts>*{grid-column:1/-1}
+.wide-phone .contracts .catalogue-layout{display:contents}
+.wide-phone .contracts:has(.register:not(.only-entry)) .guild-ribbon{grid-column:1;align-self:stretch}
+.wide-phone .contracts .register{grid-area:1/2;display:block;padding:0;background:none;border:none}
+.wide-phone .contracts .register :is(h3,.register-list),.wide-phone .contracts .register.only-entry{display:none}
+.wide-phone .contracts .register select{
+  display:block;width:100%;min-width:0;padding:5px;border:1px solid #93582d;
+  background:#fff1cd;color:#42230e;font:bold 16px Georgia,serif
+}
+.wide-phone .contracts .decree{padding:6px 9px}
+.wide-phone .decree .royal-crest{float:left;width:clamp(42px,9cqi,70px);margin:0 3px 0 0}
+.wide-phone .decree .proclamation{font-size:17px}
+.wide-phone .decree p{margin:3px 0;font-size:14px;line-height:1.2}
+.wide-phone .decree-goods{border:none;margin:2px 0;padding:0}
+.wide-phone .decree-goods .ware{width:28px}
+.wide-phone .decree .lot-terms{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));clear:both;
+  margin:4px 0 0;border-block:3px double #98612e;padding:3px 0;line-height:1.13
+}
+.wide-phone .decree .lot-terms>div{display:block;text-align:center;border-bottom:0;padding:3px 0}
+.wide-phone .decree .lot-terms>div:nth-child(even){border-left:1px solid #95591791}
+.wide-phone .decree .lot-terms dd{font-size:17px}
+.wide-phone .decree .delivery-risk{padding:4px;text-align:left}
+.wide-phone .contracts .register-action{display:flex;flex-direction:column;padding:6px;gap:4px}
+.wide-phone .contracts .register-action>h3:first-child{margin:-6px -6px 0;padding:5px 3px}
+.wide-phone .contracts .register-action>.market-note{margin:0;font-size:14px;text-align:center}
+.wide-phone .contracts .quote-fields{
+  display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr) minmax(0,1fr);
+  gap:3px;padding:3px;text-align:center;line-height:1.12
+}
+.wide-phone .contracts .quote-fields input{padding:4px 0;text-align:center;margin-top:2px;font-size:18px}
+.wide-phone .contracts .quote-fields b{display:block;margin-top:4px}
+.wide-phone .contracts .contract-estimate{display:contents}
+.wide-phone .contracts .contract-estimate details{order:1;border-bottom:1px solid #99653377}
+.wide-phone .contracts .register-action .ledger-row{order:1}
+.wide-phone .contracts .register-action>.add-order{flex-wrap:wrap}
+.wide-phone .contracts[data-commission] .register-action :is(.supply-advice,.supply-link){order:0}
+.wide-phone .contracts[data-commission] .register-action>.add-order:not(.supply-link){order:2}
+.wide-phone .contracts[data-commission] .other-tender{order:3}
+.wide-phone .contracts .register-action .ledger-row button{padding:4px}
+.wide-phone .contracts .register-action>.add-order:not(.supply-link){background:var(--enamel);color:#ffeba7;border:3px double #a16d34}
+.wide-phone .contracts .contract-estimate .cost-lines{margin:0}
+.wide-phone .contracts .forecast-line{background:#faedc8a3;border-bottom:1px solid #99653377;padding:3px 2px}
+.wide-phone .contracts .forecast-line{font-size:15px}
+.wide-phone .contracts .forecast-line strong{font-size:18px}
+.wide-phone .contracts .contract-estimate summary{padding:0;line-height:44px}
+.wide-phone .contracts .quote-options{order:1;margin:0}
+.wide-phone .contracts .register-action :is(.supply-advice,.reserve-help,.supply-link){order:2;margin:0}
+.wide-phone .contracts .royal-submit,.wide-phone .contracts .register-action>.add-order{padding:6px 3px;margin:0}
+.wide-phone .contracts .ledger-row{padding:0}
+.wide-phone .contracts .register-action :is([role=alert],.caution){color:#822310;margin:1px 0;font:bold 14px/1.2 Georgia,serif}
+@container(max-width:555px){
+  .wide-phone .contracts .decree{padding:5px}
+  .wide-phone .contracts .bid-range{font-size:15px}
+  .wide-phone .contracts .register select{font-weight:400;letter-spacing:-.02em;padding:3px}
+  .wide-phone .contracts .decree .lot-terms dt{font-size:13px}
+  .wide-phone .contracts .register-action>.add-order{font-size:14px;gap:3px}
+  .wide-phone .contracts .delivery-label{display:none}
+  .wide-phone .contracts .decree .royal-crest{width:38px}
+  .wide-phone .contracts .decree p,.wide-phone .contracts .register-action>.market-note{font-size:13px}
+  .wide-phone .contracts .decree .lot-terms{font-size:14px}
+  .wide-phone .contracts .guild-ribbon{padding:4px;gap:0}
+  .wide-phone .contracts .guild-ribbon h2{font-size:16px}
+  .wide-phone .contracts .guild-ribbon svg{display:none}
+  .wide-phone .contracts .quote-fields{font-size:13px}
+  .wide-phone .contracts .forecast-line{font-size:14px;gap:2px}
+}
+
+/* One edition, with the masthead or the selected sources on the left
+   and all six current or archived prices on the right. */
+.wide-phone .panel-change:has(>.press-nav+.gazette){
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);
+  align-items:start;gap:6px 10px
+}
+.wide-phone .press-nav:has(+.gazette){width:100%;margin:0;grid-area:1/1}
+.wide-phone .gazette{display:contents}
+.wide-phone .gazette .dispatch-line{
+  grid-area:1/2;margin:0;padding:0;border-block:1px solid #996333;
+  flex-wrap:nowrap;gap:3px;font-size:15px;min-width:0
+}
+.wide-phone .gazette .dispatch-line select{min-width:0;max-width:60%;padding-inline:3px}
+.wide-phone .gazette>:is(.front-page,.dispatch-detail){grid-area:2/1;min-width:0}
+.wide-phone .gazette>:is(.tavern,.bulletin){grid-column:1/-1}
+.wide-phone .gazette .masthead{grid-template-columns:1fr auto 1fr;padding:3px 0;gap:2px}
+.wide-phone .gazette .masthead h2{font-size:clamp(18px,3.1cqi,26px)}
+.wide-phone .gazette .masthead .engraving{max-width:95px;justify-self:center}
+.wide-phone .gazette .masthead small{font-size:10px;letter-spacing:.09em}
+.wide-phone .front-page{display:flex;flex-direction:column}
+.wide-phone .gazette .lead-story{display:contents;text-align:center}
+.wide-phone .gazette .lead-story p{order:1}
+.wide-phone .gazette .fair-story{order:1}
+.wide-phone .gazette .lead-story h3{padding:6px 2px 2px}
+.wide-phone .gazette .lead-story h3{font-size:clamp(18px,3.2cqi,24px)}
+.wide-phone .gazette .lead-story p{font-size:15px}
+.wide-phone .gazette .fair-story{margin:4px 0 0;padding:2px 0 5px}
+.wide-phone .gazette .fair-story h3{font-size:18px;margin-bottom:5px}
+.wide-phone .gazette .fair-story p{font-size:14px;margin-top:6px}
+.wide-phone .gazette .fair-stalls>:is(div,button){padding:3px;gap:4px;min-height:46px}
+.wide-phone .gazette .fair-stalls .ware{width:30px}
+.wide-phone .gazette .fair-stalls small{font-size:14px}
+.wide-phone .gazette .herald-list{grid-area:2/2;min-width:0}
+.wide-phone .herald-list .market-note{margin:5px 0;font-size:14px}
+.wide-phone .report-choices button{
+  display:grid;grid-template-columns:auto 1fr auto;text-align:left;
+  align-items:center;gap:2px 5px;min-height:clamp(46px,16dvh,77px);padding:5px 7px
+}
+.wide-phone .report-choices .ware{width:clamp(25px,4.1cqi,35px);grid-row:1/3}
+.report-choices button>span:nth-child(2){display:contents}
+.report-choices button b{align-self:end;font-size:16px}
+.report-choices button small{grid-area:2/2/3/4;align-self:start;font-size:14px}
+.report-choices button strong{align-self:end;font-size:15px;color:#6a3311}
+.wide-phone .dispatch-detail header,.dispatch-detail h3{display:flex;align-items:center;gap:5px}
+.wide-phone .dispatch-detail header{justify-content:space-between;border-block:3px double #8f591c;padding:2px 0}
+.wide-phone .dispatch-detail h3{font-size:21px;margin:0}
+.wide-phone .dispatch-detail button{padding:4px 7px;border:1px solid #9d6332;background:#fff2cd80;color:#542812;font-weight:bold}
+.wide-phone .dispatch-detail .dispatch-sources{padding-block:9px;font-size:16px}
+.wide-phone .dispatch-detail .gazette-price{border-top:1px solid #8d502f}
+.wide-phone .dispatch-detail .gazette-price button{background:var(--enamel);border:3px double #d6a454;color:#ffe6a4}
+@container market-desk (max-width:650px){
+  .wide-phone .panel-change:has(>.press-nav+.gazette){gap:4px 6px}
+  .wide-phone .press-nav:has(+.gazette) button{padding:4px 1px;font-size:14px}
+  .wide-phone .gazette .dispatch-line{font-size:14px}
+  .wide-phone .gazette .dispatch-line select{font-size:16px}
+  .wide-phone .gazette .report-choices button{padding:4px;gap:1px 2px;grid-template-columns:0 1fr auto}
+  .wide-phone .report-choices .ware{visibility:hidden;width:0}
+  .wide-phone .report-choices button b,.wide-phone .report-choices button strong{font-size:14px}
+  .wide-phone .report-choices button small{font-size:13px}
+  .wide-phone .gazette .fair-stalls{gap:3px}
+  .wide-phone .gazette .fair-stalls :is(.ware,svg){display:none}
+  .wide-phone .gazette .fair-stalls small{font-size:13px}
+  .wide-phone .gazette .fair-story h3,.wide-phone .gazette .trade-heading{font-size:16px}
+  .wide-phone .dispatch-detail h3{font-size:17px}
+  .wide-phone .dispatch-detail .dispatch-sources{font-size:14px;padding-block:6px}
+  .wide-phone .dispatch-detail .dispatch-sources>div{padding-inline:4px}
+  .wide-phone .dispatch-detail button{font-size:14px;padding-inline:4px}
+}
+
+@media(max-height:345px){
+  .inside.dialog-chat:has(.wide-phone :is(.contracts,.companies,.gazette)) .header{min-height:44px;padding-block:1px}
+  .inside.dialog-chat .room-layout.is-game:has(.wide-phone :is(.contracts,.companies,.gazette)){padding-block:1px}
+  .inside .wide-phone.exchange:has(.companies,.contracts,.gazette){padding-block:4px}
+  .wide-phone .contracts .register-action>h3:first-child{padding:3px}
+  .wide-phone .contracts .register-action{gap:3px}
+  .wide-phone .contracts .decree .lot-terms>div{padding:2px}
+  .wide-phone .companies .charter-detail>div{padding-block:1px}
+  .wide-phone .companies .charter-detail{font-size:14px}
+  .wide-phone .contracts .decree .royal-crest{max-width:44px}
+  .wide-phone .contracts .register-action{padding-block:5px}
+  .wide-phone .contracts .decree .lot-terms{font-size:14px}
+  .wide-phone .companies .estate-choices .engraving{width:80px}
+  .wide-phone .gazette .report-choices button{min-height:46px}
+}

@@ -27,8 +27,10 @@ The map opens at the start of each day unless you switch it off. Choose a landma
 - **Trade** shows all six goods, their prices, stock and daily changes. Tap a good to open its ticket. On landscape phones, tap another price beside the ticket to switch goods. If you have unsaved edits, cancel the switch to keep them. **All prices** returns to the full list.
 - Review the cash reserved for a buy or net proceeds at your minimum for a sale. The fee is already included. Tap **Break-even** for the calculation. Adding or updating an order opens **Orders**.
 - **Orders** lists saved decisions. Edit or remove a trade, choose another good or confirm End Day. If the ticket has unsaved changes, follow the link to finish editing it. **Locked** opens the same sheet after submitting.
-- **News** opens the Herald. Tap a good to compare both sources, see which reports are rumours and go to its ticket. The tabs above the paper open the Spy Report and Tavern.
+- **News** opens the Herald. Tap a good to compare both sources, see which reports are rumours and go to its ticket. In landscape, the other five goods stay in view. Tap **Headlines** to return to the front page, or select an earlier day to check how the forecasts turned out. The tabs above the paper open the Spy Report and Tavern.
 - **More** shows available cash after reservations. Tap **Inventory** for stock and finances. Under **Ventures**, check business income, royal delivery deadlines and past auctions. Under **Records**, use **Report** for your trades, **History** for market prices and **Standings** for player ranks.
+- In **Businesses**, turn the phone sideways and tap any of the four illustrations to check its price, market and estimated gain. **Reserve** or **Switch** changes your selection. You can still compare all four businesses below.
+- In **Contracts**, read the decree beside the sealed bid. The bid is for the entire lot. Compare affordable quotes to try an amount, then **Add sealed quote** or **Update quote** to save it. Check how much you stand to lose if you miss delivery.
 - If you leave an edited ticket to check another screen, **More → Resume** returns to the same good, quantity and limit. Unsaved changes apply only after you add or update the order. Save before switching goods or refreshing.
 - At the finish, **Report** and **Standings** move to the main bar. **More** keeps the Herald archive, businesses, contracts, price history and auction results.
 - **Map** returns to the kingdom. Use the chat icon at the top to see the room conversation.
@@ -228,6 +230,10 @@ The November selections are the visual baseline. Keep the crowned lion, night bl
 - Check both title themes, keyboard focus, create and join, return to menu, help and settings. On a saved seat a refresh restores the room directly.
 
 ### Phone regression checks
+
+- At 568 × 320 and 844 × 390, check all four businesses, switch a reservation, rotate and remove it. Compare the remaining cash with Orders. Inspecting a business should leave cash unchanged.
+- Enter a valid bid and rotate before saving it. Check that the same amount, deposit and supply reserve appear. Try a comparison, save the bid and edit it. Check the draft and the new amount separately. Verify that a locked or archived contract has no submit button.
+- On the landscape Herald, select each good, rotate with a report open, then return to Headlines. Compare both fair goods with the current edition. Check that old editions show the close without a trade button. Test cancelling a switch from an unfinished trade.
 
 - At 568 × 320 and 844 × 390, open Trade. Check all six prices, select Spices, set 15 units and a £55 limit. The buy should reserve £830 including a £5 fee. Verify both steppers, the total and Add buy order are in view with the keyboard closed.
 - Rotate to portrait and back. Check the quantity, side and limit. Tap another good and cancel, then open All prices and return to Spices. Try an invalid £37 limit and check that Use quote restores a valid price.

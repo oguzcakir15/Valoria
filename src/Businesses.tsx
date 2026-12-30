@@ -1,3 +1,4 @@
+import {useState} from 'react'
 import {Landmark} from 'lucide-react'
 import {Change,money} from './marketInfo'
 import {companies,sum,maintenance,purchaseGain,closingValue,type BusinessBook} from './businessModel'
@@ -5,10 +6,12 @@ import './chronicle.css'
 
 const markets=['Wheat','Wood','Iron','All goods']
 
-export function Businesses({pocket,book,day,days,funds,selected,choose,locked,done,review}:{
-  pocket:boolean;book:BusinessBook;day:number;days:number;funds:number;selected:number|null
+export function Businesses({wide,pocket,book,day,days,funds,selected,choose,locked,done,review}:{
+  wide:boolean;pocket:boolean;book:BusinessBook;day:number;days:number;funds:number;selected:number|null
   choose:(id:number|null)=>void;locked:boolean;done:boolean;review:()=>void
 }){
+  const [reading,read]=useState<number|null>(null)
+  const focus=reading??(selected??1)-1
   const owned=book.holdings
   const current=book.log.find(row=>row.day===day)
   const portfolio=selected?[...owned,selected]:owned
@@ -25,7 +28,7 @@ export function Businesses({pocket,book,day,days,funds,selected,choose,locked,do
     const label=active?'Remove':short>0?money(short)+' short':selected?'Switch':'Reserve'
     return <button aria-pressed={active} disabled={!active&&short>0}
       aria-label={label+(label==='Switch'?' to ':' ')+companies[i]}
-      onClick={()=>choose(active?null:i+1)}>{label}</button>
+      onClick={()=>{read(i);choose(active?null:i+1)}}>{label}</button>
   }
   const gain=(i:number)=>purchaseGain(costs,book.costs[i],book.base[i],day,days)
   function line(label:string,cell:(i:number)=>React.ReactNode){
@@ -53,6 +56,22 @@ export function Businesses({pocket,book,day,days,funds,selected,choose,locked,do
       </tbody>
     </table>
   )
+  const count=(i:number)=>owned.filter(id=>id===i+1).length
+  function terms(i:number){
+    return <div className="charter-detail" aria-live={wide?"polite":undefined}>
+      {wide&&<h3>{companies[i]} <span>{money(book.costs[i])}</span></h3>}
+      <div>Market <b>{markets[i]}</b></div>
+      <div>Base income <b>{money(book.base[i])} / day</b></div>
+      <div>Owned <b>{count(i)}</b></div>
+      {count(i)>0&&<div>Earned today <b>{money(current?.income[i]??0)}</b></div>}
+      {canBuy&&<div>Est. gain by the end <Change value={gain(i)}/></div>}
+      {wide&&day===days&&canBuy&&<b className="caution">Final day · No income</b>}
+      {canBuy&&<div className="deed-actions">
+        {purchase(i)}
+        {wide&&selected&&<button className="see-orders" onClick={review}>Review orders</button>}
+      </div>}
+    </div>
+  }
   return <section className="companies" aria-label="Business District">
     <div className="estate-head">
       <h2><Landmark size={21} aria-hidden/> Business District</h2>
@@ -67,32 +86,31 @@ export function Businesses({pocket,book,day,days,funds,selected,choose,locked,do
       owned.length===3?'You own the maximum of three businesses.':
       'Reserve one purchase per day, separate from trades. Repeat purchases are allowed.'}
       {' '}{!done&&(day===days?'A purchase today earns no income.':'Income starts tomorrow and varies with the market.')}</p>
-    {pocket?<div className="charter-list">
-      {companies.map((name,i)=>{
-        const count=owned.filter(id=>id===i+1).length
-        return <details key={name} className={selected===i+1?'chosen':''}>
-          <summary>
-            <span className={'engraving estate-'+i} aria-hidden/>
-            <span><b>{name}{count>0?' × '+count:''}</b>
-              <small>{selected===i+1?(locked?'Locked':'Reserved'):money(book.base[i])+' base / day'}</small>
-            </span>
-            <strong>{money(book.costs[i])}</strong>
-          </summary>
-          <div className="charter-detail">
-            <div>Market <b>{markets[i]}</b></div>
-            <div>Base income <b>{money(book.base[i])} / day</b></div>
-            <div>Owned <b>{count}</b></div>
-            {count>0&&<div>Earned today <b>{money(current?.income[i]??0)}</b></div>}
-            {canBuy&&<div>Est. gain by the end <Change value={gain(i)}/></div>}
-            {canBuy&&purchase(i)}
-          </div>
-        </details>
-      })}
+    {wide?<div className="charter-spread">
+      <div className="estate-choices" role="group" aria-label="Choose a business to inspect">
+        {companies.map((name,i)=><button key={name} aria-pressed={focus===i} onClick={()=>read(i)}>
+          <span className={'engraving estate-'+i} aria-hidden/>
+          <b>{name}</b>
+          <span>{selected===i+1?(locked?'Locked':'Reserved'):money(book.costs[i])}</span>
+        </button>)}
+      </div>
+      {terms(focus)}
+    </div>:pocket?<div className="charter-list">
+      {companies.map((name,i)=><details key={name} className={selected===i+1?'chosen':''} open={reading===i}>
+        <summary onClick={e=>{e.preventDefault();read(reading===i?null:i)}}>
+          <span className={'engraving estate-'+i} aria-hidden/>
+          <span><b>{name}{count(i)>0?' × '+count(i):''}</b>
+            <small>{selected===i+1?(locked?'Locked':'Reserved'):money(book.base[i])+' base / day'}</small>
+          </span>
+          <strong>{money(book.costs[i])}</strong>
+        </summary>
+        {terms(i)}
+      </details>)}
     </div>:comparison}
     {selected&&!done&&<div className="reservation">
       <div role="status"><strong>{companies[selected-1]} · {money(book.costs[selected-1])} {locked?'locked':'reserved'}</strong>
         <span>Cash available {money(remaining)} · New closing value {money(projected)}</span></div>
-      {!locked&&<button className="primary-action" onClick={review}>Review orders →</button>}
+      {!locked&&!wide&&<button className="primary-action" onClick={review}>Review orders →</button>}
     </div>}
     {pocket&&<details className="compare-charters"><summary>Compare all four businesses</summary>{comparison}</details>}
     <details className="charter-rules" open={!pocket}><summary>Income, closing value & maintenance</summary>

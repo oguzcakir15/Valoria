@@ -1,3 +1,4 @@
+import {useState} from 'react'
 import {FairStory} from './Fair'
 import {supplyRun} from './liquidity'
 import {SpyReport,WhisperNetwork,Tips,campaignNote,surveyNote,type Desk} from './Intelligence'
@@ -60,17 +61,18 @@ export function MarketSignals({s,good,previous}:{s:Sheet;good:number;previous?:n
   </section>
 }
 
-type IssueSelection={day:number;choose:(day:number)=>void}
-export function News({s,pocket,open,desk,page,show,day,choose}:IssueSelection&{s:Sheet;pocket:boolean;desk:Desk;page:string;show:(label:string)=>void;open:(good:number)=>void}){
+type IssueSelection={wide:boolean;day:number;choose:(day:number)=>void}
+export function News({s,wide,pocket,open,desk,page,show,day,choose}:IssueSelection&{s:Sheet;pocket:boolean;desk:Desk;page:string;show:(label:string)=>void;open:(good:number)=>void}){
   return <>
     <nav className="press-nav" aria-label="News and intelligence">
       {['Herald','Spy Report','Tavern'].map(label=><button key={label} aria-pressed={page===label} onClick={()=>show(label)}>{label}</button>)}
     </nav>
-    {page==='Herald'?<Herald s={s} pocket={pocket} open={open} day={day} choose={choose}/>:page==='Spy Report'?<SpyReport s={s} desk={desk}/>:<WhisperNetwork s={s} desk={desk}/>}
+    {page==='Herald'?<Herald key={day} wide={wide} s={s} pocket={pocket} open={open} day={day} choose={choose}/>:page==='Spy Report'?<SpyReport s={s} desk={desk}/>:<WhisperNetwork s={s} desk={desk}/>}
   </>
 }
 
-function Herald({s,pocket,open,day,choose}:IssueSelection&{s:Sheet;pocket:boolean;open:(good:number)=>void}){
+function Herald({s,wide,pocket,open,day,choose}:IssueSelection&{s:Sheet;pocket:boolean;open:(good:number)=>void}){
+  const [reading,read]=useState<number|null>(null)
   const issue=s.news.find(n=>n.day===day)
   if(!issue)return <p>{s.phase==='results'?'No editions were recorded for this match.':'The first edition arrives next trading day.'}</p>
   const survey=s.intel.surveys.find(x=>x.day===day)
@@ -115,12 +117,50 @@ function Herald({s,pocket,open,day,choose}:IssueSelection&{s:Sheet;pocket:boolea
       {items===notices&&almanac}
     </section>
   }
-  return <section className="gazette" aria-label="The Valoria Herald">
+  const masthead=(
     <div className="masthead">
       <span className="engraving herald-rider" aria-hidden/>
       <h2><small>Kingdom of Valoria</small>The Valoria Herald</h2>
       <span className="engraving herald-port" aria-hidden/>
     </div>
+  )
+  function summary(i:number){
+    const [a,b]=reports[i]
+    const price=close?.prices[i]??start?.[i]??a.quote
+    const moves=[direction(a),direction(b)]
+    const d=moves[0]||moves[1]
+    const rated=[a,b].some(r=>r.tier==='credible'&&direction(r)!==0)
+    const label=moves[0]*moves[1]<0?'Sources disagree':!d?'No clear forecast':
+      (rated?'Credible':'Rumour')+(d>0?' · rise':' · fall')
+    return <>
+      <Ware id={i+1}/><span><b>{goods[i]}</b><small>{label}</small></span>
+      <strong>{price!=null?money(price):'—'}</strong>
+    </>
+  }
+  function evidence(i:number){
+    const [a,b]=reports[i]
+    const name=goods[i],from=start?.[i]??a.quote,to=close?.prices[i]
+    return <>
+      <div className="dispatch-sources">
+        {[a,b].map((report,j)=>{
+          const assessment=review(report,from,to)
+          return <div key={j}>
+            <Source report={report} label={j?'Regional supplier':'Merchant press'} previous={previous?.[i]}/>
+            {assessment&&<small>{assessment}</small>}
+          </div>
+        })}
+      </div>
+      <div className="gazette-price">
+        {from!=null&&<span>Open <b>{money(from)}</b></span>}
+        {to!=null&&<><span>Close <b>{money(to)}</b></span>
+          {from!=null&&(to===from?<b>Unchanged</b>:<Change value={to-from}/>)}</>}
+        <SupplyLabel level={close?.supply?.[i]}/>
+        {live&&<button aria-label={'View '+name+' quote'} onClick={()=>open(i+1)}>{s.ready?'View quote':'Trade '+name} →</button>}
+      </div>
+    </>
+  }
+  return <section className="gazette" aria-label="The Valoria Herald">
+    {!wide&&masthead}
     <div className="dispatch-line">
       <b>{live?'Morning edition':close?'Market closed':'No settlement'}</b>
       {!pocket&&<span>{clashes===0?'No opposing forecasts':'Sources disagree on '+clashes+(clashes===1?' good':' goods')}</span>}
@@ -128,12 +168,21 @@ function Herald({s,pocket,open,day,choose}:IssueSelection&{s:Sheet;pocket:boolea
         {s.news.map(n=><option key={n.day} value={n.day}>Day {n.day}{n.fair?.day===n.day?' · Fair':''}{n.event?' · Event':''}</option>)}
       </select>
     </div>
-    {issue.fair&&<FairStory fair={issue.fair} day={day} prices={start} close={close?.prices} open={live?open:undefined}/>}
-    <header className="lead-story">
-      <h3>{lead}</h3>
-      {issue.outlook&&<p>{forecasts[issue.outlook]}</p>}
-      {close&&!issue.event&&<p>No surprise event at this close.</p>}
-    </header>
+    {wide&&reading!=null?<section className="dispatch-detail" aria-live="polite" aria-label={goods[reading]+' reports'}>
+      <header>
+        <h3><Ware id={reading+1}/>{goods[reading]}</h3>
+        <button onClick={()=>read(null)}>‹ Headlines</button>
+      </header>
+      {evidence(reading)}
+    </section>:<div className="front-page">
+      {wide&&masthead}
+      {issue.fair&&<FairStory fair={issue.fair} day={day} prices={start} close={close?.prices} open={live?open:undefined}/>}
+      <header className="lead-story">
+        <h3>{lead}</h3>
+        {issue.outlook&&<p>{forecasts[issue.outlook]}</p>}
+        {close&&!issue.event&&<p>No surprise event at this close.</p>}
+      </header>
+    </div>}
     {!pocket&&<div className="news-columns">
       {column('Credible reports',credible)}
       {column('Unverified rumours',rumours)}
@@ -143,38 +192,18 @@ function Herald({s,pocket,open,day,choose}:IssueSelection&{s:Sheet;pocket:boolea
       {survey&&<p className="bulletin">Private survey · {surveyNote(survey)}</p>}
       {campaign?.outcome&&<p className="bulletin">Your campaign · {campaignNote(campaign)}</p>}
     </>}
-    <h3 className="trade-heading">{pocket?'Reports & prices':'Trade notices'}</h3>
-    {pocket&&<div className="herald-list" key={day}>
-      {reports.map(([a,b],i)=>{
-        const name=goods[i],from=start?.[i]??a.quote,to=close?.prices[i]
-        const moves=[direction(a),direction(b)]
-        const d=moves[0]||moves[1]
-        const rated=[a,b].some(r=>r.tier==='credible'&&direction(r)!==0)
-        const label=moves[0]*moves[1]<0?'Sources disagree':!d?'No clear forecast':
-          (rated?'Credible':'Rumour')+(d>0?' · rise':' · fall')
-        return <details key={name}>
-          <summary><Ware id={i+1}/><span><b>{name}</b><small>{label}</small></span>
-            <strong>{to!=null?money(to):from!=null?money(from):'—'}</strong>
-          </summary>
-          <div className="dispatch-sources">
-            {[a,b].map((report,j)=>{
-              const assessment=review(report,from,to)
-              return <div key={j}>
-                <Source report={report} label={j?'Regional supplier':'Merchant press'} previous={previous?.[i]}/>
-                {assessment&&<small>{assessment}</small>}
-              </div>
-            })}
-          </div>
-          <div className="gazette-price">
-            {from!=null&&<span>Open <b>{money(from)}</b></span>}
-            {to!=null&&<><span>Close <b>{money(to)}</b></span>
-              {from!=null&&(to===from?<b>Unchanged</b>:<Change value={to-from}/>)}</>}
-            <SupplyLabel level={close?.supply?.[i]}/>
-            {live&&<button aria-label={'View '+name+' quote'} onClick={()=>open(i+1)}>{s.ready?'View quote':'Trade '+name} →</button>}
-          </div>
-        </details>
-      })}
-      <p className="market-note">{clashes===0?'No opposing forecasts.':'Sources disagree on '+clashes+(clashes===1?' good.':' goods.')}</p>
+    {!pocket&&<h3 className="trade-heading">Trade notices</h3>}
+    {pocket&&<div className="herald-list">
+      <h3 className="trade-heading">Reports &amp; prices</h3>
+      {wide?<div className="report-choices" role="group" aria-label="Compare sources by good">
+        {reports.map((_,i)=><button key={i} aria-pressed={reading===i} onClick={()=>read(reading===i?null:i)}>
+          {summary(i)}
+        </button>)}
+      </div>:reports.map((_,i)=><details key={i} open={reading===i}>
+        <summary onClick={e=>{e.preventDefault();read(reading===i?null:i)}}>{summary(i)}</summary>
+        {evidence(i)}
+      </details>)}
+      <p className="market-note">{wide&&'Tap a good to compare sources. '}{clashes===0?'No opposing forecasts.':'Sources disagree on '+clashes+(clashes===1?' good.':' goods.')}</p>
       {almanac}
     </div>}
 

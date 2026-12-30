@@ -53,7 +53,7 @@ type Details={
   save:(amount:number|null)=>void;review:()=>void;trade:(good:number,units?:number)=>void
 }
 
-function Forecast({s,t,orders,ledger,payment,locked,trade}:Pick<Details,'s'|'orders'|'ledger'|'locked'|'trade'>&{t:Tender;payment:number|null}){
+function Forecast({s,t,orders,ledger,payment,locked,trade,children}:Pick<Details,'s'|'orders'|'ledger'|'locked'|'trade'>&{t:Tender;payment:number|null;children?:React.ReactNode}){
   const {owned,missing,order}=needs(s,t,orders)
   const plan=estimate(s,t,orders,ledger,payment??0)
   const {short,pending,profit}=plan
@@ -69,7 +69,7 @@ function Forecast({s,t,orders,ledger,payment,locked,trade}:Pick<Details,'s'|'ord
   return <>
     {payment!=null&&!(active&&!left&&short>0&&s.ready)&&<div className="contract-estimate">
       <div className="forecast-line" aria-live="polite">
-        <span>Estimated {profit<0?'loss':'profit'} on delivery</span>
+        <span>Estimated {profit<0?'loss':'profit'}<span className="delivery-label"> on delivery</span></span>
         <strong className={profit<0?'loss':'gain'}>{profit<0?'−':profit>0?'+':''}{money(Math.abs(profit))}</strong>
       </div>
       {plan.atRisk&&<p className="caution">Thin margin · Paying £5 more per unit for the remaining {short} would {profit===0?'turn this into a loss':'wipe out your estimated profit'}.</p>}
@@ -88,6 +88,7 @@ function Forecast({s,t,orders,ledger,payment,locked,trade}:Pick<Details,'s'|'ord
         </div>
       </details>
     </div>}
+    {children}
     <div tabIndex={-1} className={'supply-advice '+(!missing?'covered':urgent?'urgent':'')}>
       <b><Icon size={17} aria-hidden/>{title}</b>
       {!missing?<span>{active?'The Crown will collect the goods automatically.':'You have enough stock after planned sales.'}</span>:<>
@@ -110,7 +111,7 @@ function Forecast({s,t,orders,ledger,payment,locked,trade}:Pick<Details,'s'|'ord
   </>
 }
 
-export function Contracts({s,orders,quote,funds,locked,save,review,trade,ledger,text,edit,example,guild}:Details){
+export function Contracts({wide,s,orders,quote,funds,locked,save,review,trade,ledger,text,edit,example,guild}:Details&{wide:boolean}){
   const tender=s.contracts.find(t=>t.status==='open')
   const active=activeContract(s)
   const comparison=useRef<HTMLDetailsElement>(null)
@@ -121,7 +122,8 @@ export function Contracts({s,orders,quote,funds,locked,save,review,trade,ledger,
     if(!details)return
     details.open=false
     details.querySelector('summary')?.focus({preventScroll:true})
-    fields.current?.scrollIntoView({block:'start'})
+    const target=wide?fields.current?.closest('.contracts'):fields.current
+    target?.scrollIntoView({block:'start'})
   }
   const amount=s.ready?String(quote??''):text??String(quote??tender?.cap??'')
   const value=Number(amount)
@@ -139,7 +141,18 @@ export function Contracts({s,orders,quote,funds,locked,save,review,trade,ledger,
     bidOptions(tender.cap,estimate(s,tender,orders,ledger,0).cost,funds-cover):[]
   const payment=active?.payment??(!problem?value:null)
   const bond=active?.bond??deposit(value)
-  return <section className="contracts" aria-label="Royal contracts">
+  const risk=selected===current&&payment!=null&&<p className="market-note delivery-risk"><b>Missed delivery costs {money(bond+fine(payment))}</b> · {money(bond)} deposit + {money(fine(payment))} fine. Deliver to recover the deposit.</p>
+  const showRange=bidding&&(!s.ready||quote!=null)
+  const actions=<>
+    {!active&&!locked&&(!wide||quote!==value)&&<button className="royal-submit" disabled={!!problem||quote===value} onClick={()=>save(value)}>
+      {quote===value?'Quote added':quote?'Update quote':'Add sealed quote'}</button>}
+    {!active&&quote!=null&&<div className="ledger-row"><b>{s.ready?'Sealed':'Draft'} · {money(quote)}</b>
+      {!locked&&<button onClick={()=>save(null)}>Remove quote</button>}</div>}
+    {(active||quote!=null)&&<button className="add-order" onClick={review}>
+      {wide&&!active&&quote===value&&<span aria-hidden>{s.ready?'Sealed':'Draft'} {money(quote)} · </span>}Review orders
+    </button>}
+  </>
+  return <section className="contracts" aria-label="Royal contracts" data-commission={!!active&&selected===active||undefined}>
     <div className="guild-ribbon"><h2><Crown size={22} aria-hidden/> Royal contracts</h2><span>Day {s.day}</span></div>
     {s.crownDebt>0&&<p role="status">Unpaid Crown fine · {money(s.crownDebt)}. Repayments come from available morning cash. Any remaining debt reduces your final score.</p>}
     {!current&&<p>{s.phase==='results'?'The Crown has closed its books.':'No new tender today. Invitations can appear until the last three days.'}</p>}
@@ -149,8 +162,8 @@ export function Contracts({s,orders,quote,funds,locked,save,review,trade,ledger,
           t===active?'Yours':t===tender?(active?'Unavailable':s.ready?'Locked':'Open'):t.status}))}/>
       <article className="decree">
         <span className="royal-crest" aria-hidden/>
-        <div className="proclamation">By Royal Decree</div>
-        <p>Issued on Day {selected.day}</p>
+        <div className="proclamation">{wide?'Decree · Day '+selected.day:'By Royal Decree'}</div>
+        {!wide&&<p>Issued on Day {selected.day}</p>}
         <div className="decree-goods"><Ware id={selected.good}/><h3>{lot(selected)}</h3></div>
         <dl className="lot-terms">
           <div><dt>{selected.payment!=null?'Payment':'Crown budget'}</dt><dd>{money(selected.payment??selected.cap)}</dd></div>
@@ -160,6 +173,7 @@ export function Contracts({s,orders,quote,funds,locked,save,review,trade,ledger,
             <div><dt>Unit price</dt><dd>{money(s.prices[selected.good-1])}</dd></div>
           </>}
         </dl>
+        {wide&&risk}
         {bidding&&<p>Lowest quote wins. Ties are drawn by lot.</p>}
         {selected===active&&<p>The Crown collects after trading on the due date. Keep the required goods in stock.</p>}
       </article>
@@ -170,11 +184,13 @@ export function Contracts({s,orders,quote,funds,locked,save,review,trade,ledger,
         {selected.quote!=null&&<span>Your quote · {money(selected.quote)}</span>}
         {current&&<button className="add-order" onClick={()=>select(current.day)}>Return to {active?'your commission':'open tender'}</button>}
       </section>:<>
-        <h3><LockKeyhole size={16} aria-hidden/> {active?'Your commission':'Sealed bidding'}</h3>
+        <h3><LockKeyhole size={16} aria-hidden/> {wide&&showRange?
+          <span className="bid-range">{money(minimumQuote(selected.cap))}–{money(selected.cap)} · £5 steps</span>:
+          active?'Your commission':'Sealed bidding'}</h3>
         {!active&&s.ready&&!quote?<p>Orders locked without a quote.</p>:<>
-        {!active&&<p className="market-note">Quote {money(minimumQuote(selected.cap))} to {money(selected.cap)} for the lot in £5 steps.</p>}
+        {!active&&!wide&&<p className="market-note">Quote {money(minimumQuote(selected.cap))} to {money(selected.cap)} for the lot in £5 steps.</p>}
         {!active&&<div ref={fields} className="quote-fields">
-          <label>Your quote (£)
+          <label>{wide?'Bid (£)':'Your quote (£)'}
             <input inputMode="numeric" value={amount} disabled={locked} onChange={e=>{
               if(/^\d{0,9}$/.test(e.target.value))edit(e.target.value)
             }}/>
@@ -190,21 +206,19 @@ export function Contracts({s,orders,quote,funds,locked,save,review,trade,ledger,
           <p>Lower quotes can win more often. Estimates assume delivery. Select a row to edit your quote, then save it separately.</p>
           <div><span>Quote</span><span>Deposit</span><span>Est. profit</span></div>
           {options.map(o=><button key={o.price} type="button" disabled={locked}
-            aria-pressed={value===o.price} onClick={()=>edit(String(o.price))}>
+            aria-pressed={value===o.price} onClick={()=>wide?tryExample(o.price):edit(String(o.price))}>
             <b>{money(o.price)}</b><span>{money(o.bond)}</span><Change value={o.profit}/>
           </button>)}
           {options[0].profit<0&&<p className="caution">Even the highest affordable quote leaves an estimated loss.</p>}
         </details>}
-        <Forecast {...{s,orders,ledger,payment,locked,trade}} t={selected}/>
-        {payment!=null&&<p className="market-note delivery-risk"><b>Missed delivery costs {money(bond+fine(payment))}</b> · {money(bond)} deposit + {money(fine(payment))} fine. Deliver to recover the deposit.</p>}
+        <Forecast {...{s,orders,ledger,payment,locked,trade}} t={selected}>
+          {wide&&actions}
+        </Forecast>
+        {!wide&&risk}
         {!active&&missing>0&&<details className="reserve-help"><summary>How the reserve works</summary>
           <p>The reserve sets cash aside for {missing} missing units at 120% of today’s unit price, rounded to £5, less matching buy commitments. It doesn’t buy goods. Only the winner pays the deposit.</p></details>}
-        {!active&&!locked&&<button className="royal-submit" disabled={!!problem||quote===value} onClick={()=>save(value)}>
-          {quote===value?'Quote added':quote?'Update quote':'Add sealed quote'}</button>}
-        {!active&&quote!=null&&<div className="ledger-row"><b>{s.ready?'Sealed':'Draft'} · {money(quote)}</b>
-          {!locked&&<button onClick={()=>save(null)}>Remove quote</button>}</div>}
-        {(active||quote!=null)&&<button className="add-order" onClick={review}>Review orders</button>}
-        {active&&tender&&<p className="market-note">Today’s tender for {lot(tender)} is unavailable while your contract is active.</p>}
+        {!wide&&actions}
+        {active&&tender&&<p className="market-note other-tender">Today’s tender for {lot(tender)} is unavailable while your contract is active.</p>}
         </>}
       </>}
       </div>
