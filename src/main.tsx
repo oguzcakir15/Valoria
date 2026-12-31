@@ -12,4 +12,5 @@ import './realm.css';
 import {Soundscape} from './Soundscape';
 import './sound.css';
 import './court.css';
+import './arrival.css';
 createRoot(document.getElementById('root')!).render(<Soundscape><App/></Soundscape>);

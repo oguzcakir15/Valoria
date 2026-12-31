@@ -63,7 +63,7 @@ export default function App(){
     screen.addEventListener('change',resize);
     return ()=>screen.removeEventListener('change',resize);
   },[]);
-  const dialogChat=narrowGame&&room&&room.phase!=='lobby';
+  const dialogChat=narrowGame&&!!room;
   const visibleChat=dialogChat&&chatView==='compact'?'closed':chatView;
   const chatOpener=useRef<HTMLButtonElement|null>(null);
   const priorChat=useRef<ChatView>('compact');
@@ -329,15 +329,18 @@ export default function App(){
     const old=previous.current;
     previous.current=room?{id:room.id,phase:room.phase,count:members.length}:null;
     if(!room||old?.id!==room.id||old.phase!=='lobby')return;
-    if(room.phase==='in_game')signal({sound:'bell',text:'The market is open · Day 1'});
+    if(room.phase==='in_game'){
+      interrupt()
+      signal({sound:'bell',text:'The market is open · Day 1'})
+    }
     else if(room.phase==='lobby'&&members.length>old.count)signal({sound:'wood',text:'A merchant joined the lobby'});
-  },[room?.id,room?.phase,members.length,signal]);
+  },[room?.id,room?.phase,members.length,signal,interrupt]);
   const connected=online&&!syncFailed&&connection==='SUBSCRIBED';
   const playerCount=members.length;
   const headerActions=<div className="top-actions">
       {room&&<span className="connection" title={online?'Realtime connection · '+connection:'Offline'}>{connected?<Wifi size={15}/>:<WifiOff size={15}/>}<span>{!online?'Offline':connected?'Connected':'Syncing'}</span></span>}
       {room&&<button className="icon-button pocket-chat" aria-label="Show room conversation" aria-haspopup="dialog" onClick={expandChat}>
-        <MessageCircle size={18}/>{unread>0&&<span className="unread-bubble">{Math.min(unread,99)}</span>}</button>}
+        <MessageCircle size={18}/>{room.phase==='lobby'&&<span className="chat-label">Chat</span>}{unread>0&&<span className="unread-bubble">{Math.min(unread,99)}</span>}</button>}
       <SoundButton/>
       <button className="icon-button" aria-label="Toggle light or dark theme" onClick={()=>setDark(!dark)} title="Change theme">{dark?<Sun size={19}/>:<Moon size={19}/>}</button>
       <button className="icon-button" onClick={()=>setGuide('rules')} aria-label="Help and controls" title="Help"><BookOpen size={19}/></button>
@@ -380,8 +383,18 @@ export default function App(){
             <button type="button" key={String(mode)} aria-pressed={createMode===mode}
               className={createMode===mode?'selected':''} disabled={busy}
               onClick={()=>{setCreateMode(mode);setError('')}}>{mode?'Create room':'Join room'}</button>)}</div>
-          <label className="field-label" htmlFor="nickname">Your merchant name</label>
-          <input autoFocus id="nickname" maxLength={24} autoComplete="nickname" placeholder="e.g. The Golden Fox" value={nickname} onChange={e=>setNickname(e.target.value)}/>
+          <div className="inn-name">
+            <label className="field-label" htmlFor="nickname">Your merchant name</label>
+            <input autoFocus={!matchMedia('(pointer: coarse)').matches} id="nickname" maxLength={24}
+              autoComplete="nickname" enterKeyHint={createMode?'go':'next'} placeholder="e.g. The Golden Fox"
+              value={nickname} onChange={e=>setNickname(e.target.value)}
+              onKeyDown={event=>{
+                if(!createMode&&event.key==='Enter'&&!event.nativeEvent.isComposing){
+                  event.preventDefault()
+                  document.getElementById('invite')?.focus()
+                }
+              }}/>
+          </div>
           {createMode?<fieldset className="campaigns">
             <legend className="field-label">Campaign length</legend>
             <div>{([10,15,30] as const).map((length,i)=>
@@ -389,21 +402,26 @@ export default function App(){
                 <input type="radio" name="days" value={length} checked={days===length} onChange={()=>setDays(length)}/>
                 <span><b>{length} days</b>{['Short','Standard','Grand'][i]}</span>
               </label>)}</div>
-            <p>{days===10?'A good length for your first game.':days===15?'More time to grow your businesses.':'Maintenance is due every fifth morning.'}</p>
+            <p>{days===10?'A good length for your first game.':days===15?'More time to grow your businesses.':'Upkeep is due every fifth morning.'}</p>
           </fieldset>:
-          <><label className="field-label" htmlFor="invite">{legacy?'Older invitation':'Four-digit room code'}</label>
-          <input id="invite" type="text" inputMode={legacy?'text':'numeric'} autoComplete="off"
-            value={roomCode} onChange={e=>{
-              const value=e.target.value.trim().toUpperCase();
-              if(/^[A-F0-9]{10}$/.test(value)){setLegacy(true);setRoomCode(value)}
-              else if((legacy?/^[A-F0-9]{0,10}$/:/^[0-9]{0,4}$/).test(value))setRoomCode(value)
-            }} placeholder={legacy?'A1B2C3D4E5':'0427'} autoCapitalize="characters" spellCheck={false}/>
-          <button type="button" className="switch-code" onClick={()=>{setLegacy(!legacy);setRoomCode('');setError('')}}>{legacy?'Use a four-digit code':'Have a 10-character code?'}</button></>}
+          <div className="inn-code">
+            <label className="field-label" htmlFor="invite">{legacy?'Older invitation':'Four-digit room code'}</label>
+            <input id="invite" type="text" enterKeyHint="go" inputMode={legacy?'text':'numeric'} autoComplete="off"
+              value={roomCode} onChange={e=>{
+                const value=e.target.value.trim().toUpperCase();
+                if(/^[A-F0-9]{10}$/.test(value)){setLegacy(true);setRoomCode(value)}
+                else if(!legacy&&/^\d(?:[ -]?\d){3}$/.test(value))setRoomCode(value.replace(/[ -]/g,''))
+                else if((legacy?/^[A-F0-9]{0,10}$/:/^[0-9]{0,4}$/).test(value))setRoomCode(value)
+              }} placeholder={legacy?'A1B2C3D4E5':'0427'} autoCapitalize="characters" spellCheck={false}/>
+            <button type="button" className="switch-code" onClick={()=>{setLegacy(!legacy);setRoomCode('');setError('')}}>{legacy?'Use a four-digit code':'Have a 10-character code?'}</button>
+          </div>}
           <button type="submit" disabled={!online||restoreFailed||busy||!userId||!isConfigured||(!createMode&&!validCode(roomCode,legacy))} className="primary-action full">
             {busy?'Opening the gates…':createMode?'Create a Private Room':'Enter the Room'}<ArrowRight size={18}/></button>
-          {lastFinish&&!restoreFailed&&online&&<button type="button" className="last-finish" disabled={busy}
-            onClick={()=>void act(()=>attachRoom(lastFinish.id))}>View last results &amp; rematch</button>}
-          <div className="security-note"><Shield size={15}/>Guest play · Use this browser to return.</div>
+          <div className="inn-return">
+            {lastFinish&&!restoreFailed&&online&&<button type="button" className="last-finish" disabled={busy}
+              onClick={()=>void act(()=>attachRoom(lastFinish.id))}>View last results &amp; rematch</button>}
+            <div className="security-note"><Shield size={15}/>Guest · Return in this browser.</div>
+          </div>
         </form>
       </main>:
       <main className={`room-layout ${room.phase==='lobby'?'is-lobby':'is-game'}`}>
@@ -413,9 +431,11 @@ export default function App(){
             <div className="room-heading"><div><span className="kicker">WELCOME, {myName.toUpperCase()}</span><h1>The Merchant’s Inn</h1><p>{playerCount<2?'Invite at least one more merchant to begin.':isHost?'Start once everyone has joined.':'The host will start the game.'}</p></div><button className="tutorial-link" onClick={practice}><BookOpen size={17}/> Learn to play</button></div>
             <div className="lobby-columns" data-guide="Lobby">
               <section className="parchment room-card"><div className="card-title"><Users size={19}/> <h2>The Merchant Council</h2><span className="pill">{playerCount} / 4</span></div>
-                <div className="player-list">{members.map((m,i)=><div className="player-entry" key={m.user_id}><span className={`avatar avatar-${i}`} aria-hidden="true">{['I','II','III','IV'][i]}</span><div className="player-descriptor"><strong>{m.nickname}</strong><small>{m.user_id===room.host_id?'Guild master':m.user_id===userId?'You · Merchant':'Fellow merchant'}</small></div>{m.user_id===room.host_id?<Crown size={17} className="gold"/>:<Check size={16}/>}</div>)}{Array.from({length:Math.max(0,4-playerCount)}).map((_,i)=><div className="waiting-player" key={i}><span className="waiting-avatar">+</span><span>Awaiting a merchant…</span></div>)}</div>
+                <div className="player-list">{members.map((m,i)=><div className="player-entry" key={m.user_id}><span className={`avatar avatar-${i}`} aria-hidden="true">{['I','II','III','IV'][i]}</span><div className="player-descriptor"><strong>{m.nickname}</strong><small>{m.user_id===userId&&'You · '}{m.user_id===room.host_id?'Guild master':m.user_id===userId?'Merchant':'Fellow merchant'}</small></div>{m.user_id===room.host_id?<Crown size={17} className="gold"/>:<Check size={16}/>}</div>)}{Array.from({length:Math.max(0,4-playerCount)}).map((_,i)=><div className="waiting-player" key={i}><span className="waiting-avatar">+</span><span>Awaiting a merchant…</span></div>)}</div>
               </section>
-              <section className="parchment invite-card"><div className="card-title"><Shield size={19}/><h2>Room Charter</h2></div><span className="field-label">INVITATION CODE</span><Invitation key={room.code} code={room.code}/><div className="charter-line"><span>Campaign</span><strong>{room.game_days} days</strong></div><div className="charter-line"><span>Participation</span><strong>{playerCount} of 4 merchants</strong></div><div className="charter-line"><span>Room privacy</span><strong>Invitation only</strong></div><div className="charter-actions">{isHost?<button disabled={!online||busy||!canStart} className="primary-action" onClick={start}>{busy?'Opening…':'Begin the Journey'}<ArrowRight size={16} aria-hidden/></button>:<div className="muted waiting-text">Waiting for the guild master to begin…</div>}<button disabled={!online||busy} className="text-action" onClick={leave}><LogOut size={15}/> Leave the Inn</button></div></section>
+              <section className="parchment invite-card"><div className="card-title"><Shield size={19}/><h2>Room Charter</h2></div><span className="field-label">INVITATION CODE</span>
+                <div className="inn-invitation"><strong>Private code</strong><span>{room.game_days} days</span></div>
+                <Invitation key={room.code} code={room.code}/><div className="charter-line"><span>Campaign</span><strong>{room.game_days} days</strong></div><div className="charter-line"><span>Participation</span><strong>{playerCount} of 4 merchants</strong></div><div className="charter-line"><span>Room privacy</span><strong>Invitation only</strong></div><div className="charter-actions">{isHost?<button disabled={!online||busy||!canStart} className="primary-action" onClick={start}>{busy?'Opening…':'Begin the Journey'}<ArrowRight size={16} aria-hidden/></button>:<div className="muted waiting-text">Waiting for the guild master to begin…</div>}<button disabled={!online||busy} className="text-action" onClick={leave}><LogOut size={15}/> Leave the Inn</button></div></section>
             </div>
           </>:
           <Suspense fallback={<p role="status">Opening the exchange…</p>}>
@@ -427,14 +447,14 @@ export default function App(){
           }}/>
           </Suspense>}
         </section>
-        <ChatPanel key={room.id} round={round} calls={calls} posted={posted} online={online} view={visibleChat} room={room} myId={userId!} names={visibleNames} messages={messages} onSend={send} onExpand={expandChat} onCompact={()=>setChatView('compact')} onCancel={()=>setChatView(priorChat.current)} onClose={event=>{chatOpener.current??=event.currentTarget;setChatView('closed')}} muted={muted} onMute={()=>setMuted(v=>!v)}/>
+        <ChatPanel key={room.id} round={round} calls={calls} posted={posted} online={online} view={visibleChat} room={room} myId={userId!} names={visibleNames} messages={messages} onSend={send} onExpand={expandChat} onCompact={dialogChat&&room.phase==='lobby'?undefined:()=>setChatView('compact')} onCancel={()=>setChatView(priorChat.current)} onClose={event=>{chatOpener.current??=event.currentTarget;setChatView('closed')}} muted={muted} onMute={()=>setMuted(v=>!v)}/>
         {!dialogChat&&chatView==='closed'&&<button className="floating-chat" onClick={event=>{chatOpener.current=event.currentTarget;setChatView('compact')}} aria-label={`Open room chat${unread?' '+unread+' unread messages':''}`}><MessageCircle size={22}/>{unread>0&&<span className="unread-bubble">{Math.min(unread,99)}</span>}</button>}
       </main>}
     <footer className="footer"><span>✦ THE GUILD OF VALORIA ✦</span><span className="footer-controls">{room?<><span>{room.phase==='lobby'?'THE INN · '+room.code:'THE REALM'}</span><button className="footer-chat" aria-haspopup="dialog" onClick={expandChat}><MessageCircle size={15}/> Chat{unread?` (${unread})`:''}</button></>:<span>MERCHANTS OF THE KINGDOM</span>}</span></footer>
   </div>;
 }
 
-interface ChatProps {round:Round|null;calls:Map<string,Call>;posted:boolean;online:boolean;room:Room; myId:string;names:Map<string,string>;messages:ChatMessage[];view:ChatView;onSend:(body:string,nonce:string)=>Promise<void>;onExpand:React.MouseEventHandler<HTMLButtonElement>;onCompact:()=>void;onCancel:()=>void;onClose:React.MouseEventHandler<HTMLButtonElement>;muted:boolean;onMute:()=>void}
+interface ChatProps {round:Round|null;calls:Map<string,Call>;posted:boolean;online:boolean;room:Room; myId:string;names:Map<string,string>;messages:ChatMessage[];view:ChatView;onSend:(body:string,nonce:string)=>Promise<void>;onExpand:React.MouseEventHandler<HTMLButtonElement>;onCompact?:()=>void;onCancel:()=>void;onClose:React.MouseEventHandler<HTMLButtonElement>;muted:boolean;onMute:()=>void}
 function ChatPanel({round,calls,posted,online,room,myId,names,messages,view,onSend,onExpand,onCompact,onCancel,onClose,muted,onMute}:ChatProps){
   const [draft,setDraft]=useState('');
   const [template,setTemplate]=useState<{day:number;body:string;offer:Proposal|null}|null>(null);
@@ -511,7 +531,10 @@ function ChatPanel({round,calls,posted,online,room,myId,names,messages,view,onSe
   const topic=round?.topic;
   const panel='chat-panel '+(room.phase==='lobby'?'chat-lobby':'chat-game');
   const content=<>
-    <div className="chat-header"><div className="chat-header-title"><MessageCircle size={20}/><div><strong>Room Chat</strong><small>THE GUILD'S CONVERSATION</small></div></div><div className="chat-tools"><button onClick={onMute} title={muted?'Unmute chat indicators':'Mute chat indicators'} aria-label={muted?'Unmute chat':'Mute chat'}>{muted?<BellOff size={18}/>:<Bell size={18}/>}</button><button className="chat-expand" aria-haspopup={view==='expanded'?undefined:'dialog'} onClick={view==='expanded'?onCompact:onExpand} title={view==='expanded'?'Compact chat':'Expand chat'} aria-label={view==='expanded'?'Compact chat':'Expand chat'}>{view==='expanded'?<ChevronDown size={19}/>:<Expand size={16}/>}</button>{room.phase!=='lobby'&&<button onClick={onClose} aria-label="Close chat"><X size={18}/></button>}</div></div>
+    <div className="chat-header"><div className="chat-header-title"><MessageCircle size={20}/><div><strong>Room Chat</strong><small>THE GUILD'S CONVERSATION</small></div></div><div className="chat-tools"><button onClick={onMute} title={muted?'Unmute chat indicators':'Mute chat indicators'} aria-label={muted?'Unmute chat':'Mute chat'}>{muted?<BellOff size={18}/>:<Bell size={18}/>}</button>
+      {!onCompact?<button onClick={onCancel} aria-label="Close chat"><X size={19}/></button>:
+        <button className="chat-expand" aria-haspopup={view==='expanded'?undefined:'dialog'} onClick={view==='expanded'?onCompact:onExpand} title={view==='expanded'?'Compact chat':'Expand chat'} aria-label={view==='expanded'?'Compact chat':'Expand chat'}>{view==='expanded'?<ChevronDown size={19}/>:<Expand size={16}/>}</button>}
+      {room.phase!=='lobby'&&<button onClick={onClose} aria-label="Close chat"><X size={18}/></button>}</div></div>
     {round?<RoundLine round={round} expanded={view==='expanded'} back={onCancel}
       haggle={canOffer&&topic?()=>setProposal({...topic,side:'buy'}):undefined}/>:
       <div className="chat-rule"><span>✦</span> ONE CONVERSATION THROUGHOUT THE MATCH <span>✦</span></div>}

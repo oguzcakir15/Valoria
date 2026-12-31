@@ -14,7 +14,7 @@ export function Invitation({code}:{code:string}){
       <button className="small-icon" onClick={copy} title="Copy invite code" aria-label="Copy invite code">
         {reply==='Code copied'?<Check size={19}/>:<Copy size={19}/>}</button>
     </div>
-    <div className="copy-status" role="status">{reply||'Share privately before the host starts.'}</div>
+    <div className="copy-status" role="status">{reply||'Share only with your group.'}</div>
   </>
 }
 

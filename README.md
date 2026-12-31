@@ -4,6 +4,8 @@
 
 Two to four merchants trade for 10, 15 or 30 days. Create a lobby, share its four-digit code privately and keep the same browser for the whole match. The host starts once everyone has joined. The highest final wealth wins.
 
+Turn your phone sideways to see all four seats beside the private code. Tap the copy icon to share the code, keeping any zero at the start. Open **Chat** at the top of the inn to talk before the match. Closing chat keeps your draft. When the host starts, everyone enters the kingdom with the same conversation.
+
 ## Your first turn
 
 Choose **How to Play** on the title screen to practise solo. You can also use **Learn to play** at the inn, **Practice a trade** on Day 1 or **Practice trade** in the guide. Read **Game rules** at any point and switch back without losing your place. Close the guide to leave practice. Opening it again starts fresh.
@@ -224,7 +226,8 @@ The migration adds the 3 Valoria tables to `supabase_realtime`, with RLS per-mem
 
 The November selections are the visual baseline. Keep the crowned lion, night blue and gilt trim, manuscript illustrations and parchment surfaces. The title uses the original Item 25 moonlit castle with the menu at right, and its daylight counterpart. Each illustrated control is a native button with text fallback. Keep the main scene readable when stacking controls on phones.
 
-- Compare the Merchant’s Inn with the fireplace lobby and portrait council designs. Verify the actual seat count, four-digit code and chat at narrow widths.
+- Compare the Merchant’s Inn with the fireplace lobby and portrait council designs. At 568×320 and on a landscape phone with a home indicator, verify that all four seats, the code, the campaign length and both host actions fit together. Check day and night menu buttons with a rematch available.
+- Join with a leading zero. Check that pressing Next after the name focuses the code, and copying it preserves all four digits. Test solo and full rooms, then have the host leave and rejoin. Rotate with a chat draft open and start the game from another browser. Verify that the map opens and chat still contains the conversation and draft.
 - In two browsers, compare one fair preview and the fair itself. Tap the pavilion in portrait and landscape. Confirm the tower opens today’s Herald after viewing yesterday’s event. Lock one seat, return to the map and check that only that seat has lights. Test pause, reload, reduced motion and a missing map image.
 - Check the country map with its compact ledger, the illustrated marketplace with its order ticket, and the Herald, contract and auction panels against their individual references. Maintain the Spy Report’s collapsible commission and the Tavern’s categorised choices.
 - Item 9 B uses a central parchment order ticket between Today’s prices and Your holdings. Landscape phones keep the six prices beside the ticket. Portrait phones show the list and ticket separately. Select a good and verify the ticket opens at the correct row and quote. Check the £5 limit controls and drafts after rotation.
