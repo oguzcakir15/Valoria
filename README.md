@@ -10,6 +10,10 @@ Turn your phone sideways to see all four seats beside the private code. Tap the 
 
 Choose **How to Play** on the title screen to practise solo. You can also use **Learn to play** at the inn, **Practice a trade** on Day 1 or **Practice trade** in the guide. Read **Game rules** at any point and switch back without losing your place. Close the guide to leave practice. Opening it again starts fresh.
 
+Turn your phone sideways to keep the practice map, price choices or order summary beside the instructions. Changing your price shows when you would keep your cash or stock. The diamonds mark your progress through each practice day.
+
+The book in the header opens the rule for your current screen. Use the red chapter menu to browse all six chapters, then select a topic. You can scroll a long rule while the topic list stays in place. Switching to practice and back keeps the chapter, topic and reading position.
+
 On the practice map, tap **News** for the morning Herald or **Trade** to buy two units of wheat. Try a £20 maximum and then £25. Check **Orders**, confirm the practice day and read **Report**. A maximum below the £25 close leaves your cash untouched. After buying, set a minimum to sell on Day 2. A sale at £35 earns £20. Choose **Try a price drop** to replay Day 2 with a £20 close and see how a minimum can protect your stock.
 
 The example uses fixed prices and separate practice money. Real trades can fill partly. Practice never changes a room, a saved order or a ready status. Live timers keep running.
@@ -94,7 +98,7 @@ On night 5, 8 or 15 (for 10, 15 or 30 days), use three clues to find one of eigh
 
 ## Sound and alerts
 
-Choose **Settings** on the title screen or tap the speaker in the header. The original **Moonlit Harbour** instrumental loop starts off. Effects and brief in-game alerts start on. Each can be switched independently, and this browser remembers your choices. Sound starts after interaction and pauses when the tab is hidden. Live timers keep running. Muting chat also silences its alerts.
+Choose **Settings** on the title screen or tap the speaker in the header. The original **Moonlit Harbour** instrumental loop starts off. Effects and brief in-game alerts start on. Each can be switched independently, and this browser remembers your choices. Sound starts after interaction and pauses when the tab is hidden. Live timers keep running. Muting chat also silences its alerts. If the host starts a match while you have settings open, the panel closes and your preferences carry into the game.
 
 ## If the connection drops
 
@@ -236,6 +240,8 @@ The November selections are the visual baseline. Keep the crowned lion, night bl
 - Item 18 C uses an open book for the Merchant Hall of Fame. Check a solo winner from a later lobby seat, joint winners, long names and an abandoned game. Portraits follow lobby order. Settled wealth determines rank. Only the player’s own breakdown and business receipts appear below.
 - Compare the hunt summary with the torchlit chest and parchment results design. Test single, shared and unclaimed prizes. Use server values for every award. The sample amounts printed in concept art are illustrative.
 - Check both title themes, keyboard focus, create and join, return to menu, help and settings. On a saved seat a refresh restores the room directly.
+- At 480×320 and on a phone with a home indicator, check that both sliders, all three switches and Done fit together. Check the 23 rules across six chapters. Scroll Royal contracts, switch to practice, change the wheat price and switch back. Check both the reading position and the price after rotating.
+- In a full lobby, leave one guest in practice, another in the rules and the third in sound settings. Start the match and check that every player with the map enabled sees Day 1. During an auction, open practice and settings on separate devices. Check that a Treasure Hunt clears the dialogs, and that reopening help shows the hunt rules.
 
 ### Phone regression checks
 

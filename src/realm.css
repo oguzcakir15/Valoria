@@ -90,7 +90,7 @@ button{touch-action:manipulation}
 body:has(.handbook[open]){overflow:hidden}
 .handbook{padding:0;width:min(515px,94vw);max-height:92dvh;background:#f8e9c6;color:var(--ink);border:3px double #cb9e54;border-radius:8px;box-shadow:0 18px 70px #0009}
 .handbook::backdrop{background:#05131fd4}
-.book-inner{display:flex;flex-direction:column;max-height:calc(92dvh - 8px)}
+.book-inner{display:flex;flex-direction:column;max-height:var(--room)}
 .book-top{padding:11px 14px 11px 22px;justify-content:space-between;color:var(--cream);background:var(--deep);gap:8px}
 .book-top h2{font:600 clamp(17px,4.6vw,23px) var(--face);gap:10px;margin:0}
 .book-top svg{color:var(--brass)}
@@ -98,8 +98,6 @@ body:has(.handbook[open]){overflow:hidden}
 .book-tabs button{flex:1;justify-content:center;gap:7px;color:#694d28;font-size:16px;background:#e7d3a7;border:0;border-bottom:2px solid #b89555;padding:12px 0}
 .book-tabs [aria-pressed=true]{border-color:#1e4d59;background:#fff3d5;color:#123343;font-weight:bold}
 .book-page{padding:clamp(16px,4vw,26px);overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#a78752 transparent}
-.book-page details{padding:13px 0;border-bottom:1px solid #bda37b}
-.book-page summary{cursor:pointer;font-size:18px;font-weight:600}
 .book-page h3{font:600 clamp(21px,5vw,27px)/1.18 var(--face);margin:16px 0 10px}
 .book-page p{line-height:1.38;margin:8px 0;font-size:17px}
 .lesson-prices button{font-size:18px;font-weight:bold}
@@ -298,20 +296,52 @@ dialog.chat-panel::backdrop{background:#020713a6}
 .handbook .book-tabs{border-bottom:3px double #a96e30}
 .handbook .book-tabs button,.handbook .book-top button,.handbook .lesson-prices button{min-height:44px}
 .handbook .book-top button{min-width:44px}
-.book-page details{padding:0}
-.book-page summary{padding:11px 0;min-height:46px;color:#573219}
-.book-page details[open] summary{border-bottom:1px solid #ad7548}
-.book-page details[open] p{font-size:16px}
 @media(max-height:660px){
   .handbook .book-top,.handbook .book-tabs button{padding-block:0}
   .handbook .book-page{padding:6px 13px}
   .handbook .book-page h3{margin:6px 0;font-size:20px}
 }
 
-/* Keep the close button and both chapters in one row on short phones. */
-@media(orientation:landscape) and (max-height:510px) and (min-width:500px){
-  .handbook{width:min(760px,98vw);max-width:calc(100vw - 12px);max-height:98dvh}
-  .handbook .book-inner{display:grid;grid-template-columns:2fr 3fr auto;grid-template-rows:auto minmax(0,1fr);max-height:calc(98dvh - 8px)}
+/* Leave the page edges and the close control inside the phone's safe area. */
+.handbook,.sound-options{
+  --upper:max(6px,env(safe-area-inset-top));
+  --lower:max(6px,env(safe-area-inset-bottom));
+  --room:calc(100dvh - var(--upper) - var(--lower) - 8px);
+  top:var(--upper);bottom:var(--lower);
+  max-width:calc(100vw - 2 * max(6px,env(safe-area-inset-left),env(safe-area-inset-right)));
+}
+.handbook{max-height:none}
+.book-tabs,.book-top{flex:none}
+.handbook .rule-book:not([hidden]){
+  display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;
+  height:min(634px,var(--room) - 120px);padding:0;overflow:hidden
+}
+.rule-book nav,.rule-book article{min-width:0;overflow:auto;overscroll-behavior:contain;padding:8px 12px}
+.rule-book nav{border-bottom:3px double #995629;background:#82470b0e}
+.rule-book nav div{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+.rule-book select,.rule-book button{min-height:44px;width:100%;cursor:pointer;border-radius:4px;font:16px Georgia,serif}
+.rule-book select{background:#782b20;color:#fff1c2;border:3px double #f3b852;padding:0 8px;font-weight:bold;margin-bottom:4px}
+.rule-book button{border:1px solid #b6894e70;background:#fffae14a;color:#532705;font-size:15px;padding:3px}
+.rule-book button[aria-current]{background:var(--enamel);color:#ffde8b;font-weight:bold;border-color:#d09d43}
+.handbook .rule-book h3{display:flex;justify-content:space-between;gap:5px;align-items:center;font:bold 22px/1.1 Georgia,serif;border-bottom:3px double #995629;color:#612812;margin:0;padding-bottom:6px}
+.rule-book h3:after{content:'';flex:none;width:23%;aspect-ratio:2;background:url('./chronicle.webp') 0 100%/200% 300%;mix-blend-mode:multiply}
+.rule-leaf{min-width:0;min-height:0;position:relative}
+.rule-leaf article{height:100%}
+.rule-leaf[data-chapter="Trading"] h3:after{background-position:100% 100%}
+.rule-leaf[data-chapter="The kingdom"] h3:after{background-position:0 0}
+.rule-leaf[data-chapter="Ventures"] h3:after{background-position:100% 50%}
+.rule-leaf[data-chapter="Final score"] h3:after{background-position:0 50%}
+.rule-leaf[data-chapter="Playing together"] h3:after{background-position:100% 0}
+@media(pointer:coarse){
+  .rule-leaf[data-long]:after{content:'';position:absolute;right:2px;width:4px;border-radius:3px;background:#945321;top:var(--offset);height:var(--length);pointer-events:none}
+}
+.rule-book p{font:16px/1.37 Georgia,serif}
+.rule-book p:first-of-type:first-letter{float:left;color:#832e17;font:bold 2.2em/.95 Georgia,serif;margin-right:3px}
+.rule-book :focus-visible,.book-tabs button:focus-visible,.book-top button:focus-visible{outline:3px solid #df9529;outline-offset:-3px}
+
+@media(orientation:landscape) and (min-width:480px),(min-width:740px){
+  .handbook{width:min(810px,98vw)}
+  .handbook .book-inner{display:grid;grid-template-columns:2fr 3fr auto;grid-template-rows:auto minmax(0,1fr)}
   .handbook .book-top{display:contents}
   .handbook .book-top h2,.handbook .book-top button{font:700 16px Georgia,serif;background:var(--enamel);border-radius:0;border-bottom:3px double #a96e30;justify-content:center;color:#ffebbe}
   .handbook .book-top button{grid-column:3;grid-row:1}
@@ -320,4 +350,16 @@ dialog.chat-panel::backdrop{background:#020713a6}
   .handbook .book-page{grid-column:1/-1}
   .handbook .book-top h2{gap:4px}
   .handbook .book-top h2 svg{width:17px}
+  .handbook .rule-book:not([hidden]){grid-template-columns:minmax(185px,34%) 1fr;grid-template-rows:minmax(0,1fr);height:min(400px,var(--room) - 47px)}
+  .rule-book nav{border-bottom:0;border-right:3px double #995629;padding:clamp(4px,2dvh,16px) 8px}
+  .rule-book nav div{grid-template-columns:1fr;gap:clamp(1px,1dvh,10px)}
+  .rule-book button{min-height:clamp(44px,13dvh,57px);padding-inline:5px}
+  .rule-book article{padding:clamp(8px,3dvh,18px) clamp(10px,2vw,23px)}
+}
+@media(max-height:340px),(max-width:540px){
+  .rule-book nav{padding:4px}
+  .rule-book nav div{gap:1px}
+  .rule-book button{font-size:14px}
+  .handbook .rule-book h3{font-size:19px}
+  .rule-book p{font-size:15px;line-height:1.3}
 }

@@ -50,22 +50,59 @@
   .lesson-wheat:before{width:42px}
   .lesson-link{font-size:14px}
 }
-/* On short screens put the illustration or ledger beside the instructions. */
-@media(orientation:landscape) and (max-height:510px) and (min-width:500px){
-  .lesson{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:center}
-  .lesson-index{grid-column:1/-1}
-  .handbook .lesson h3{grid-column:1;font-size:19px}
-  .lesson-ledger,.lesson-wheat,.lesson-story,.lesson-map,.lesson-prices,.lesson-amount{grid-column:1;margin:2px 0}
-  .lesson-map,.lesson-ledger,.lesson-story{grid-row:3/7;align-self:start}
-  .lesson-map{width:min(100%,82dvh);justify-self:center}
-  .lesson-wheat{grid-row:3}
-  .lesson-prices{grid-row:4}
-  .lesson-amount{grid-row:5}
-  .lesson>:is(p,button,.lesson-replay){grid-column:2}
-  .lesson>p:first-of-type{grid-row:2}
-  .handbook .lesson p{margin:4px 0}
-  .lesson-ledger>div{padding:5px 0}
-  .lesson-map button:first-child{left:80%}
-  .handbook .lesson .lesson-story{font-size:17px}
-  .lesson-wheat b{font-size:16px}
+.lesson-index b{order:-1}
+.lesson-progress{display:flex;gap:8px;align-items:center}
+.lesson-progress i{display:block;width:8px;height:8px;transform:rotate(45deg);background:#91521f;border:1px solid #875322}
+.lesson-progress i[data-current]{background:#922c1c;outline:1px solid #8d301b;outline-offset:2px}
+.lesson-progress i[data-current]~i{background:#ffefca}
+.lesson-prices [aria-pressed=true]{border-color:#f4bd69;box-shadow:0 0 0 1px #683809}
+.lesson-amount b{font-size:19px;color:#6a2914}
+.lesson-instructions .limit-hint{padding:6px 9px;background:#fff6df85;border-left:3px solid #873626}
+.lesson-instructions p b{color:#682411}
+.lesson-instructions .lesson-link:hover{color:#8b1919}
+@media(max-width:405px){
+  .lesson-progress{display:none}
+  .lesson-map button:first-child{left:79%}
+}
+@media(max-width:355px) and (max-height:650px){
+  .handbook .lesson p{margin-block:4px}
+  .handbook .lesson .lesson-wheat{padding-block:3px;margin-block:4px}
+  .lesson-amount{padding-top:2px}
+  .lesson-instructions .limit-hint{padding-block:3px}
+}
+/* Keep the order form alongside the instructions even when one page
+   has more text. A taller text setting can scroll the whole spread. */
+@media(orientation:landscape) and (min-width:480px),(min-width:740px){
+  .handbook .book-page[data-mode=practice]{padding:clamp(6px,2dvh,14px) clamp(10px,2.7vw,24px)}
+  .lesson{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr;
+    column-gap:6%;align-items:center;min-height:min(354px,var(--room) - 85px);position:relative}
+  .lesson:before{content:'';position:absolute;inset:34px 50% 0 auto;width:1px;background:linear-gradient(transparent,#95602b 18%,#95602b 80%,transparent)}
+  .lesson-index{grid-column:1/-1;padding-bottom:5px;font-size:15px}
+  .lesson-map,.lesson-wheat,.lesson-story,.lesson-ledger{margin:6px auto}
+  .lesson-map{width:min(100%,calc((var(--room) - 153px)*1.77))}
+  .lesson-sheet{min-width:0}
+  .handbook .lesson h3{font-size:clamp(19px,2.9vw,26px);margin:6px 0}
+  .lesson-wheat b{font-size:clamp(16px,2.2vw,19px)}
+  .lesson-map button:first-child{left:79%}
+  .lesson-wheat:before{width:clamp(36px,6vw,50px)}
+  .lesson-ledger>div{padding:clamp(5px,1.8dvh,10px) 0}
+  .lesson-story{display:grid;text-align:center;font-size:clamp(17px,2.6vw,22px);padding:6px;gap:3px}
+  .lesson-rider{width:min(73%,39dvh);margin:auto}
+  .handbook .lesson p{font-size:clamp(15px,2vw,17px);margin:7px 0;line-height:1.3}
+  .lesson[data-page=Map] .lesson-instructions:before{content:'';display:block;width:min(75%,42dvh);aspect-ratio:2;background:url('./chronicle.webp') 100% 100%/200% 300%;mix-blend-mode:multiply;margin:auto}
+}
+@media(orientation:landscape) and (min-width:480px) and (max-height:360px){
+  .handbook .book-page[data-mode=practice]{padding:4px 10px}
+  .lesson{min-height:min(255px,var(--room) - 60px);column-gap:4%}
+  .lesson-index{font-size:14px;padding-bottom:3px}
+  .handbook .lesson h3,.lesson-ledger,.lesson-wheat,.lesson-story{margin:4px 0}
+  .lesson-ledger,.lesson-wheat{padding:2px 6px}
+  .lesson-ledger>div{padding-block:4px}
+  .handbook .lesson p{font-size:15px;margin:4px 0;line-height:1.22}
+  .lesson-instructions .limit-hint{padding:4px 6px}
+  .lesson-map{width:min(100%,calc((var(--room) - 132px)*1.77))}
+  .handbook .lesson .primary-action.full{font-size:16px;margin:2px 0}
+  .lesson-rider{width:min(64%,36dvh)}
+  .lesson[data-page=Map] .lesson-instructions:before{width:min(60%,32dvh)}
+  .lesson-replay .lesson-link{padding-inline:4px}
 }

@@ -4,10 +4,12 @@ import {Mixer,settings,type Options} from './sound'
 import type {Notice} from './events'
 
 const Signal=createContext<(notice:Notice)=>void>(()=>{})
-const Controls=createContext<{open:()=>void;silent:boolean}>({open:()=>{},silent:false})
+const Controls=createContext<{open:()=>void;dismiss:()=>void;silent:boolean}>({open:()=>{},dismiss:()=>{},silent:false})
 export const useSignal=()=>useContext(Signal)
 
 export function useSoundSettings(){return useContext(Controls).open}
+
+export function useDismissSoundSettings(){return useContext(Controls).dismiss}
 
 export function SoundButton(){
   const {open,silent}=useContext(Controls)
@@ -24,6 +26,7 @@ export function Soundscape({children}:{children:ReactNode}){
   const [mixer]=useState(()=>new Mixer(prefs,setError))
   const [toast,setToast]=useState<(Notice&{id:number})|null>(null)
   const dialog=useRef<HTMLDialogElement>(null)
+  const dismiss=useCallback(()=>dialog.current?.close(),[])
   const alerts=useRef(prefs.alerts)
   const number=useRef(0)
   const timer=useRef(0)
@@ -65,17 +68,17 @@ export function Soundscape({children}:{children:ReactNode}){
   const silent=(!prefs.effects||!prefs.fxLevel)&&(!prefs.music||!prefs.scoreLevel)
   const Icon=toast?icons[toast.sound]:BellRing
   return <Signal.Provider value={signal}>
-    <Controls.Provider value={{open:()=>dialog.current?.showModal(),silent}}>
+    <Controls.Provider value={{open:()=>dialog.current?.showModal(),dismiss,silent}}>
       {children}
     </Controls.Provider>
     <div className="guild-alert" aria-live="polite" aria-atomic="true">
       {toast&&<div key={toast.id}><Icon size={19} aria-hidden/>{toast.text}</div>}
     </div>
     <dialog className="sound-options" ref={dialog} aria-labelledby="sound-title"
-      onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
+      onClick={e=>{if(e.target===dialog.current)dismiss()}}>
       <div>
         <header><h2 id="sound-title">Sound &amp; alerts</h2>
-          <button aria-label="Close sound settings" onClick={()=>dialog.current?.close()}><X size={20}/></button>
+          <button aria-label="Close sound settings" onClick={dismiss}><X size={20}/></button>
         </header>
         <section>
           {(['music','effects','alerts'] as const).map(k=>{
@@ -87,9 +90,9 @@ export function Soundscape({children}:{children:ReactNode}){
                 <input type="checkbox" role="switch" checked={prefs[k]} onChange={e=>change({[k]:e.target.checked})}/>
               </label>
               {k==='music'&&<small>Valoria · Moonlit Harbour</small>}
-              {k==='alerts'?<small>Brief notices for turns, auctions, treasure and unread chat. Live timers keep running while settings are open.</small>:
+              {k==='alerts'?<small>Show notices for turns, auctions, treasure and chat. Live timers keep running.</small>:
                 <div className="level">
-                  <input type="range" min="0" max="100" aria-label={label+' volume'} value={prefs[level]}
+                  <input type="range" min="0" max="100" aria-label={label+' volume'} aria-valuetext={prefs[level]+'%'} value={prefs[level]}
                     disabled={!prefs[k]} onChange={e=>change({[level]:Number(e.target.value)})}
                     onPointerUp={()=>{if(k==='effects')void mixer.play('coins')}}/>
                   <span>{prefs[level]}%</span>
@@ -97,7 +100,7 @@ export function Soundscape({children}:{children:ReactNode}){
             </div>
           })}
           {error&&<p role="alert">{error}</p>}
-          <button className="primary-action full" onClick={()=>dialog.current?.close()}>Done</button>
+          <button className="primary-action full" onClick={dismiss}>Done</button>
         </section>
       </div>
     </dialog>

@@ -2,7 +2,7 @@ import {conversation,type Proposal} from './parley';
 import {Bargain,CallChoices,CallClose,RivalCalls,RoundLine} from './RoundChat';
 import {callText,directions,settledCalls,type Round,type Call} from './priceCalls';
 import {queueReads} from './sync';
-import {SoundButton,useSignal} from './Soundscape';
+import {SoundButton,useDismissSoundSettings,useSignal} from './Soundscape';
 import {lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {BellOff, Bell, BookOpen, Check, ChevronDown, Ship, ArrowRight, Crown, Expand, LogOut, MessageCircle, Moon, Send, Shield, Sun, Users, Wifi, WifiOff, X} from 'lucide-react';
 import type {RealtimeChannel} from '@supabase/supabase-js';
@@ -109,10 +109,12 @@ export default function App(){
     const text=callText(question,d);
     return myMessages.some(m=>m.body===text);
   }),[question,myMessages]);
+  const dismissSettings=useDismissSoundSettings();
   const interrupt=useCallback(()=>{
+    dismissSettings();
     setGuide(null);
     setChatView(view=>view==='expanded'?priorChat.current:view);
-  },[]);
+  },[dismissSettings]);
   const currentRoomRef=useRef<string|null>(null);
   const userRef=useRef<string|null>(null);
   const chatOpenRef=useRef(true);
@@ -325,7 +327,8 @@ export default function App(){
   const myName=members.find(x=>x.user_id===userId)?.nickname??nickname;
   const roomTitle=room?.phase==='lobby'?'The Merchant’s Inn':'The Kingdom of Valoria';
   const previous=useRef<{id:string;phase:string;count:number}|null>(null);
-  useEffect(()=>{
+  // Release lobby dialogs before the exchange checks whether to open the map.
+  useLayoutEffect(()=>{
     const old=previous.current;
     previous.current=room?{id:room.id,phase:room.phase,count:members.length}:null;
     if(!room||old?.id!==room.id||old.phase!=='lobby')return;
