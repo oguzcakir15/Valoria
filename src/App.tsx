@@ -1,12 +1,13 @@
 import {conversation,type Proposal} from './parley';
 import {Bargain,CallChoices,CallClose,RivalCalls,RoundLine} from './RoundChat';
 import {callText,directions,settledCalls,type Round,type Call} from './priceCalls';
-import {queueReads} from './sync';
+import {queueReads,watchPage} from './sync';
+import {readChatDraft,saveChatDraft} from './chatDraft';
 import {SoundButton,useDismissSoundSettings,useSignal} from './Soundscape';
 import {lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {BellOff, Bell, BookOpen, Check, ChevronDown, Ship, ArrowRight, Crown, Expand, LogOut, MessageCircle, Moon, Send, Shield, Sun, Users, Wifi, WifiOff, X} from 'lucide-react';
 import type {RealtimeChannel} from '@supabase/supabase-js';
-import {isConfigured,supabase} from './client';
+import {connect,isConfigured,supabase} from './client';
 import type {ChatMessage,ChatView,Member,Room} from './types';
 import {validCode,safeError,validNickname} from './types';
 
@@ -39,7 +40,11 @@ export default function App(){
   const signal=useSignal();
   const [dark,setDark]=useStoredTheme();
   const [userId,setUserId]=useState<string|null>(null);
-  const [booting,setBooting]=useState(true);
+  const [booting,setBooting]=useState(()=>isConfigured&&!!localStorage.getItem(storageKey));
+  // Only a returning seat or a previous finish needs a session at the title.
+  const [multiplayer,requestMultiplayer]=useState(()=>booting||
+    Object.keys(localStorage).some(key=>key.startsWith('valoria:finishes:')));
+  const [connecting,setConnecting]=useState(multiplayer&&isConfigured);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const [room,setRoom]=useState<Room|null>(null);
@@ -133,36 +138,47 @@ export default function App(){
       window.removeEventListener('offline',update);
     };
   },[]);
-  useEffect(()=>{
-    if(restoreFailed&&online&&!room&&userId){
-      const timer=window.setTimeout(()=>setRetry(n=>n+1),10000);
-      return ()=>clearTimeout(timer);
-    }
-  },[restoreFailed,online,room,userId]);
   const messagesLoaded=useRef(false);
   const roomRead=useRef(0);
 
-  const loadRoom=useCallback(async(roomId:string)=>{
+  const loadRoom=useCallback(async(roomId:string,abort?:AbortSignal)=>{
     if(!supabase||currentRoomRef.current!==roomId)return;
     const read=++roomRead.current;
-    const [r,m]=await Promise.all([
-      supabase.from('valoria_rooms').select('id,code,host_id,phase,game_days,created_at,market_revision').eq('id',roomId).maybeSingle(),
-      supabase.from('valoria_members').select('room_id,user_id,nickname,joined_at').eq('room_id',roomId).order('joined_at',{ascending:true})
-    ]);
-    if(read!==roomRead.current||currentRoomRef.current!==roomId)return;
+    const info=supabase.from('valoria_rooms').select('id,code,host_id,phase,game_days,created_at,market_revision').eq('id',roomId);
+    const seats=supabase.from('valoria_members').select('room_id,user_id,nickname,joined_at').eq('room_id',roomId).order('joined_at',{ascending:true});
+    if(abort){info.abortSignal(abort);seats.abortSignal(abort)}
+    const [r,m]=await Promise.all([info.maybeSingle(),seats]);
+    if(abort?.aborted||read!==roomRead.current||currentRoomRef.current!==roomId)return;
     if(r.error)throw r.error;if(m.error)throw m.error;
     if(!isActiveRoom(r.data)){
       currentRoomRef.current=null;setRoom(null);localStorage.removeItem(storageKey);return;
     }
-    setRoom(r.data as Room);setMembers((m.data??[]) as Member[]);
+    // Avoid rebuilding every panel for an unchanged heartbeat.
+    const next=r.data as Room,players=(m.data??[]) as Member[];
+    setRoom(old=>old?.id===next.id&&old.phase===next.phase&&old.market_revision===next.market_revision&&
+      old.host_id===next.host_id&&old.game_days===next.game_days&&old.code===next.code?old:next);
+    setMembers(old=>old.length===players.length&&players.every((m,i)=>
+      m.user_id===old[i].user_id&&m.nickname===old[i].nickname&&m.room_id===old[i].room_id&&m.joined_at===old[i].joined_at)?old:players);
   },[]);
-  const loadMessages=useCallback(async(roomId:string)=>{
-    if(!supabase)return;
-    const {data,error:loadError}=await supabase.from('valoria_messages')
+  const loadMessages=useCallback(async(roomId:string,abort?:AbortSignal,probe=false)=>{
+    if(!supabase||currentRoomRef.current!==roomId)return;
+    // On an idle fallback poll, check just the newest ID. Real notifications
+    // and resumes fetch the full window directly, including missed messages.
+    if(probe&&messagesLoaded.current){
+      const head=supabase.from('valoria_messages').select('id').eq('room_id',roomId).order('id',{ascending:false}).limit(1);
+      if(abort)head.abortSignal(abort);
+      const {data,error}=await head;
+      if(abort?.aborted||currentRoomRef.current!==roomId)return;
+      if(error)throw error;
+      if((data?.[0]?.id??0)<=lastMessageId.current)return;
+    }
+    const history=supabase.from('valoria_messages')
       .select('id,room_id,sender_id,body,created_at,client_nonce')
       .eq('room_id',roomId).order('id',{ascending:false}).limit(100);
+    if(abort)history.abortSignal(abort);
+    const {data,error:loadError}=await history;
+    if(abort?.aborted||currentRoomRef.current!==roomId)return;
     if(loadError)throw loadError;
-    if(currentRoomRef.current!==roomId)return;
     const sorted=((data??[]) as ChatMessage[]).reverse();
     const newest=sorted.at(-1)?.id??0;
     if(messagesLoaded.current&&newest<=lastMessageId.current)return;
@@ -188,16 +204,30 @@ export default function App(){
   },[loadRoom]);
 
   useEffect(()=>{
-    let live=true;
-    if(!supabase){setBooting(false);return}
-    const client=supabase;
-    setRestoreFailed(false);setBooting(true);setError('');
+    if(!multiplayer||!isConfigured)return;
+    setConnecting(true);
+    // Avoid caching a failed dynamic import when opening a room form offline.
+    if(!navigator.onLine||document.hidden){
+      return watchPage(()=>setRetry(n=>n+1),()=>{});
+    }
+    let live=true,unsubscribe=()=>{};
+    setRestoreFailed(false);setError('');
     (async()=>{
       try{
+        const client=await connect();
+        if(!client||!live)return;
+        const {data:{subscription}}=client.auth.onAuthStateChange((_event,session)=>{
+          if(live&&session){userRef.current=session.user.id;setUserId(session.user.id)}
+        });
+        unsubscribe=()=>subscription.unsubscribe();
         let {data:{session},error:sessionError}=await client.auth.getSession();
         if(!live)return;
         if(sessionError)throw sessionError;
-        if(!session){const anon=await client.auth.signInAnonymously();if(anon.error)throw anon.error;session=anon.data.session}
+        if(!session){
+          const anon=await client.auth.signInAnonymously();
+          if(anon.error)throw anon.error;
+          session=anon.data.session;
+        }
         if(!live)return;
         if(!session)throw new Error('Unable to start guest session');
         userRef.current=session.user.id;setUserId(session.user.id);
@@ -207,47 +237,65 @@ export default function App(){
       }catch(e){
         if(live){
           setRestoreFailed(true);
-          setError(safeError((e as Error).message||'Could not connect'));
+          setError(supabase?safeError((e as Error).message||'Could not connect'):'Multiplayer could not load. Reload the game when online.');
         }
-      }finally{if(live)setBooting(false)}
+      }finally{if(live){setBooting(false);setConnecting(false)}}
     })();
-    const {data:{subscription}}=client.auth.onAuthStateChange((_event,session)=>{
-      if(session){userRef.current=session.user.id;setUserId(session.user.id)}
-    });
-    return()=>{live=false;subscription.unsubscribe()};
-  },[attachRoom,retry]);
+    return()=>{live=false;unsubscribe()};
+  },[attachRoom,multiplayer,retry]);
   useEffect(()=>{
-    if(!restoreFailed||room)return;
-    const reconnect=()=>setRetry(n=>n+1);
-    window.addEventListener('online',reconnect);
-    return ()=>window.removeEventListener('online',reconnect);
-  },[restoreFailed,room]);
+    if(!restoreFailed||room||!supabase)return;
+    let timer=0;
+    const retryNow=()=>{
+      if(!document.hidden&&navigator.onLine)setRetry(n=>n+1);
+    };
+    // A saved seat can be read again. Never repeat a create, join or send.
+    if(userId&&navigator.onLine&&!document.hidden)timer=window.setTimeout(retryNow,10000);
+    const stop=watchPage(retryNow,()=>window.clearTimeout(timer));
+    return ()=>{stop();window.clearTimeout(timer)};
+  },[restoreFailed,room,userId]);
 
   useEffect(()=>{
     if(!supabase||!room?.id)return;
     const client=supabase;
     const id=room.id;
-    let alive=true;
-    const canRead=()=>alive&&currentRoomRef.current===id&&!document.hidden&&navigator.onLine;
+    let alive=true,paused=false,subscribed=false,probe=false;
+    const canRead=()=>alive&&!paused&&currentRoomRef.current===id&&!document.hidden&&navigator.onLine;
     const failures=new Set<string>();
-    function reader(key:string,load:(id:string)=>Promise<void>){
-      return queueReads(async()=>{
-        try{await load(id);failures.delete(key)}
-        catch{failures.add(key)}
-        if(alive&&currentRoomRef.current===id)setSyncFailed(failures.size>0);
+    function reader(key:string,load:(signal:AbortSignal)=>Promise<void>){
+      return queueReads(async signal=>{
+        try{await load(signal);if(!signal.aborted)failures.delete(key)}
+        catch{if(!signal.aborted)failures.add(key)}
+        if(!signal.aborted&&alive&&currentRoomRef.current===id)setSyncFailed(failures.size>0);
       },canRead);
     }
-    const syncRoom=reader('room',loadRoom);
-    const syncChat=reader('chat',loadMessages);
-    let chatTimer=0;
+    const syncRoom=reader('room',signal=>loadRoom(id,signal));
+    const syncChat=reader('chat',signal=>loadMessages(id,signal,probe));
+    let chatTimer=0,poll=0;
     const onMessage=()=>{
       if(!canRead()||chatTimer)return;
-      chatTimer=window.setTimeout(()=>{chatTimer=0;void syncChat()},200);
+      chatTimer=window.setTimeout(()=>{chatTimer=0;probe=false;void syncChat()},200);
     };
     const wake=()=>{
-      window.clearTimeout(chatTimer);chatTimer=0;
+      if(!canRead())return;
+      window.clearTimeout(chatTimer);chatTimer=0;probe=false;
       void syncRoom();void syncChat();
     };
+    const startPoll=()=>{
+      window.clearInterval(poll);
+      poll=window.setInterval(()=>{
+        if(!canRead())return;
+        void syncRoom();
+        if(!chatTimer){probe=true;void syncChat()}
+      },15000);
+    };
+    const suspend=()=>{
+      paused=true;
+      window.clearInterval(poll);window.clearTimeout(chatTimer);chatTimer=0;
+      syncRoom.cancel();syncChat.cancel();
+    };
+    startPoll();
+    const stop=watchPage(()=>{paused=false;wake();startPoll()},suspend);
     const channel:RealtimeChannel=client.channel('valoria-room:'+id,{config:{private:true}})
       .on('postgres_changes',{event:'*',schema:'public',table:'valoria_members',filter:`room_id=eq.${id}`},syncRoom)
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'valoria_messages',filter:`room_id=eq.${id}`},onMessage)
@@ -255,20 +303,11 @@ export default function App(){
       .subscribe(status=>{
         if(!alive)return;
         setConnection(status);
-        if(status==='SUBSCRIBED')wake();
+        if(status==='SUBSCRIBED'){subscribed=true;wake()}
       });
-    void syncChat();
-    const poll=window.setInterval(wake,15000);
-    window.addEventListener('online',wake);
-    window.addEventListener('focus',wake);
-    document.addEventListener('visibilitychange',wake);
+    if(!subscribed)void syncChat();
     return()=>{
-      alive=false;
-      window.clearInterval(poll);
-      window.clearTimeout(chatTimer);
-      window.removeEventListener('online',wake);
-      window.removeEventListener('focus',wake);
-      document.removeEventListener('visibilitychange',wake);
+      alive=false;stop();suspend();
       void client.removeChannel(channel);
     };
   },[room?.id,loadRoom,loadMessages]);
@@ -352,8 +391,17 @@ export default function App(){
   const visibleNames=useMemo(()=>new Map(members.map(m=>[m.user_id,m.nickname])),[members]);
 
   const title=!room&&!entering&&!booting;
+  // The painted menu already includes its type. A slow font host must never
+  // block the first frame, practice or a restored game.
+  useEffect(()=>{
+    if((title&&!guide)||document.getElementById('valoria-faces'))return;
+    const faces=document.createElement('link');
+    faces.id='valoria-faces';faces.rel='stylesheet';
+    faces.href='https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800&family=Crimson+Text:wght@400;600;700&display=swap';
+    document.head.append(faces);
+  },[title,guide]);
   return <div className={'app-shell '+(room?'inside'+(dialogChat?' dialog-chat':'')+(room.phase==='lobby'?' at-inn':''):title?'arrival at-title':'arrival at-inn')}>
-    <div className="stars" aria-hidden="true"/>
+    {!booting&&<div className="stars" aria-hidden="true"/>}
     <header className="header">
       <div className="brand" role="banner"><span className="brand-mark"><Ship aria-hidden/></span><span className="brand-word">VALORIA</span><span className="brand-sub">MERCHANTS OF THE KINGDOM</span></div>
       <span className="header-center">{room?roomTitle:''}</span>
@@ -361,21 +409,22 @@ export default function App(){
     </header>
     {!online?<div className="sync-banner" role="status"><WifiOff size={17}/>Offline · Reconnecting when your connection returns. Live timers continue.</div>:
       restoreFailed&&!room?<div className="sync-banner" role="alert">Couldn’t restore your session. {error}
-        <button onClick={()=>setRetry(n=>n+1)}>Retry connection</button></div>:
+        {supabase?<button onClick={()=>setRetry(n=>n+1)}>Retry connection</button>:
+          <button onClick={()=>window.location.reload()}>Reload game</button>}</div>:
       room&&syncFailed?<div className="sync-banner" role="status">Room updates delayed. Retrying automatically.</div>:null}
     {error&&!restoreFailed&&<div className="error-banner" role="alert"><Shield size={16}/><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss error"><X size={16}/></button></div>}
     {guide&&<Guide initial={guide} close={closeGuide} live={room?.phase==='in_game'}/>}
     {!isConfigured&&<div className="setup-banner" role="status"><Shield size={18}/> Supabase is not configured. Add the public URL and publishable key to <code>.env</code> to activate rooms and chat. No live multiplayer connection is available in this preview.</div>}
     {booting?<main className="center-stage"><div className="crest-large">✦</div><h1>Opening the kingdom gates…</h1><p>Preparing your guest identity.</p></main>:
       title?<TitleScreen dark={dark} toggle={()=>setDark(!dark)} guide={practice}
-        enter={mode=>{setCreateMode(mode);setEntering(true);setError('')}}
-        resume={lastFinish&&!busy&&!restoreFailed&&online?()=>void act(()=>attachRoom(lastFinish.id)):undefined}/>:
+        enter={mode=>{requestMultiplayer(true);setCreateMode(mode);setEntering(true);if(!restoreFailed)setError('')}}
+        resume={lastFinish&&!busy&&!connecting&&!restoreFailed&&online?()=>void act(()=>attachRoom(lastFinish.id)):undefined}/>:
       !room?<main className="entry-layout" onKeyDown={event=>{
         if(event.key==='Escape'&&!busy){setEntering(false);setError('')}
       }}>
         <form className="parchment entry-panel" onSubmit={event=>{
           event.preventDefault()
-          if(!online||restoreFailed||busy||!userId||!isConfigured)return
+          if(!online||restoreFailed||connecting||busy||!userId||!isConfigured)return
           if(createMode)create()
           else if(validCode(roomCode,legacy))join()
         }}>
@@ -418,10 +467,10 @@ export default function App(){
               }} placeholder={legacy?'A1B2C3D4E5':'0427'} autoCapitalize="characters" spellCheck={false}/>
             <button type="button" className="switch-code" onClick={()=>{setLegacy(!legacy);setRoomCode('');setError('')}}>{legacy?'Use a four-digit code':'Have a 10-character code?'}</button>
           </div>}
-          <button type="submit" disabled={!online||restoreFailed||busy||!userId||!isConfigured||(!createMode&&!validCode(roomCode,legacy))} className="primary-action full">
-            {busy?'Opening the gates…':createMode?'Create a Private Room':'Enter the Room'}<ArrowRight size={18}/></button>
+          <button type="submit" disabled={!online||restoreFailed||connecting||busy||!userId||!isConfigured||(!createMode&&!validCode(roomCode,legacy))} className="primary-action full">
+            {connecting&&isConfigured?'Connecting…':busy?'Opening the gates…':createMode?'Create a Private Room':'Enter the Room'}<ArrowRight size={18}/></button>
           <div className="inn-return">
-            {lastFinish&&!restoreFailed&&online&&<button type="button" className="last-finish" disabled={busy}
+            {lastFinish&&!connecting&&!restoreFailed&&online&&<button type="button" className="last-finish" disabled={busy}
               onClick={()=>void act(()=>attachRoom(lastFinish.id))}>View last results &amp; rematch</button>}
             <div className="security-note"><Shield size={15}/>Guest · Return in this browser.</div>
           </div>
@@ -450,7 +499,7 @@ export default function App(){
           }}/>
           </Suspense>}
         </section>
-        <ChatPanel key={room.id} round={round} calls={calls} posted={posted} online={online} view={visibleChat} room={room} myId={userId!} names={visibleNames} messages={messages} onSend={send} onExpand={expandChat} onCompact={dialogChat&&room.phase==='lobby'?undefined:()=>setChatView('compact')} onCancel={()=>setChatView(priorChat.current)} onClose={event=>{chatOpener.current??=event.currentTarget;setChatView('closed')}} muted={muted} onMute={()=>setMuted(v=>!v)}/>
+        <ChatPanel key={room.id+':'+userId} round={round} calls={calls} posted={posted} online={online} view={visibleChat} room={room} myId={userId!} names={visibleNames} messages={messages} onSend={send} onExpand={expandChat} onCompact={dialogChat&&room.phase==='lobby'?undefined:()=>setChatView('compact')} onCancel={()=>setChatView(priorChat.current)} onClose={event=>{chatOpener.current??=event.currentTarget;setChatView('closed')}} muted={muted} onMute={()=>setMuted(v=>!v)}/>
         {!dialogChat&&chatView==='closed'&&<button className="floating-chat" onClick={event=>{chatOpener.current=event.currentTarget;setChatView('compact')}} aria-label={`Open room chat${unread?' '+unread+' unread messages':''}`}><MessageCircle size={22}/>{unread>0&&<span className="unread-bubble">{Math.min(unread,99)}</span>}</button>}
       </main>}
     <footer className="footer"><span>✦ THE GUILD OF VALORIA ✦</span><span className="footer-controls">{room?<><span>{room.phase==='lobby'?'THE INN · '+room.code:'THE REALM'}</span><button className="footer-chat" aria-haspopup="dialog" onClick={expandChat}><MessageCircle size={15}/> Chat{unread?` (${unread})`:''}</button></>:<span>MERCHANTS OF THE KINGDOM</span>}</span></footer>
@@ -459,7 +508,8 @@ export default function App(){
 
 interface ChatProps {round:Round|null;calls:Map<string,Call>;posted:boolean;online:boolean;room:Room; myId:string;names:Map<string,string>;messages:ChatMessage[];view:ChatView;onSend:(body:string,nonce:string)=>Promise<void>;onExpand:React.MouseEventHandler<HTMLButtonElement>;onCompact?:()=>void;onCancel:()=>void;onClose:React.MouseEventHandler<HTMLButtonElement>;muted:boolean;onMute:()=>void}
 function ChatPanel({round,calls,posted,online,room,myId,names,messages,view,onSend,onExpand,onCompact,onCancel,onClose,muted,onMute}:ChatProps){
-  const [draft,setDraft]=useState('');
+  const [restored]=useState(()=>readChatDraft(room.id,myId));
+  const [draft,setDraft]=useState(restored.text);
   const [template,setTemplate]=useState<{day:number;body:string;offer:Proposal|null}|null>(null);
   const [proposal,setProposal]=useState<Proposal|null>(null);
   const {replies,debates}=useMemo(()=>conversation(round,messages,names,myId,calls),[round,messages,names,myId,calls]);
@@ -498,7 +548,27 @@ function ChatPanel({round,calls,posted,online,room,myId,names,messages,view,onSe
     resize.observe(log);
     return ()=>resize.disconnect();
   },[view]);
-  const retry=useRef<{body:string;nonce:string}|null>(null);
+  const retry=useRef(restored.pending);
+  const typed=useRef('');
+  useLayoutEffect(()=>{
+    typed.current=template?'':draft;
+    if(document.hidden)saveChatDraft(room.id,myId,typed.current,retry.current);
+  },[draft,template,room.id,myId]);
+  useLayoutEffect(()=>{
+    // Save on suspension, never on each keystroke. A normal return keeps React
+    // state, while a discarded tab can recover the draft and original send ID.
+    const save=()=>saveChatDraft(room.id,myId,typed.current,retry.current);
+    const clear=()=>saveChatDraft(room.id,myId,'',null);
+    const visibility=()=>document.hidden?save():clear();
+    visibility();
+    window.addEventListener('pagehide',save);
+    document.addEventListener('visibilitychange',visibility);
+    return ()=>{
+      window.removeEventListener('pagehide',save);
+      document.removeEventListener('visibilitychange',visibility);
+      clear();
+    };
+  },[room.id,myId]);
   const latest=messages.at(-1);
   useLayoutEffect(()=>{
     const log=logRef.current;

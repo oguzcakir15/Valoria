@@ -20,7 +20,7 @@ tests={
   'realtime authorisation checks channel membership':'public.valoria_can_subscribe(realtime.topic())' in sql,
   'client never sends arbitrary chat broadcasts':".send({type:'broadcast'" not in app and "valoria_send_message" in app,
   'client never stores a server secret':'service_role' not in client and 'VITE_SUPABASE_PUBLISHABLE_KEY' in client,
-  'continuous room chat rendered in both phases':"room.phase==='lobby'" in app and '<ChatPanel key={room.id}' in app,
+  'continuous chat scoped to the room and guest in both phases':"room.phase==='lobby'" in app and "<ChatPanel key={room.id+':'+userId}" in app,
   'browser rehydrates room on login': 'localStorage.getItem(storageKey)' in app and 'await attachRoom(cached)' in app,
   'safe message rendering via React JSX': '<p>{msg.body}</p>' in app and 'dangerouslySetInnerHTML' not in app,
 }

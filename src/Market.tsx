@@ -3,7 +3,7 @@ import {readRace,recordRace,saveRace,type RaceDay} from './race'
 import {ClosingBell,PriceMove,CrownRace} from './ClosingBell'
 import {publicRound,morningMove,type Call,type Round} from './priceCalls'
 import {PocketNav} from './PocketNav'
-import {eventClock,queueReads} from './sync'
+import {eventClock,queueReads,watchPage} from './sync'
 import {Results} from './Results'
 import {FirstTurn,showFirstDay} from './Welcome'
 import {breakEvenSale,limitComparison,fee,minimumQuote} from './trading'
@@ -99,12 +99,14 @@ export default function Market({pocket,seats,chat,online,room,userId,home,practi
   const [presenceFailed,setPresenceFailed]=useState(false)
   const [checking,setChecking]=useState(false)
   const submitted=useRef(0)
+  const revision=useRef(room.market_revision)
+  useLayoutEffect(()=>{revision.current=room.market_revision},[room.market_revision])
   const [returning,setReturning]=useState(!online)
   useEffect(()=>{
     if(!online||room.phase!=='in_game')return
-    let live=true,active=false
+    let live=true,active=false,paused=false
     async function pulse(){
-      if(document.hidden||active)return
+      if(paused||document.hidden||!navigator.onLine||active)return
       active=true
       try{
         const {error}=await supabase!.rpc('valoria_presence',{p_room:room.id})
@@ -113,8 +115,10 @@ export default function Market({pocket,seats,chat,online,room,userId,home,practi
     }
     void pulse()
     const interval=window.setInterval(pulse,15000)
-    document.addEventListener('visibilitychange',pulse)
-    return()=>{live=false;clearInterval(interval);document.removeEventListener('visibilitychange',pulse)}
+    const stop=watchPage(()=>{
+      if(paused){paused=false;void pulse()}
+    },()=>{paused=true})
+    return()=>{live=false;clearInterval(interval);stop()}
   },[room.id,room.phase,online])
   const bidding=sheet!=null&&'auction' in sheet
   const hunting=sheet!=null&&'hunt' in sheet
@@ -126,16 +130,16 @@ export default function Market({pocket,seats,chat,online,room,userId,home,practi
   useLayoutEffect(()=>{if(bidding||hunting)onTimed()},[bidding,hunting,onTimed])
   useEffect(()=>{
     if(!online){setReturning(true);return}
-    let live=true,timer=0
-    const visible=()=>live&&!document.hidden&&navigator.onLine
-    const load=queueReads(async()=>{
+    let live=true,paused=false,timer=0
+    const visible=()=>live&&!paused&&!document.hidden&&navigator.onLine
+    const load=queueReads(async signal=>{
       window.clearTimeout(timer)
       let pause=3000
       const turn=submitted.current
       try{
         const start=performance.now()
-        const {data,error}=await supabase!.rpc('valoria_market',{p_room:room.id})
-        if(!visible()||turn!==submitted.current)return
+        const {data,error}=await supabase!.rpc('valoria_market',{p_room:room.id}).abortSignal(signal)
+        if(signal.aborted||!visible()||turn!==submitted.current)return
         if(error){
           setError(error.code==='PGRST202'?'The market is awaiting its database update. Room chat is available.':error.message)
           return
@@ -150,34 +154,31 @@ export default function Market({pocket,seats,chat,online,room,userId,home,practi
         }else{
           pause=data.phase==='results'?0:data.ready?3000:15000
         }
-        if(previous.current&&previous.current.revision>data.revision){pause=1500;return}
+        if(data.revision<Math.max(revision.current,previous.current?.revision??0)){pause=1500;return}
         setError('')
         // Live snapshots contain just the current lot. Keep this room’s
         // completed receipts available while bids and timer updates arrive.
         setSheet(last=>data.auction?{...data,auctions:last&&'auctions' in last?last.auctions:[]}:data)
         setReturning(false)
         setChecking(false)
-      }catch{if(visible()&&turn===submitted.current)setError('Market connection interrupted.')}
+      }catch{if(!signal.aborted&&visible()&&turn===submitted.current)setError('Market connection interrupted.')}
       finally{
-        if(visible()&&pause)timer=window.setTimeout(load,pause)
+        if(!signal.aborted&&visible()&&pause)timer=window.setTimeout(load,pause)
       }
     },visible)
     const wake=()=>{void load()}
-    const visibility=()=>{
-      if(document.hidden){
-        submitted.current++
-        setReturning(true)
-        window.clearTimeout(timer)
-      }else wake()
-    }
+    const stop=watchPage(()=>{paused=false;wake()},()=>{
+      paused=true
+      submitted.current++
+      setReturning(true)
+      window.clearTimeout(timer)
+      load.cancel()
+    })
     wakeMarket.current=wake
-    window.addEventListener('focus',wake)
-    document.addEventListener('visibilitychange',visibility)
     return ()=>{
       live=false;window.clearTimeout(timer)
       wakeMarket.current=()=>{}
-      window.removeEventListener('focus',wake)
-      document.removeEventListener('visibilitychange',visibility)
+      stop();load.cancel()
     }
   },[room.id,online])
   // Room revisions trigger market reads. Unrelated chat or member changes do not.

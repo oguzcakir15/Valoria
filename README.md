@@ -8,7 +8,7 @@ Turn your phone sideways to see all four seats beside the private code. Tap the 
 
 ## Your first turn
 
-Choose **How to Play** on the title screen to practise solo. You can also use **Learn to play** at the inn, **Practice a trade** on Day 1 or **Practice trade** in the guide. Read **Game rules** at any point and switch back without losing your place. Close the guide to leave practice. Opening it again starts fresh.
+Choose **How to Play** on the title screen to practise solo. New players can use the menu and practise without creating a guest account. The multiplayer client loads when you choose to create or join a room. A saved seat or past finish starts a session check automatically. You can also use **Learn to play** at the inn, **Practice a trade** on Day 1 or **Practice trade** in the guide. Read **Game rules** at any point and switch back without losing your place. Close the guide to leave practice. Opening it again starts fresh.
 
 Turn your phone sideways to keep the practice map, price choices or order summary beside the instructions. Changing your price shows when you would keep your cash or stock. The diamonds mark your progress through each practice day.
 
@@ -106,7 +106,9 @@ Keep the same tab and browser. A banner shows when the browser is offline. You c
 
 If **Confirm End Day** loses its reply, wait for the exchange to check the server. A locked day stays locked. If the server still shows an open day, review the draft and confirm again. The game never submits a turn automatically. Chat checks a message’s ID against the room history so it can recognise a successful send even when the reply was lost.
 
-On phones and small tablets, open the conversation with the chat button in the header. The draft stays in the composer when you rotate. Room chat and the market refresh separately. A chat burst triggers a batched message check. Only one market read runs at a time while connected. Changes arriving during that read request one follow-up. Supabase database requests have a 10-second timeout. After a timeout, check the latest state before trying an action again because the server may already have accepted it.
+On phones and small tablets, open the conversation with the chat button in the header. The draft stays in the composer when you rotate. When you switch apps, Valoria saves handwritten chat drafts in this tab’s session storage, if available. If the browser reloads that tab, the draft returns for the same guest in the same room. Generated offers and price calls need to be prepared again. A restored draft waits for you to tap **Send**.
+
+When the page goes into the background, Valoria cancels outstanding room, chat and market refreshes. On return, it requests the latest state before accepting a turn. Room chat and the market refresh separately. An idle chat check asks only for the newest message ID before downloading any changed history. A chat burst triggers a batched message check. Only one market read runs at a time while connected. Changes arriving during that read request one follow-up. Supabase database requests have a 10-second timeout. After a timeout, check the latest state before trying an action again because the server may already have accepted it.
 
 ## What you can play
 
@@ -303,13 +305,15 @@ The November selections are the visual baseline. Keep the crowned lion, night bl
 - In two browsers, lock one merchant’s orders and open chat. Make opposite price calls. Check that tapping a direction only drafts the message. Send both, close the day and check the actual price under both calls. Reopen the map after inspecting a different chart and check that the price change opens the right good.
 - While chat is open with unsent text, start a timed event. Check that the event appears immediately, chat retains the draft and reopening chat shows the live countdown. Repeat during the transition from an auction to a hunt.
 
-- After a production build, run `node tests/startup.mjs` to check that the exchange loads separately and initial scripts and styles stay under 180 KiB gzip. The budget excludes images, audio and server data.
+- After a production build, run `node tests/startup.mjs` to check that multiplayer and the exchange load separately and initial scripts and styles stay under 135 KiB gzip. The budget excludes images, audio and server data.
 - In a test room, type a draft and expand chat from the conversation, header and footer in turn. Check Tab and Shift+Tab stay in the dialog, Escape returns to the previous view and the draft survives rotation. Close chat during play and reopen it with the keyboard.
 - In a production preview, block the Market JavaScript file before the host starts. Check chat still works, unblock the file and choose **Reload game**. Verify the same room, player and messages return.
 
 ### Connection regression checks in a test room
 
 - With four players, keep chat active while three players lock their turns. Check the fourth player sees three ready before the chat stops.
+- In a new browser profile, open both title themes and complete practice. Check that there is no sign-up request or multiplayer download. Choose Join Room, go back and choose Create Room. Both forms should share one guest session.
+- Switch apps during a slow read. On return, verify that the previous request cannot overwrite the new state. Turn off networking before opening the join form, reconnect and confirm the digits stay intact. Go back and forward via the browser cache and check that the day, prices and chat catch up.
 - Take one client offline, save an order and type a message. Check that End Day and Send are unavailable. Reconnect and check that both drafts remain.
 - Interrupt the lock request before delivery, then interrupt a second attempt after the server commits. Block market reads temporarily in each case. The order sheet must stay locked for editing until a fresh snapshot arrives. Only the first case should allow a manual resubmission.
 - Drop the reply to a delivered chat message. Refresh the room state. Check that the message appears once and any newer text in the composer remains.
