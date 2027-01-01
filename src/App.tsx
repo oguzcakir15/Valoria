@@ -493,7 +493,7 @@ export default function App(){
             </div>
           </>:
           <Suspense fallback={<p role="status">Opening the exchange…</p>}>
-          <Market pocket={narrowGame} seats={members.map(m=>m.nickname)} chat={expandChat} online={online} key={room.id} enter={attachRoom} practice={practice}
+          <Market pocket={narrowGame} seats={members.map(m=>m.nickname)} chat={expandChat} online={online} key={room.id+':'+room.code+':'+userId} enter={attachRoom} practice={practice}
             onTimed={interrupt} onRound={publishRound} onMap={setMapOpen} unread={unread}
             previousCall={previousCall} posted={posted} room={room} userId={userId!} home={()=>{
             currentRoomRef.current=null;localStorage.removeItem(storageKey);setRoom(null);

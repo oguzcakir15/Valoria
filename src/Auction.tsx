@@ -75,6 +75,7 @@ export function Auction({lot,receipts,room,refresh,blocked}:{receipts:Receipt[];
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const [passing,setPassing]=useState(false)
+  useEffect(()=>{if(blocked)setPassing(false)},[blocked])
   const box=useRef<HTMLElement>(null)
   const mine=lot.players.find(p=>p.mine)!
   const leader=lot.players.find(p=>p.leading)

@@ -106,6 +106,7 @@ export function Hunt({h,room,refresh,blocked}:{blocked:boolean;h:Progress;room:s
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState<{turn:number;message:string}|null>(null)
   const [leave,setLeave]=useState(false)
+  useEffect(()=>{if(blocked)setLeave(false)},[blocked])
   const box=useRef<HTMLElement>(null)
   const seconds=useCountdown(h.endsAt)
   const face=clockFace(seconds,true)
@@ -186,6 +187,6 @@ export function Hunt({h,room,refresh,blocked}:{blocked:boolean;h:Progress;room:s
       <span>Leave this hunt and give up the prize?</span>
       <button disabled={busy} onClick={()=>setLeave(false)}>Keep playing</button>
       <button disabled={blocked||busy} onClick={()=>act('leave')}>Confirm leave</button>
-    </div>:<button className="hunt-pass" onClick={()=>setLeave(true)}>Leave this hunt</button>)}
+    </div>:<button className="hunt-pass" disabled={blocked||busy} onClick={()=>setLeave(true)}>Leave this hunt</button>)}
   </section>
 }

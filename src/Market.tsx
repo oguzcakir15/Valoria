@@ -1,4 +1,5 @@
 import {huntNight} from './campaign'
+import {bidKey,clearEdits,readEdits,saveEdits} from './ticketDraft'
 import {contractHint} from './pocketMenu'
 import {FairLink} from './Fair'
 import {readRace,recordRace,saveRace,type RaceDay} from './race'
@@ -79,6 +80,7 @@ export default function Market({pocket,seats,chat,online,room,userId,home,practi
   useEffect(()=>{
     if(!sheet)return
     const closed=!('ready' in sheet)||sheet.ready||sheet.phase==='results'
+    if(closed)clearEdits()
     try{
       const day=JSON.parse(localStorage.getItem(storage)??'null')?.day
       if(day<sheet.day||(day===sheet.day&&closed))localStorage.removeItem(storage)
@@ -239,16 +241,24 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
     }catch{/* Discard unreadable drafts. */}
     return {orders:[],business:null,campaign:null,story:null,quote:null}
   })
-  const [good,setGood]=useState(draft[0]?.good??1)
-  const [side,setSide]=useState<Side>(draft[0]?.side??'buy')
-  const [quantity,setQuantity]=useState(String(draft[0]?.qty??1))
-  const [limit,setLimit]=useState(String(draft[0]?.price_limit??s.prices[0]))
-  const [reportDay,setReportDay]=useState<number|null>(null)
+  const tender=s.contracts.find(t=>t.status==='open')
+  const active=activeContract(s)
+  const offer=bidKey(active?undefined:tender,offered)
+  const scope=storage+':'+room.code
+  const editable=s.phase==='in_game'&&!s.ready
+  // Only the first confirmed snapshot can restore fields. Ordinary polls
+  // must never replace a player's input or add it to the saved plan.
+  const [resume]=useState(()=>editable?readEdits(scope,s.day,draft,offer):null)
+  const [good,setGood]=useState(resume?.ticket?.good??draft[0]?.good??1)
+  const [side,setSide]=useState<Side>(resume?.ticket?.side??draft[0]?.side??'buy')
+  const [quantity,setQuantity]=useState(resume?.ticket?.quantity??String(draft[0]?.qty??1))
+  const [limit,setLimit]=useState(resume?.ticket?.limit??String(draft[0]?.price_limit??s.prices[0]))
+  const [reportDay,setReportDay]=useState<number|null>(resume?.ticket?.reportDay??null)
   const [saving,setBusy]=useState(false)
   const busy=saving||checking
   const [error,setError]=useState('')
   const done=s.phase==='results'
-  const [panel,setPanel]=useState('Exchange')
+  const [panel,setPanel]=useState(resume?.contracts?'Contracts':'Exchange')
   const [charter,setCharter]=useState<number>()
   useEffect(()=>{if(panel!=='Businesses')setCharter(undefined)},[panel])
   const [inventoryTarget,setInventoryTarget]=useState<number|null>(null)
@@ -264,7 +274,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
     if(panel!=='Inventory')setInventoryTarget(null)
     if(panel!=='History'&&historyTarget.visit)setHistoryTarget({index:0,visit:0})
   },[panel,historyTarget.visit])
-  const [page,setPage]=useState<'prices'|'ticket'|'orders'>(s.ready?'orders':'prices')
+  const [page,setPage]=useState<'prices'|'ticket'|'orders'>(s.ready?'orders':resume?.ticket?'ticket':'prices')
   const reviewing=panel==='Exchange'&&page==='orders'&&!done
   const screen=pocket&&panel==='Exchange'?page:panel
   useLayoutEffect(topOfDesk,[done,screen])
@@ -286,7 +296,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
     if(done||s.treasure?.day!==s.day-1)return false
     try{return sessionStorage.getItem(rewardKey)!=='seen'}catch{return true}
   })
-  const [mapOpen,setMapOpen]=useState(()=>!done&&startsOnMap()&&!document.querySelector('dialog[open]:not(.kingdom,.pocket-menu)'))
+  const [mapOpen,setMapOpen]=useState(()=>!done&&!resume?.ticket&&!resume?.contracts&&startsOnMap()&&!document.querySelector('dialog[open]:not(.kingdom,.pocket-menu)'))
   const {show,dismiss:dismissTips}=useFirstVisit(userId,s.day)
   const tips=show&&s.day===1&&!done
   const huntTonight=s.day===huntNight[room.game_days]
@@ -338,6 +348,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
     })
   }
   const [confirm,setConfirm]=useState(false)
+  useEffect(()=>{if(blocked||s.ready)setConfirm(false)},[blocked,s.ready])
   // On a short screen the two buttons can occupy the same spot. A second
   // tap on End Day must not also commit a player's decisions.
   const [canConfirm,setCanConfirm]=useState(false)
@@ -359,10 +370,8 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
   const target=done?null:s.ready?(campaign?.outcome===null?campaign.good:null):queued
   const story=target?(s.ready?campaign?.story??null:draftStory):null
   const rumourFee=target?15:0
-  const [quoteText,setQuoteText]=useState<string|null>(null)
-  const [quoteEdited,setQuoteEdited]=useState(false)
-  const tender=s.contracts.find(t=>t.status==='open')
-  const active=activeContract(s)
+  const [quoteText,setQuoteText]=useState<string|null>(resume?.bid??null)
+  const [quoteEdited,setQuoteEdited]=useState(resume?.bid!==undefined)
   const quote=tender?(s.ready?tender.quote:offered):null
   const contractState={day:s.day,due:active?.due,bidding:!!tender,quoted:quote!=null,ready:s.ready}
   const invalidQuote=!s.ready&&tender&&quote!=null&&(quote<minimumQuote(tender.cap)||quote>tender.cap||quote%5!==0)
@@ -394,7 +403,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
   const others=draft.filter(o=>o.good!==good)
   const previous=s.day===2?opening.prices:s.history.find(h=>h.day===s.day-2)?.prices
   const ledger=accounts(s,s.day-1)
-  const unsavedQuote=tender&&!active&&quoteEdited&&quoteText!=null&&Number(quoteText)!==(quote??0)
+  const unsavedQuote=editable&&offer!==null&&quoteEdited&&quoteText!=null&&Number(quoteText)!==quote
   const warning=confirm?deliveryWarning(s,active,orders):undefined
   const reviewLot=active??(quote?tender:null)
   const delivery=reviewLot?estimate(s,reviewLot,orders,ledger,active?.payment??quote??0):null
@@ -404,8 +413,15 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
   const gross=candidate.qty*candidate.price_limit
   const existing=orders.find(o=>o.good===good)
   // A prepared one-unit buy can look exactly like an untouched ticket.
-  const changed=reportDay!==null||side!==(existing?.side??'buy')||candidate.qty!==(existing?.qty??1)||
-    candidate.price_limit!==(existing?.price_limit??s.prices[good-1])
+  const changed=editable&&(reportDay!==null||side!==(existing?.side??'buy')||candidate.qty!==(existing?.qty??1)||
+    candidate.price_limit!==(existing?.price_limit??s.prices[good-1]))
+  useLayoutEffect(()=>{
+    if(!editable)return
+    saveEdits(scope,s.day,draft,offer,{
+      ticket:changed?{good,side,quantity,limit,reportDay}:undefined,
+      bid:unsavedQuote?quoteText:undefined,contracts:panel==='Contracts'
+    })
+  },[editable,scope,s.day,draft,offer,changed,good,side,quantity,limit,reportDay,unsavedQuote,quoteText,panel])
   const receipt=show&&s.day===2&&!done&&!actions&&!s.ready&&s.history.some(c=>c.day===1)?
     firstClose(s.orders):undefined
   function inspect(item:number){
@@ -544,7 +560,9 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
   const inBook=panel==='Inventory'&&!done
   const scene=atMarket?' trading':inBook?' treasury':inHall?' hall':''
   const firstTrade=atMarket&&tips&&!s.ready
-  const cue=firstTrade&&pocket&&page!=='prices'?
+  const cue=panel==='Contracts'&&unsavedQuote?'Unsaved quote':
+    atMarket&&changed&&(!pocket||page==='ticket')&&(!firstTrade||resume?.ticket)?'Unsaved ticket':
+    firstTrade&&pocket&&page!=='prices'?
     page==='ticket'?limitHint(side,candidate.price_limit):confirm?'Confirm your day':actions?'Review your plan':'Trade or skip':null
   const deliveryAlert=warning&&<div className="delivery-warning">
     <p role="alert">{warning}</p>

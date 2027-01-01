@@ -111,6 +111,10 @@ Choose **Settings** on the title screen or tap the speaker in the header. The or
 
 Keep the same tab and browser. A banner shows when the browser is offline. You can still edit your local trading draft. Live timers continue. Valoria checks the room, chat and prices when the connection returns. If opening a saved room fails, select **Retry connection**. Once the server returns a room ID, Valoria saves it so a failed first load can reopen the same seat.
 
+If the phone reloads this tab, Valoria can reopen an unfinished order ticket or a royal contract quote using tab storage. It checks the guest, room and trading day first. Both edits can survive together. If the saved order or quote changed in another tab, the newer saved line takes precedence. Review any unsaved edits and add or update them before ending the day. Only saved choices count.
+
+Going offline or switching apps closes pending confirmations for ending the day, passing on a lot and leaving a hunt. Check the current state when you return. Live deadlines still apply.
+
 If **Confirm End Day** loses its reply, wait for the exchange to check the server. A locked day stays locked. If the server still shows an open day, review the draft and confirm again. The game never submits a turn automatically. Chat checks a message’s ID against the room history so it can recognise a successful send even when the reply was lost.
 
 On phones and small tablets, open the conversation with the chat button in the header. The draft stays in the composer when you rotate. When you switch apps, Valoria saves handwritten chat drafts in this tab’s session storage, if available. If the browser reloads that tab, the draft returns for the same guest in the same room. Generated offers and price calls need to be prepared again. A restored draft waits for you to tap **Send**.
@@ -167,6 +171,7 @@ npm install --prefix tests/market
 npm test --prefix tests/market
 node --experimental-strip-types tests/market/first-turn.mjs
 node --experimental-strip-types tests/market/round-time.mjs
+node --experimental-strip-types tests/market/ticket-draft.mjs
 node --experimental-strip-types tests/market/ventures.mjs
 node --experimental-strip-types tests/market/balance.mjs
 node --experimental-strip-types tests/market/contract-plan.mjs
@@ -327,6 +332,8 @@ The November selections are the visual baseline. Keep the crowned lion, night bl
 - With four players, keep chat active while three players lock their turns. Check the fourth player sees three ready before the chat stops.
 - In a new browser profile, open both title themes and complete practice. Check that there is no sign-up request or multiplayer download. Choose Join Room, go back and choose Create Room. Both forms should share one guest session.
 - Switch apps during a slow read. On return, verify that the previous request cannot overwrite the new state. Turn off networking before opening the join form, reconnect and confirm the digits stay intact. Go back and forward via the browser cache and check that the day, prices and chat catch up.
+- Save a trade and a sealed quote. Change both without saving. Reload the tab from each editor and check both amounts, the unsaved label and the original reservations. Confirm the day and check that only the saved values went through. Reload and check that both edits have cleared.
+- Switch apps with End Day, Pass or Leave open. Return to the tab and check that the confirmation has closed, the current state arrives and no action was sent.
 - Take one client offline, save an order and type a message. Check that End Day and Send are unavailable. Reconnect and check that both drafts remain.
 - Interrupt the lock request before delivery, then interrupt a second attempt after the server commits. Block market reads temporarily in each case. The order sheet must stay locked for editing until a fresh snapshot arrives. Only the first case should allow a manual resubmission.
 - Drop the reply to a delivered chat message. Refresh the room state. Check that the message appears once and any newer text in the composer remains.
