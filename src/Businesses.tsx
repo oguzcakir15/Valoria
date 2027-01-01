@@ -6,11 +6,11 @@ import './chronicle.css'
 
 const markets=['Wheat','Wood','Iron','All goods']
 
-export function Businesses({wide,pocket,book,bonus,day,days,funds,selected,choose,locked,done,review}:{
-  wide:boolean;pocket:boolean;book:BusinessBook;bonus:number;day:number;days:number;funds:number;selected:number|null
+export function Businesses({wide,pocket,initial,book,bonus,day,days,funds,selected,choose,locked,done,review}:{
+  wide:boolean;pocket:boolean;initial?:number;book:BusinessBook;bonus:number;day:number;days:number;funds:number;selected:number|null
   choose:(id:number|null)=>void;locked:boolean;done:boolean;review:()=>void
 }){
-  const [reading,read]=useState<number|null>(null)
+  const [reading,read]=useState<number|null>(initial?initial-1:null)
   const focus=reading??(selected??1)-1
   const owned=book.holdings
   const current=book.log.find(row=>row.day===day)
@@ -41,7 +41,7 @@ export function Businesses({wide,pocket,book,bonus,day,days,funds,selected,choos
     <table className="deeds" aria-label="Compare businesses">
       <thead><tr>
         <th scope="col">Charters</th>
-        {companies.map((name,i)=><th key={name} scope="col" className={selected===i+1?'chosen':undefined}>
+        {companies.map((name,i)=><th key={name} scope="col" className={selected===i+1?'chosen':undefined} data-inspected={!selected&&initial===i+1||undefined}>
           <span className={'engraving estate-'+i} aria-hidden/>{name}
         </th>)}
       </tr></thead>

@@ -233,11 +233,11 @@
   .wide-phone .campaign-graph .day-receipt{font-size:14px}
 }
 @media(orientation:landscape) and (max-height:600px){
-  body:has(.wide-phone :is(.daily-report,.standings-book,.finish)) .guild-alert{
+  body:has(.wide-phone :is(.daily-report,.standings-book,.finish,.confirm-orders)) .guild-alert{
     inset:calc(env(safe-area-inset-top) + 5px) auto auto calc(env(safe-area-inset-left) + 8px);
     transform:none;min-width:190px;max-width:calc(100vw - 320px - env(safe-area-inset-left) - env(safe-area-inset-right))
   }
-  body:has(.wide-phone :is(.daily-report,.standings-book,.finish)) .guild-alert>div{
+  body:has(.wide-phone :is(.daily-report,.standings-book,.finish,.confirm-orders)) .guild-alert>div{
     padding:5px 8px;font-size:14px;gap:6px;justify-content:center;background:#102c3f
   }
 }

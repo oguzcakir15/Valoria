@@ -14,6 +14,8 @@ import {ticketCapacity} from './reorder'
 import {Discovery,Hunt,HuntResult,type Treasure} from './Hunt'
 import {Contracts,ContractNotice,activeContract,type Tender} from './Contracts'
 import {guildEstimate} from './finish'
+import {Ventures} from './Ventures'
+import {deliveryWarning} from './venturePages'
 import {StandingOptions} from './Opportunities'
 import {bidExample,bidOutlook,deposit,needs,estimate} from './contractPlan'
 import {Auction,AuctionHall,AuctionResult,type Receipt} from './Auction'
@@ -246,6 +248,8 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
   const [error,setError]=useState('')
   const done=s.phase==='results'
   const [panel,setPanel]=useState('Exchange')
+  const [charter,setCharter]=useState<number>()
+  useEffect(()=>{if(panel!=='Businesses')setCharter(undefined)},[panel])
   const [inventoryTarget,setInventoryTarget]=useState<number|null>(null)
   const [reportStart,setReportStart]=useState<number>()
   const [historyTarget,setHistoryTarget]=useState<{index:number;visit:number;day?:number}>({index:0,visit:0})
@@ -390,6 +394,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
   const previous=s.day===2?opening.prices:s.history.find(h=>h.day===s.day-2)?.prices
   const ledger=accounts(s,s.day-1)
   const unsavedQuote=tender&&!active&&quoteEdited&&quoteText!=null&&Number(quoteText)!==(quote??0)
+  const warning=confirm?deliveryWarning(s,active,orders):undefined
   const reviewLot=active??(quote?tender:null)
   const delivery=reviewLot?estimate(s,reviewLot,orders,ledger,active?.payment??quote??0):null
   const outlook=quote&&tender&&!active?bidOutlook(s,tender,orders,quote,bidGuild?.bonus??0):null
@@ -539,6 +544,10 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
   const firstTrade=atMarket&&tips&&!s.ready
   const cue=firstTrade&&pocket&&page!=='prices'?
     page==='ticket'?limitHint(side,candidate.price_limit):confirm?'Confirm your day':actions?'Review your plan':'Trade or skip':null
+  const deliveryAlert=warning&&<div className="delivery-warning">
+    <p role="alert">{warning}</p>
+    <button type="button" className="book-action" disabled={busy} onClick={reviewContract}>Check delivery</button>
+  </div>
   const addOrder=<button className="add-order" disabled={busy||!!problem}>{others.length<draft.length?'Update':'Add'} {side} order</button>
   const tradeTools=<div className="trade-tools">
     <button type="button" disabled={busy||!maximum} onClick={()=>{setQuantity(String(maximum));setConfirm(false)}}>Max units · {maximum}</button>
@@ -557,6 +566,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
       <span>{done?'Market closed':ready+' / '+s.players.length+' ready'}</span></div>}
     <section className={'parchment exchange'+scene+(pocket?' pocket':'')+(wide?' wide-phone':'')} data-page={atMarket?page:undefined}>
       {!inHall&&(!pocket||inBook&&!wide||atMarket&&page==='prices')&&<div className="market-title">
+        {!done&&!pocket&&(panel==='Businesses'||panel==='Contracts')&&<button className="sheet-link" onClick={()=>visit('Orders')}>Back to orders</button>}
         {atMarket&&<button className="sheet-link" onClick={()=>pocket?openInventory():jumpTo('#order-list')}>{pocket?'Inventory':'Orders · '+orders.length+'/4'}</button>}
         <h1>{!scene&&<Scale size={22}/>} {inBook?'Inventory & Finances':atMarket?(firstTrade&&pocket&&!actions?'Pick a good':'Marketplace'):s.abandoned?'Match ended':done?'The final reckoning':'Merchant Exchange'}</h1>
         {!inBook&&<div className="cash"><Coins aria-hidden size={19}/>Cash <strong>{money(s.cash)}</strong></div>}
@@ -582,7 +592,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
         businesses={()=>visit('Businesses')}/>:
         panel==='Auction Hall'?<AuctionHall s={s}/>:panel==='News'?<News wide={wide} pocket={pocket} s={s} page={newsPage} day={edition??s.news[0]?.day} choose={choose} show={showNews} open={openQuote} desk={{days:room.game_days,available,target,story,busy:busy||blocked,error,
         investigate,queue:(id,template)=>save(draft,planned,id,quote,template),review:()=>visit('Orders')}}/>:
-        panel==='Businesses'?<Businesses wide={wide} pocket={pocket} book={s.business} bonus={estimateGuild?.bonus??0} day={s.day} days={room.game_days}
+        panel==='Businesses'?<Businesses initial={charter} wide={wide} pocket={pocket} book={s.business} bonus={estimateGuild?.bonus??0} day={s.day} days={room.game_days}
         funds={s.cash-total(orders)-rumourFee-commitment} selected={chosen} choose={id=>save(draft,id)}
         locked={s.ready||busy} done={done} review={()=>visit('Orders')}/>:
         panel==='Contracts'?<Contracts wide={wide} s={s} example={example} guild={bidGuild} orders={orders} quote={quote} funds={available+commitment}
@@ -670,13 +680,23 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
           {!s.ready&&!confirm&&<CrownRace s={s} days={room.game_days} open={()=>visit('Standings')}/>}
           <div className="saved-decisions">
             <h3 id="order-list" tabIndex={-1}>Private orders · {orders.length}/4</h3>
+            {wide&&deliveryAlert}
             {pocket&&!s.ready&&changed&&(!confirm||wide)&&<button className="resume-edit" onClick={backToTicket}>
               {!confirm&&<>Unsaved {goods[good-1]} changes · </>}Return to ticket</button>}
-            {pocket&&!orders.length&&!s.ready&&<p className="market-note">No trades saved. You can still end the day.</p>}
+            {pocket&&!orders.length&&!s.ready&&!(wide&&warning)&&<p className="market-note">No trades saved. You can still end the day.</p>}
             {orders.map(o=><div key={o.good} className="ledger-row"><span>{o.side} {o.qty} {goods[o.good-1]} @ {money(o.price_limit)}</span>
               {pocket&&!s.ready&&<button aria-label={'Edit '+goods[o.good-1]} onClick={()=>tradeGood(o.good)}>Edit</button>}
               {!s.ready&&<button aria-label={'Remove '+goods[o.good-1]} disabled={busy} onClick={()=>removeOrder(o.good)}><Trash2 size={15}/></button>}</div>)}
-            {pocket&&!s.ready&&orders.length<4&&!(confirm&&changed)&&<button className="book-action" onClick={()=>visit('Exchange')}>{orders.length?'Add another trade':'Choose goods'}</button>}
+            {!s.ready&&<div className="order-options">
+              {pocket&&orders.length<4&&!(confirm&&changed)&&!(wide&&warning)&&<button className="book-action" onClick={()=>visit('Exchange')}
+                aria-label={orders.length?'Add another trade':'Choose goods'}>
+                {orders.length?<span>Add <span className="another">another </span>trade</span>:'Choose goods'}
+              </button>}
+              {!confirm&&!blocked&&(actions||s.day>1||unsavedQuote)&&<Ventures s={s} days={room.game_days}
+                orders={orders} chosen={chosen} available={available} lot={active??tender}
+                quote={quote} bonus={estimateGuild?.bonus} editingBid={!!unsavedQuote}
+                business={id=>{setCharter(id);visit('Businesses')}} contracts={()=>visit('Contracts')}/>}
+            </div>}
             {morning&&<p className="market-note">Morning income {money(sum(morning.income))} · Maintenance paid {money(morning.paid)}</p>}
             {chosen&&<div className="ledger-row"><b>{companies[chosen-1]} · {money(price)}</b>
               <button onClick={()=>{setConfirm(false);setPanel('Businesses')}}>{s.ready?'View':'Edit'}</button></div>}
@@ -712,8 +732,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
                     outlook&&outlook.gain>0&&outlook.cushion<=0&&!delivery.atRisk&&<p role="alert">At {money(outlook.higher)} per missing unit, skipping the bid could be worth as much or more.</p>}
                   {!active&&delivery.atRisk&&<p role="alert">Thin margin · A £5 rise per missing unit would leave no profit on this bid.</p>}
                   {delivery.profit<0&&<p role="alert">Estimated loss on delivery · {money(-delivery.profit)}. Check the costs in Contracts.</p>}
-                  {active?.due===s.day&&needs(s,active,orders).missing>0&&
-                    <p role="alert">{delivery.short?'Due today · '+delivery.short+' '+goods[active.good-1]+' short even if all saved orders fill.':'Delivery today depends on your buy order filling.'} The evening auction is too late.</p>}
+                  {!wide&&deliveryAlert}
                   {!active&&reviewLot.due===s.day+1&&delivery.short>0&&<p role="alert">If you win, you’ll have one trading day to source {delivery.short} more {goods[reviewLot.good-1]} even if all saved orders fill.</p>}
                 </>}
                 <p>{actions?'Lock '+actions+' for Day '+s.day:'Skip trading on Day '+s.day}? You can’t undo this.{quote&&tender?' Winning locks a '+money(deposit(quote))+' deposit. Deliver '+tender.qty+' '+goods[tender.good-1]+' by Day '+tender.due+' or lose it and pay an 8% fine.':''}{target?' If exposed, you could pay up to £25 extra and lose reputation.':''}{chosen&&s.day===room.game_days?' This purchase earns no income before the match ends.':''}</p>

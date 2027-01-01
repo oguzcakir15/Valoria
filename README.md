@@ -39,6 +39,7 @@ The map opens at the start of each day unless you switch it off. Choose a landma
 - **Trade** shows all six goods, their prices, stock and daily changes. Tap a good to open its ticket. On landscape phones, tap another price beside the ticket to switch goods. If you have unsaved edits, cancel the switch to keep them. **All prices** returns to the full list.
 - Review the cash reserved for a buy or net proceeds at your minimum for a sale. The fee is already included. Tap **Break-even** for the calculation. Adding or updating an order opens **Orders**.
 - **Orders** lists saved decisions. Edit or remove a trade, choose another good or confirm End Day. If the ticket has unsaved changes, follow the link to finish editing it. **Locked** opens the same sheet after submitting.
+- **Ventures** appears in Orders after your first saved choice and from Day 2 onward. It opens a two-page book in landscape. Inspect a business related to your latest saved trade or stock, or check the royal decree. A reserved business and an active delivery take priority. The button reads **Due today** on the deadline. If even a full fill would leave you short the day before, End Day offers **Check delivery** while you still have two trading days. Opening either page leaves your cash and orders unchanged. Only filled orders add stock. Buying a business or winning a contract ends Guild bonus eligibility.
 - **News** opens the Herald. Tap a good to compare both sources, see which reports are rumours and go to its ticket. In landscape, the other five goods stay in view. Tap **Headlines** to return to the front page, or select an earlier day to check how the forecasts turned out. The tabs above the paper open the Spy Report and Tavern.
 - **More** shows available cash after reservations. Tap **Inventory** for stock and finances. Under **Ventures**, check business income, royal delivery deadlines and past auctions. Under **Records**, use **Report** for your trades, **History** for market prices and **Standings** for player ranks.
 - Turn the phone sideways in **Inventory** to see the six goods beside the selected stock, reserved deliveries and saved order. Tap **History** to follow that good. On the first day, tap an opening price to see its ticket. After the first close, tap the chart, move the slider or step between recorded prices. **Today’s quote** opens the current ticket even when viewing an older day.
@@ -165,6 +166,7 @@ python3 tests/check_security.py
 npm install --prefix tests/market
 npm test --prefix tests/market
 node --experimental-strip-types tests/market/first-turn.mjs
+node --experimental-strip-types tests/market/ventures.mjs
 node --experimental-strip-types tests/market/balance.mjs
 node --experimental-strip-types tests/market/contract-plan.mjs
 node --experimental-strip-types tests/market/opportunities.mjs
