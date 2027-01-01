@@ -95,7 +95,8 @@ export default function Market({pocket,seats,chat,online,room,userId,home,practi
       const hall=sheet.phase==='results'&&document.querySelector('.finish-ranks')&&!document.querySelector('dialog[open]')
       const waiting='ready' in sheet&&sheet.ready&&sheet.phase==='in_game'&&
         document.querySelector('.exchange.pocket[data-page=orders] .closing-bell')
-      if(hall||waiting)signal({sound:event.sound,text:null})
+      const reward='treasure' in sheet&&sheet.treasure?.day===sheet.day-1&&document.querySelector('.discovery')
+      if(hall||waiting||reward)signal({sound:event.sound,text:null})
       else signal(event)
     }
   },[sheet,signal])
@@ -282,7 +283,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
   // Persistent dialogs (chat, guide, settings) must stay on top.
   const rewardKey=storage+':hunt:'+s.treasure?.day
   const [showReward,setShowReward]=useState(()=>{
-    if(done||s.treasure?.day!==s.day-1||document.querySelector('dialog[open]:not(.pocket-menu)'))return false
+    if(done||s.treasure?.day!==s.day-1)return false
     try{return sessionStorage.getItem(rewardKey)!=='seen'}catch{return true}
   })
   const [mapOpen,setMapOpen]=useState(()=>!done&&startsOnMap()&&!document.querySelector('dialog[open]:not(.kingdom,.pocket-menu)'))
@@ -533,8 +534,9 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
     }catch{setError(uncertain)}
     finally{setConfirm(false);verify();setBusy(false)}
   }
-  if(showReward&&s.treasure&&!done)return <Discovery t={s.treasure} proceed={()=>{
+  if(showReward&&s.treasure&&!done)return <Discovery t={s.treasure} sale={sale} proceed={()=>{
     try{sessionStorage.setItem(rewardKey,'seen')}catch{/* Still dismiss in this tab. */}
+    setMapOpen(startsOnMap())
     setShowReward(false)
   }}/>
   const atMarket=panel==='Exchange'&&!done

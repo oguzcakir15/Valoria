@@ -1,3 +1,5 @@
+import {CompactClock} from './Countdown'
+import type {Round} from './priceCalls'
 import {lazy,Suspense,useLayoutEffect,useRef,useState} from 'react'
 import {BookOpen,Compass,Scale,X} from 'lucide-react'
 
@@ -29,7 +31,7 @@ const chapters=[
   {title:'Ventures',rules:[
     ['Businesses','Turn your phone sideways to see all four businesses beside the selected charter. Tap an illustration to inspect it. Reserve or Switch changes your order sheet.\nBuy up to one business each day, three in total. Income starts the next morning and changes with the market.\nEstimated gain uses base income, closing value and extra maintenance.\nIn 30-day games maintenance is charged every fifth morning.\nA last-day purchase earns no income. If you have a Guild estimate, the comparison subtracts it from the business gain.'],
     ['Royal contracts','On a landscape phone the decree and the bid sit side by side. Check the deadline and missed delivery cost before adding your quote.\nQuote between half and all of the Crown budget in £5 steps. The lowest sealed quote wins. Ties are random.\nThe winner puts down 20%. Compare affordable quotes to see how a lower bid changes profit and deposit. Selecting a row edits the amount. Save it separately. For a one-day deadline, consider buying early. With more time, waiting avoids buying for a losing bid.\nThe supply reserve sets cash aside. Prepare an order, then add it on the exchange.\nDelivery happens after deadline-day trading, before the auction. Deliver to recover the deposit and collect payment. Miss and lose the deposit plus an 8% fine. Unpaid fines carry forward.'],
-    ['Auctions','After trading, a timed auction may open. Bids cover the whole lot and cannot be withdrawn. Use minimum updates your amount without bidding. Raise by at least £5 or pass for the rest of the auction. Late bids leave at least eight seconds to respond.\nThe winner receives the goods for the next day. There is no final-day auction.'],
+    ['Auctions','After trading, a timed auction may open. Bids cover the whole lot and cannot be withdrawn. Use minimum updates your amount without bidding. Raise by at least £5. Choose Pass and confirm to sit out the rest of the auction. Late bids leave at least eight seconds to respond.\nThe winner receives the goods for the next day. There is no final-day auction.'],
     ['Treasure Hunt','Stay online after Day 5, 8 or 15 in a 10-, 15- or 30-day game respectively.\nYou have three minutes for three private puzzles and up to three different searches. Three mistakes on one puzzle switch you to practice.\nAmong successful finders, fewest puzzle mistakes wins, then fewest wrong searches. Ties split the prize.'],
   ]},
   {title:'Final score',rules:[
@@ -99,7 +101,7 @@ function Rules(){
 }
 export type GuideMode='practice'|'rules'
 
-export function Guide({initial,close,live}:{initial:GuideMode;close:()=>void;live:boolean}){
+export function Guide({initial,close,live,round}:{initial:GuideMode;close:()=>void;live:boolean;round:Round|null}){
   const dialog=useRef<HTMLDialogElement>(null)
   const [mode,setMode]=useState(initial)
   const [started,start]=useState(initial==='practice')
@@ -112,7 +114,8 @@ export function Guide({initial,close,live}:{initial:GuideMode;close:()=>void;liv
     onClick={e=>{if(e.target===dialog.current)close()}}>
     <div className="book-inner">
       <div className="book-top">
-        <h2 id="guide-title"><Compass aria-hidden/> Merchant’s Guide</h2>
+        <h2 id="guide-title" aria-label="Merchant’s Guide">{round?.endsAt!=null?
+          <CompactClock round={round} label/>:<><Compass aria-hidden/> Merchant’s Guide</>}</h2>
         <button onClick={close} aria-label="Close help"><X/></button>
       </div>
       <div className="book-tabs">

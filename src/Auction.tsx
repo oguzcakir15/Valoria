@@ -1,3 +1,5 @@
+import {useCountdown} from './Countdown'
+import {clockFace} from './roundTime'
 import {useEffect,useRef,useState} from 'react'
 import {Catalogue,Ware} from './Catalogue'
 import {Clock3, Gavel, Minus, Plus} from 'lucide-react'
@@ -72,14 +74,15 @@ export function Auction({lot,receipts,room,refresh,blocked}:{receipts:Receipt[];
   const [amount,setAmount]=useState(String(minimum))
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
-  const [now,setNow]=useState(()=>performance.now())
+  const [passing,setPassing]=useState(false)
   const box=useRef<HTMLElement>(null)
   const mine=lot.players.find(p=>p.mine)!
   const leader=lot.players.find(p=>p.leading)
   const [chosen,select]=useState(lot.day)
   const archived=receipts.find(r=>r.day===chosen)
   const entries=[{day:lot.day,good:lot.good,title:title(lot),status:'Live'},...receipts.map(lotEntry)]
-  const seconds=Math.max(0,Math.ceil((lot.endsAt-now)/1000))
+  const seconds=useCountdown(lot.endsAt)
+  const face=clockFace(seconds,false)
   const value=Number(amount)
   const lower=Math.max(minimum,(Math.ceil(value/5)-1)*5)
   const higher=Math.max(minimum,(Math.floor(value/5)+1)*5)
@@ -87,16 +90,14 @@ export function Auction({lot,receipts,room,refresh,blocked}:{receipts:Receipt[];
     value>lot.budget?'Above your bid limit':''
   useEffect(()=>{
     box.current?.scrollIntoView({block:'start'})
-    const id=window.setInterval(()=>setNow(performance.now()),200)
-    return ()=>clearInterval(id)
   },[])
   useEffect(()=>{
-    if(mine.leading||mine.passed)setError('')
+    if(mine.leading||mine.passed){setError('');setPassing(false)}
   },[mine.leading,mine.passed])
   // Keep the entered amount fixed when another merchant raises. Never silently
   // increase a monetary offer between a pointer press and its click.
   async function act(action:'bid'|'pass'){
-    if(archived||blocked||busy||!seconds||performance.now()>=lot.endsAt||mine.passed||mine.leading||(action==='bid'&&problem))return
+    if((action==='pass')!==passing||archived||blocked||busy||!seconds||performance.now()>=lot.endsAt||mine.passed||mine.leading||(action==='bid'&&problem))return
     setBusy(true);setError('')
     try{
       const {error,status}=await supabase!.rpc('valoria_auction',{
@@ -104,17 +105,17 @@ export function Auction({lot,receipts,room,refresh,blocked}:{receipts:Receipt[];
       })
       if(error)setError(status===0?'Reply interrupted. Check the latest bid or pass status.':error.message)
     }catch{setError('Connection lost. Check the latest offer before trying again.')}
-    finally{setBusy(false);refresh()}
+    finally{setBusy(false);setPassing(false);refresh()}
   }
   return <section className="auction parchment" ref={box} aria-label="Special auction">
     <div className="auction-head guild-ribbon">
       <h1><Gavel size={21} aria-hidden/> Auction House</h1>
-      <span>Day {lot.day} · Live</span>
-      <div role="timer" aria-label="Time remaining" className={seconds<=8?'clock urgent':'clock'}><Clock3 size={17}/> {seconds}s</div>
+      <span>{!seconds?'Closing…':archived?'Live lot · Day '+lot.day:mine.leading?'You lead':mine.passed?'Passed':'Day '+lot.day+' · Live'}</span>
+      <div role="timer" aria-label="Time remaining" className={face.urgent?'clock urgent':'clock'}><Clock3 size={17} aria-hidden/> {face.text}</div>
+      <i aria-hidden className="time-rail" data-urgent={face.urgent||undefined} style={{width:face.width}}/>
     </div>
-    <div className="auction-clock"><div style={{width:Math.min(100,seconds/30*100)+'%'}}/></div>
     <div className="catalogue-layout">
-      <Catalogue label="Lot catalogue" selected={archived?.day??lot.day} choose={select} entries={entries}/>
+      <Catalogue label="Lot catalogue" selected={archived?.day??lot.day} choose={day=>{setPassing(false);select(day)}} entries={entries}/>
       <LotCard lot={archived??lot}/>
       <div className="register-action">
         {archived?<>
@@ -126,23 +127,30 @@ export function Auction({lot,receipts,room,refresh,blocked}:{receipts:Receipt[];
           <div><span>{leader?'Leading offer':'Reserve'}</span><strong>{money(lot.price||lot.reserve)}</strong></div>
           <div><span>Your bid limit</span><strong>{money(lot.budget)}</strong></div>
         </div>
-        <p className="bid-rule">Bids are binding. Passing is final.</p>
+        {seconds>0&&!mine.leading&&!mine.passed&&<p className="bid-rule" role="status">
+          {passing?'Pass for the rest of this auction?':value<minimum&&leader?'Check the new minimum before bidding.':'Bids are binding. Passing is final.'}
+        </p>}
         {!seconds?<p role="status">Checking the final bid…</p>:mine.leading?
           <p role="status" className="auction-state">You lead at {money(lot.price)}. Your offer stands unless someone raises.</p>:
           mine.passed?<p className="auction-state">You passed on this lot. Waiting for bidding to end.</p>:
-          <div className="bid-controls">
+          <div className="bid-controls" onKeyDown={e=>{if(e.key==='Escape'&&!busy)setPassing(false)}}>
             {lot.budget<minimum?<p>The minimum bid of {money(minimum)} exceeds your limit.</p>:<>
               <div className="bid-input">
-                <button aria-label="Decrease bid by £5" disabled={busy||value<=minimum} onClick={()=>setAmount(String(lower))}><Minus size={17}/></button>
-                <label>£<input aria-label="Total bid in pounds" inputMode="numeric" value={amount} disabled={busy}
+                <button aria-label="Decrease bid by £5" disabled={busy||passing||value<=minimum} onClick={()=>setAmount(String(lower))}><Minus size={17}/></button>
+                <label>£<input aria-label="Total bid in pounds" inputMode="numeric" value={amount} disabled={busy||passing}
                   onChange={e=>{if(/^\d{0,9}$/.test(e.target.value))setAmount(e.target.value)}}/></label>
-                <button aria-label="Increase bid by £5" disabled={busy||higher>lot.budget} onClick={()=>setAmount(String(higher))}><Plus size={17}/></button>
+                <button aria-label="Increase bid by £5" disabled={busy||passing||higher>lot.budget} onClick={()=>setAmount(String(higher))}><Plus size={17}/></button>
               </div>
-              <button disabled={busy} className="use-min" onClick={()=>{setAmount(String(minimum));setError('')}}>Use minimum · {money(minimum)}</button>
-              <button className="primary-action full" disabled={blocked||busy||!!problem} onClick={()=>act('bid')}>
-                {problem||'Bid '+money(value)+' for the lot'}</button>
+              <button disabled={busy||passing} className="use-min" onClick={()=>{setAmount(String(minimum));setError('')}}>Use minimum · {money(minimum)}</button>
             </>}
-            <button className="pass" disabled={blocked||busy} onClick={()=>act('pass')}>Pass for this lot</button>
+            {passing?<div className="pass-check">
+              <button className="confirm-pass" disabled={blocked||busy} onClick={()=>act('pass')}>Confirm pass</button>
+              <button className="pass" disabled={busy} onClick={()=>setPassing(false)}>Cancel</button>
+            </div>:<>
+              {lot.budget>=minimum&&<button className="primary-action full" disabled={blocked||busy||!!problem} onClick={()=>act('bid')}>
+                {problem||'Bid '+money(value)+' for the lot'}</button>}
+              <button className="pass" disabled={blocked||busy} onClick={()=>setPassing(true)}>Pass for this lot</button>
+            </>}
           </div>}
         {error&&!mine.leading&&!mine.passed&&<p role="alert">{error}</p>}
 

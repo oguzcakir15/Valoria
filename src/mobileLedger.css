@@ -101,15 +101,15 @@
 }
 
 /* Timed rounds replace the trading desk and use the full width of the phone. */
-@media(orientation:landscape) and (min-width:510px) and (max-width:960px) and (max-height:600px){
-  body:has(.market-scroll :is(.auction,.hunt,.price-history,.merchant-book)) .guild-alert{
+@media(orientation:landscape) and (min-width:480px) and (max-width:960px) and (max-height:600px){
+  body:has(.market-scroll :is(.auction,.hunt,.discovery,.price-history,.merchant-book)) .guild-alert{
     left:calc(env(safe-area-inset-left) + 10px);top:calc(env(safe-area-inset-top) + 5px);
     bottom:auto;transform:none;min-width:190px;max-width:calc(100vw - 228px - env(safe-area-inset-left) - env(safe-area-inset-right))
   }
-  body:has(.market-scroll :is(.auction,.hunt,.price-history,.merchant-book)) .guild-alert>div{
+  body:has(.market-scroll :is(.auction,.hunt,.discovery,.price-history,.merchant-book)) .guild-alert>div{
     justify-content:center;padding:6px 8px;font-size:14px;gap:6px;background:#102c3f
   }
-  .inside.dialog-chat:has(.auction,.hunt) .header{min-height:44px;padding-block:1px}
+  .inside.dialog-chat:has(.auction,.hunt,.discovery) .header{min-height:44px;padding-block:1px}
   .inside.dialog-chat .room-layout.is-game:has(.auction,.hunt){padding-block:1px}
   .inside.dialog-chat .market-scroll :is(.auction,.hunt){padding:5px 7px}
   .market-scroll :is(.auction,.hunt) :is(button,select,input){min-height:44px;scroll-margin-top:50px}

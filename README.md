@@ -43,7 +43,7 @@ The map opens at the start of each day unless you switch it off. Choose a landma
 - **News** opens the Herald. Tap a good to compare both sources, see which reports are rumours and go to its ticket. In landscape, the other five goods stay in view. Tap **Headlines** to return to the front page, or select an earlier day to check how the forecasts turned out. The tabs above the paper open the Spy Report and Tavern.
 - **More** shows available cash after reservations. Tap **Inventory** for stock and finances. Under **Ventures**, check business income, royal delivery deadlines and past auctions. Under **Records**, use **Report** for your trades, **History** for market prices and **Standings** for player ranks.
 - Turn the phone sideways in **Inventory** to see the six goods beside the selected stock, reserved deliveries and saved order. Tap **History** to follow that good. On the first day, tap an opening price to see its ticket. After the first close, tap the chart, move the slider or step between recorded prices. **Today’s quote** opens the current ticket even when viewing an older day.
-- During a timed auction, check the lot beside the bid controls. **Use minimum** changes the amount only. **Bid** is binding and **Pass** is final for the lot. During a hunt, tap an answer or a site, then confirm. The clock keeps running if you rotate.
+- During a timed auction, check the lot beside the bid controls. **Use minimum** changes the amount only. **Bid** is binding. **Pass for this lot** asks for confirmation. **Cancel** keeps your amount and **Confirm pass** ends your bidding for the lot. During a hunt, tap an answer or a site, then confirm. The clock stays in view when you scroll, rotate, open chat, read the guide or change sound settings. The last eight seconds of bidding and last twenty seconds of the hunt appear in red.
 - In **Businesses**, turn the phone sideways and tap any of the four illustrations to check its price, market and estimated gain. **Reserve** or **Switch** changes your selection. You can still compare all four businesses below.
 - In **Contracts**, read the decree beside the sealed bid. The bid is for the entire lot. Compare affordable quotes to try an amount, then **Add sealed quote** or **Update quote** to save it. Check how much you stand to lose if you miss delivery.
 - If you leave an edited ticket to check another screen, **More → Resume** returns to the same good, quantity and limit. Unsaved changes apply only after you add or update the order. Save before switching goods or refreshing.
@@ -101,7 +101,7 @@ The first fair is on Day 2, then every five days. Each new game draws a route. A
 
 ## Treasure Hunt
 
-On night 5, 8 or 15 (for 10, 15 or 30 days), use three clues to find one of eight sites. The results screen shows the actual prize, the winners and your share. Awards are credited automatically. **Continue** returns to the next day. Revisit the hunt in **Report** for that night.
+On night 5, 8 or 15 (for 10, 15 or 30 days), use three clues to find one of eight sites. The results screen shows the actual prize, the winners and your share. Awards are credited automatically. If an auction took place that night, its result appears below your hunt result. In landscape, **Continue** stays beside the results and opens the next day. Revisit the hunt in **Report** for that night.
 
 ## Sound and alerts
 
@@ -166,6 +166,7 @@ python3 tests/check_security.py
 npm install --prefix tests/market
 npm test --prefix tests/market
 node --experimental-strip-types tests/market/first-turn.mjs
+node --experimental-strip-types tests/market/round-time.mjs
 node --experimental-strip-types tests/market/ventures.mjs
 node --experimental-strip-types tests/market/balance.mjs
 node --experimental-strip-types tests/market/contract-plan.mjs

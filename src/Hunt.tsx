@@ -1,6 +1,9 @@
-import {useEffect,useRef,useState} from 'react'
+import {useCountdown} from './Countdown'
+import {clockFace} from './roundTime'
+import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {Castle,Church,Clock3,Compass,Anchor,Mountain,Sun,Moon,Trees,Wind,Anvil,MapPin,Check,LockKeyhole} from 'lucide-react'
-import {money} from './marketInfo'
+import {goods,money} from './marketInfo'
+import type {Receipt} from './Auction'
 import {supabase} from './client'
 import './hunt.css'
 
@@ -26,7 +29,7 @@ export function HuntResult({t}:{t:Treasure}){
   </section>
 }
 
-export function Discovery({t,proceed}:{t:Treasure;proceed:()=>void}){
+export function Discovery({t,sale,proceed}:{t:Treasure;sale?:Receipt;proceed:()=>void}){
   const title=useRef<HTMLHeadingElement>(null)
   useEffect(()=>{
     if(!document.querySelector('dialog[open]'))title.current?.focus({preventScroll:true})
@@ -57,6 +60,10 @@ export function Discovery({t,proceed}:{t:Treasure;proceed:()=>void}){
             <p>{t.award>0?'Your share has been added to your cash.':count?'Fewest puzzle mistakes wins. Wrong searches break ties.':'No eligible merchant found the treasure.'}</p>
           </div>
         </div>
+        {sale&&<div className="reward-sale">
+          <b>Auction</b> · {sale.quantity} {goods[sale.good-1]} · {sale.winner?
+            (sale.mine?'You':sale.winner)+' won for '+money(sale.price):'Unsold'}
+        </div>}
       </div>
       <button className="reward-next" onClick={proceed}>Continue</button>
     </div>
@@ -99,18 +106,17 @@ export function Hunt({h,room,refresh,blocked}:{blocked:boolean;h:Progress;room:s
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState<{turn:number;message:string}|null>(null)
   const [leave,setLeave]=useState(false)
-  const [now,setNow]=useState(()=>performance.now())
   const box=useRef<HTMLElement>(null)
-  const seconds=Math.max(0,Math.ceil((h.endsAt-now)/1000))
+  const seconds=useCountdown(h.endsAt)
+  const face=clockFace(seconds,true)
   const playing=h.status==='playing'
   const search=playing&&h.stage===4
   const frozen=blocked||busy||!seconds||!playing
-  useEffect(()=>{
-    const id=window.setInterval(()=>setNow(performance.now()),250)
-    return ()=>clearInterval(id)
-  },[])
+  const left=3-(search?h.searches:h.wrong).length
+  const action=search?(left===1?'search':'searches'):(left===1?'attempt':'attempts')
+  const answer=pick&&h.puzzle?.options[pick-1]
   useEffect(()=>{box.current?.scrollIntoView({block:'start'})},[h.stage,h.status])
-  useEffect(()=>{setPick(null);setLeave(false);setError(null)},[h.turn])
+  useLayoutEffect(()=>{setPick(null);setLeave(false);setError(null)},[h.turn])
   async function act(action:'answer'|'search'|'leave'){
     if(frozen||performance.now()>=h.endsAt||(!pick&&action!=='leave'))return
     setBusy(true);setError(null)
@@ -124,7 +130,8 @@ export function Hunt({h,room,refresh,blocked}:{blocked:boolean;h:Progress;room:s
   return <section ref={box} className="hunt parchment" aria-label="Treasure Hunt">
     <header className="hunt-title">
       <div><span>Night {h.day} · {h.eligible?money(h.prize)+' prize':'Practice only'}</span><h1><Compass size={24}/> Treasure Hunt</h1></div>
-      <strong role="timer" className={seconds<=20?'short':''}><Clock3 size={17}/>{Math.floor(seconds/60)}:{String(seconds%60).padStart(2,'0')}</strong>
+      <strong role="timer" aria-label="Time remaining" className={face.urgent?'short':''}><Clock3 size={17} aria-hidden/>{face.text}</strong>
+      <i aria-hidden className="time-rail" data-urgent={face.urgent||undefined} style={{width:face.width}}/>
     </header>
     <div className="hunter"><span className="crest" aria-hidden>{Array.from(h.name)[0]}</span><b>{h.name}</b><span>Mistakes · {h.mistakes}</span></div>
     {!h.eligible&&<p className="hunt-warn">Practice only. You used all three attempts on a puzzle and can still finish for fun.</p>}
@@ -134,7 +141,7 @@ export function Hunt({h,room,refresh,blocked}:{blocked:boolean;h:Progress;room:s
           <h2>{verdict(h)}</h2><p>{h.status==='found'&&h.eligible?'Your result is saved. ':''}The next day opens when everyone finishes or the clock runs out.</p>
         </div>:<>
           <div className="puzzle-heading">
-            <div className="hunt-step">Step {h.stage} of 4 · {search?3-h.searches.length+' searches left':3-h.wrong.length+' attempts left'}</div>
+            <div className="hunt-step" data-last={left===1||undefined}>Step {h.stage} of 4 · {left} {action} left</div>
             <h2>{steps[h.stage-1]}</h2>
           </div>
           {h.puzzle&&<>
@@ -142,10 +149,12 @@ export function Hunt({h,room,refresh,blocked}:{blocked:boolean;h:Progress;room:s
             <div className="answers">{h.puzzle.options.map((item,i)=>
               <button key={item} disabled={frozen||h.wrong.includes(i+1)} aria-pressed={pick===i+1}
                 onClick={()=>setPick(i+1)}>{item}</button>)}</div>
-            {h.wrong.length>0&&<p role="status" className="hunt-warn">That answer was incorrect. Try again.</p>}
-            <button className="hunt-submit" disabled={frozen||!pick} onClick={()=>act('answer')}>Submit answer</button>
+            {h.wrong.length>0&&<p role="status" className="hunt-warn">{left===1&&h.eligible?'One more mistake here means practice only.':'That answer was incorrect. Try again.'}</p>}
+            <button className="hunt-submit" disabled={frozen||!pick} onClick={()=>act('answer')}
+              aria-label="Submit answer" aria-description={answer||undefined}>
+              {answer?'Submit answer · '+answer:'Submit answer'}</button>
           </>}
-          {search&&<p role="status">{h.searches.length?'No treasure at the '+sites[h.searches.at(-1)!-1]+'. ':''}Choose a location using all three clues, then confirm your search.</p>}
+          {search&&<p role="status">{h.searches.length?'No treasure at the '+sites[h.searches.at(-1)!-1]+'. Try another site.':'Choose a location using all three clues, then confirm your search.'}</p>}
         </>}
         <div className="hunt-clues" aria-live="polite">
           {[0,1,2].map(i=><div key={i}>{h.clues[i]?<Check size={16}/>:<LockKeyhole size={14}/>}

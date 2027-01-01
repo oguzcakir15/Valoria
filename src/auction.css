@@ -5,8 +5,6 @@
 .auction-pair span,.auction-receipt>span{font-size:14px}
 .clock{font-size:21px;font-weight:bold;color:#ffecb6;padding:4px 8px;white-space:nowrap}
 .clock.urgent{color:white;background:#9a331f;border-radius:3px}
-.auction-clock{height:5px;background:#a2804855}
-.auction-clock>div{height:100%;background:#a46b2e}
 .auction .register-action h3{font:600 16px var(--face);margin:14px 0 4px;padding:8px 4px}
 .auction-line{border-bottom:1px solid #98734077;padding:6px 0;overflow-wrap:anywhere}
 .auction-line span{font-size:15px}
@@ -65,7 +63,6 @@
 .auction .bid-input{margin-top:5px}
 .auction .use-min{min-height:44px}
 .auction .pass{border-color:#8c5028;min-height:44px}
-.auction .auction-clock>div{background:var(--leaf)}
 .auction .register-action .auction-pair{padding:4px 3px 7px;border-bottom:3px double #a6773d}
 .auction .register-action .auction-pair span{font-weight:600;color:#6a371c}
 @container(max-width:680px){
@@ -82,3 +79,17 @@
   }
   .auction .bid-rule{font-size:14px;margin:4px 0}
 }
+
+/* The action that commits a pass is away from the first tap. */
+.auction .bid-controls .pass-check{
+  display:grid;grid-column:1/-1;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);
+  gap:6px;align-items:stretch
+}
+.auction .pass-check button{
+  min-width:0;min-height:44px;margin:0;padding:4px;font-weight:bold
+}
+.auction .pass-check .confirm-pass{
+  background:linear-gradient(#903d25,#651c0d);color:#fff1c8;border:3px double #dcab57;
+  border-radius:9px 3px
+}
+.auction .bid-rule{line-height:1.15}

@@ -101,3 +101,86 @@
 }
 @media(max-width:760px) and (orientation:portrait){.hunt{scroll-margin-top:58px}}
 @media(orientation:portrait){body:has(.discovery) .guild-alert{bottom:auto;top:calc(60px + env(safe-area-inset-top))}}
+
+/* Keep the same running clock beside the puzzles, clues and map. */
+.inside .hunt .hunt-title{position:sticky;top:0;z-index:2}
+.hunt .hunt-title strong{white-space:nowrap}
+.market-scroll .time-rail{
+  position:absolute;left:0;bottom:0;height:3px;pointer-events:none;
+  background:linear-gradient(90deg,#c68a39,#ffe5a3);box-shadow:0 1px 0 #653a19
+}
+.market-scroll .time-rail[data-urgent]{background:#ff9663}
+@media (orientation:portrait) and (max-width:750px){
+  .inside .hunt .hunt-title{top:53px}
+  .inside .market-scroll .hunt button{scroll-margin-top:126px}
+}
+
+.reward-sale{
+  border-top:3px double #935722;padding:6px 0 0;margin-top:8px;
+  font:16px/1.15 Georgia,serif;color:#542e11;overflow-wrap:anywhere
+}
+/* Short screens keep the illuminated scene and the exit beside the
+   ledger. The ledger can scroll independently for long lists of winners. */
+@media (orientation:landscape) and (min-width:480px) and (max-height:600px){
+  .inside .market-scroll:has(.discovery){padding-bottom:0}
+  .inside .discovery{height:100%;padding:0;scroll-margin-top:0}
+  .inside .reward-scene{
+    grid-template-columns:minmax(0,31fr) minmax(0,69fr);grid-template-rows:minmax(0,1fr);
+    padding:6px;gap:6px;min-height:0;height:100%;align-content:stretch;align-items:center
+  }
+  .inside .reward-scene:before{height:100%;background-size:100% 200%;mask-image:none}
+  .inside .reward-page{
+    grid-area:1/2;max-height:100%;min-height:0;overflow:auto;overscroll-behavior:contain;
+    padding:9px 12px;scrollbar-width:thin
+  }
+  .reward-scene .reward-page h1{font-size:clamp(18px,3.3cqw,26px);padding:4px 0}
+  .reward-page h2,.prize-columns h3{display:none}
+  .reward-page .prize-columns{
+    grid-template-columns:minmax(0,.77fr) minmax(0,1.23fr);gap:10px;margin-top:5px
+  }
+  .prize-columns .prize-list{
+    border-right:1px solid #8d551e;padding:3px 6px 3px 0;gap:4px
+  }
+  .prize-list .prize-crest{width:clamp(40px,6.5cqw,60px)}
+  .prize-list .prize-coin{padding:2px 9px;font-size:18px}
+  .prize-list strong{font-size:19px}
+  .prize-list b{font-size:16px}
+  .prize-columns .lot-terms{margin:0 0 4px}
+  .prize-columns .lot-terms>div{padding:3px 0}
+  .prize-columns p{margin:3px 0 0;line-height:1.15}
+  .reward-sale{margin-top:5px;padding-top:5px}
+  .inside .reward-next{
+    grid-area:1/1;align-self:end;width:min(100%,205px);min-height:46px;
+    font-size:18px;letter-spacing:0;padding:5px;margin-bottom:3px
+  }
+  @container(max-width:690px){
+    .inside .reward-scene{grid-template-columns:minmax(0,28fr) minmax(0,72fr);gap:4px;padding:4px}
+    .inside .reward-page{padding:7px 9px}
+    .reward-scene .reward-page h1{font-size:18px;padding:2px 0}
+    .reward-page .prize-columns{display:block;margin-top:0;font-size:15px}
+    .prize-columns .prize-list{border:0;flex-direction:row;justify-content:center;flex-wrap:wrap;gap:4px 7px;padding:4px 0}
+    .prize-list .prize-crest{display:none}
+    .prize-list strong,.prize-list b{font-size:15px}
+    .prize-list .prize-coin{padding:1px 7px;font-size:15px}
+    .prize-columns .lot-terms>div{padding:1px 0}
+    .prize-columns p,.reward-sale{font-size:14px}
+    .reward-sale{margin-top:4px;padding-top:3px}
+    .inside .reward-next{font-size:16px}
+  }
+}
+
+.hunt-step[data-last]{color:#86270b}
+@media (orientation:portrait) and (max-width:480px){
+  .reward-scene{padding-top:46cqw}
+  .reward-page h2{margin-block:5px}
+}
+@media (orientation:portrait) and (max-width:480px) and (max-height:730px){
+  .reward-scene{padding-top:36cqw;gap:7px}
+  .reward-scene:before{height:47cqw}
+  .reward-page h2,.prize-columns h3,.prize-list .prize-crest{display:none}
+  .prize-columns .prize-list{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:5px}
+  .prize-list .prize-coin{font-size:16px;padding:1px 8px}
+  .prize-columns .lot-terms>div{padding-block:2px}
+  .reward-page h1{font-size:19px;padding-block:4px}
+  .prize-columns{gap:0}
+}

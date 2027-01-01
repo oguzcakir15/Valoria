@@ -59,3 +59,13 @@ body:has(.sound-options[open]){overflow:hidden}
   @keyframes notice-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
   @keyframes notice-out{to{opacity:0}}
 }
+
+.compact-clock{font:700 16px/1.1 Georgia,serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.compact-clock[data-urgent]{background:#92290d;border:1px solid #e29d55;border-radius:4px;padding:3px;color:#fff}
+.sound-clock:empty{display:none}
+.sound-options header:has(.compact-clock){padding:4px 6px 4px 10px;gap:4px}
+.sound-options header:has(.compact-clock) h2{font:700 16px Georgia,serif}
+@media(max-width:365px){
+  .sound-options header:has(.compact-clock) h2{font-size:15px;max-width:84px}
+  .sound-options .compact-clock{font-size:15px}
+}

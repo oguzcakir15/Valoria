@@ -1,24 +1,15 @@
-import {useEffect,useRef,useState} from 'react'
+import {CompactClock} from './Countdown'
+import {useEffect,useRef} from 'react'
 import {goods,money} from './goods'
 import {callText,directions,movement,type Round,type Call} from './priceCalls'
 import {proposalText,type Proposal,type Debate} from './parley'
 import './roundChat.css'
 
-function Clock({endsAt}:{endsAt:number}){
-  const [now,setNow]=useState(()=>performance.now())
-  useEffect(()=>{
-    const id=window.setInterval(()=>setNow(performance.now()),250)
-    return ()=>clearInterval(id)
-  },[])
-  const left=Math.max(0,Math.ceil((endsAt-now)/1000))
-  return <b>{left?Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'Closing…'}</b>
-}
-
 export function RoundLine({round,expanded,back,haggle}:{round:Round;expanded:boolean;back:()=>void;haggle?:()=>void}){
   const timed=round.endsAt!=null
   return <div className={'round-line'+(timed?' live':'')}>
     <span>{timed?round.phase==='hunt'?'Treasure Hunt':'Auction':round.phase==='results'?'Match ended':'Day '+round.day}</span>
-    {round.endsAt!=null?<Clock endsAt={round.endsAt}/>:round.topic&&<span>{round.ready}/{round.count} ready</span>}
+    {round.endsAt!=null?<CompactClock round={round}/>:round.topic&&<span>{round.ready}/{round.count} ready</span>}
     {round.topic&&round.quotes&&<button className="haggle" disabled={!haggle} onClick={haggle}>Haggle</button>}
     {expanded&&<button onClick={back}>{timed?'Return now':round.phase==='results'?'View results':'Back to game'} ›</button>}
   </div>

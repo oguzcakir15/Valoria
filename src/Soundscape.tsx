@@ -1,22 +1,28 @@
+import {createPortal} from 'react-dom'
+import {CompactClock} from './Countdown'
+import type {Round} from './priceCalls'
 import {createContext,useCallback,useContext,useEffect,useRef,useState,type ReactNode} from 'react'
 import {BellRing,Coins,Gavel,Music,Volume2,VolumeX,X} from 'lucide-react'
 import {Mixer,settings,type Options} from './sound'
 import type {Notice} from './events'
 
 const Signal=createContext<(notice:Notice)=>void>(()=>{})
-const Controls=createContext<{open:()=>void;dismiss:()=>void;silent:boolean}>({open:()=>{},dismiss:()=>{},silent:false})
+const Controls=createContext<{open:()=>void;dismiss:()=>void;silent:boolean;clock?:HTMLElement|null}>({open:()=>{},dismiss:()=>{},silent:false})
 export const useSignal=()=>useContext(Signal)
 
 export function useSoundSettings(){return useContext(Controls).open}
 
 export function useDismissSoundSettings(){return useContext(Controls).dismiss}
 
-export function SoundButton(){
-  const {open,silent}=useContext(Controls)
+export function SoundButton({round}:{round:Round|null}){
+  const {open,silent,clock}=useContext(Controls)
   const Icon=silent?VolumeX:Volume2
-  return <button className="icon-button" aria-label="Sound and alerts" title="Sound and alerts" onClick={open}>
-    <Icon size={18}/>
-  </button>
+  return <>
+    {clock&&round?.endsAt!=null&&createPortal(<CompactClock round={round} label/>,clock)}
+    <button className="icon-button" aria-label="Sound and alerts" title="Sound and alerts" onClick={open}>
+      <Icon size={18}/>
+    </button>
+  </>
 }
 
 const icons={coins:Coins,bell:BellRing,wood:BellRing,gavel:Gavel}
@@ -26,6 +32,12 @@ export function Soundscape({children}:{children:ReactNode}){
   const [mixer]=useState(()=>new Mixer(prefs,setError))
   const [toast,setToast]=useState<(Notice&{id:number})|null>(null)
   const dialog=useRef<HTMLDialogElement>(null)
+  const slot=useRef<HTMLSpanElement>(null)
+  const [clock,setClock]=useState<HTMLElement|null>(null)
+  function open(){
+    dialog.current?.showModal()
+    setClock(slot.current)
+  }
   const dismiss=useCallback(()=>dialog.current?.close(),[])
   const alerts=useRef(prefs.alerts)
   const number=useRef(0)
@@ -68,16 +80,16 @@ export function Soundscape({children}:{children:ReactNode}){
   const silent=(!prefs.effects||!prefs.fxLevel)&&(!prefs.music||!prefs.scoreLevel)
   const Icon=toast?icons[toast.sound]:BellRing
   return <Signal.Provider value={signal}>
-    <Controls.Provider value={{open:()=>dialog.current?.showModal(),dismiss,silent}}>
+    <Controls.Provider value={{open,dismiss,silent,clock}}>
       {children}
     </Controls.Provider>
     <div className="guild-alert" aria-live="polite" aria-atomic="true">
       {toast&&<div key={toast.id}><Icon size={19} aria-hidden/>{toast.text}</div>}
     </div>
-    <dialog className="sound-options" ref={dialog} aria-labelledby="sound-title"
+    <dialog className="sound-options" ref={dialog} onClose={()=>setClock(null)} aria-labelledby="sound-title"
       onClick={e=>{if(e.target===dialog.current)dismiss()}}>
       <div>
-        <header><h2 id="sound-title">Sound &amp; alerts</h2>
+        <header><h2 id="sound-title">Sound &amp; alerts</h2><span ref={slot} className="sound-clock"/>
           <button aria-label="Close sound settings" onClick={dismiss}><X size={20}/></button>
         </header>
         <section>
