@@ -181,7 +181,6 @@ dialog.kingdom{
 .kingdom .map-amounts{margin-block:7px;font-size:15px}
 .kingdom .map-amounts button{width:auto;flex:1;max-width:55%;padding:4px}
 .kingdom .map-amounts b{color:#164b40;font-size:17px}
-.kingdom .map-ledger .read-herald{background:var(--enamel);color:#ffe7ae;border-color:#ae7734}
 .kingdom .map-stock{border-top:1px solid #a3723f;color:#432109}
 .kingdom .map-stock summary{cursor:pointer;line-height:44px;font-weight:bold;font-size:15px}
 .kingdom .map-stock dl{margin-top:0}
@@ -222,4 +221,29 @@ dialog.kingdom{
 }
 .map-site.castle .royal-flag[data-urgent=true]{
   background:linear-gradient(100deg,#670d0b,#ac2b17,#690e0b);color:#fff5c5;border-color:#f2b34c
+}
+
+/* One page of the ledger gives newcomers a route through their first close. */
+.kingdom .opening-actions{
+  display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0
+}
+.kingdom .opening-actions button{
+  min-width:0;padding:4px 3px;font:bold 15px/1.1 Georgia,serif
+}
+.kingdom .opening-actions button:not(:first-child){
+  background:#ffefc588;color:#42260e;border-color:#975726;box-shadow:none
+}
+.kingdom .opening-actions button:only-child{grid-column:1/-1}
+.kingdom .opening-actions button:not(:first-child):hover{background:#fff5dc}
+.kingdom .map-ledger[data-guided] .morning-title button{width:44px}
+.inside .section-strap .first-cue{
+  font:600 14px/1.2 Georgia,serif;letter-spacing:0;text-align:center;color:#ffd984
+}
+@media (orientation:landscape) and (max-height:510px){
+  .kingdom .map-ledger[data-guided]{width:clamp(224px,40%,340px)}
+  .kingdom .opening-actions{gap:4px;margin:4px 0}
+  .kingdom .opening-actions button{font-size:14px}
+}
+@media(max-width:360px){
+  .inside .section-strap .first-cue{font-size:13px}
 }

@@ -374,10 +374,11 @@ export default function App(){
     if(!room||old?.id!==room.id||old.phase!=='lobby')return;
     if(room.phase==='in_game'){
       interrupt()
-      signal({sound:'bell',text:'The market is open · Day 1'})
+      // The phone already shows the day. A toast would cover the order ticket.
+      signal({sound:'bell',text:narrowGame?null:'The market is open · Day 1'})
     }
     else if(room.phase==='lobby'&&members.length>old.count)signal({sound:'wood',text:'A merchant joined the lobby'});
-  },[room?.id,room?.phase,members.length,signal,interrupt]);
+  },[room?.id,room?.phase,members.length,signal,interrupt,narrowGame]);
   const connected=online&&!syncFailed&&connection==='SUBSCRIBED';
   const playerCount=members.length;
   const headerActions=<div className="top-actions">

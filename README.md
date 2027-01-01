@@ -22,7 +22,9 @@ On the practice map, tap **News** for the morning Herald or **Trade** to buy two
 
 The example uses fixed prices and separate practice money. Real trades can fill partly. Practice never changes a room, a saved order or a ready status. Live timers keep running.
 
-On the map, **Your first day** offers the Herald and a practice trade. In landscape, tap **Your first day** in the header to open the note. Dismiss the tips with the cross to hide them on this browser. The book in the header opens the relevant rules first, with every other chapter below. **Your first three days** is always available in the book.
+For new players, **Your first day** opens beside the landscape map. Tap the heading to fold it away or reopen it. Choose goods, review orders, read the Herald or try a practice trade. Practice never submits an order. Review the saved plan and confirm **End Day** even if you skip trading. Unsaved edits stay out of the order sheet.
+
+On Day 2, **First close** explains your own settled orders before you save a new plan. Open **Day 1 report** for the breakdown or **View stock** to inspect a purchase. A due delivery takes priority. Dismiss the introduction with the cross to hide it on this browser. The book in the header opens the relevant rules first, with every other chapter below. **Your first three days** is always available in the book.
 
 On Day 1, **History** lists opening prices and **Report** links to your private orders. Once everyone confirms, check the next morning’s note and open **Report** to see each fill or missed limit. Use **All prices & supply** for the full market. Choose an earlier day to revisit your receipts. **History** now has a chart for each good. Drag the slider to inspect past prices and volumes. **Standings** highlights your row and explains the estimates under **Scoring & privacy**.
 
@@ -162,6 +164,7 @@ node tests/startup.mjs
 python3 tests/check_security.py
 npm install --prefix tests/market
 npm test --prefix tests/market
+node --experimental-strip-types tests/market/first-turn.mjs
 node --experimental-strip-types tests/market/balance.mjs
 node --experimental-strip-types tests/market/contract-plan.mjs
 node --experimental-strip-types tests/market/opportunities.mjs
