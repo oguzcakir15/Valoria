@@ -211,3 +211,15 @@ dialog.kingdom{
   .kingdom .map-stock .ledger-visits{display:grid;grid-template-columns:1fr 1fr}
   .kingdom .map-stock button:first-child{grid-column:1/-1}
 }
+
+/* A hanging notice shares the castle's target and never adds a sixth stop. */
+.map-site.castle .royal-flag{
+  position:absolute;top:calc(100% - 2px);padding:3px 11px 6px;
+  white-space:nowrap;font:700 clamp(12px,1.2cqw,17px)/1.05 Georgia,serif;
+  color:#452008;background:linear-gradient(100deg,#d69b40,#ffedaa 37%,#ffe291 61%,#ce8d2d);
+  clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,50% 86%,0 100%,4% 50%);
+  border-top:2px solid #75411b;
+}
+.map-site.castle .royal-flag[data-urgent=true]{
+  background:linear-gradient(100deg,#670d0b,#ac2b17,#690e0b);color:#fff5c5;border-color:#f2b34c
+}

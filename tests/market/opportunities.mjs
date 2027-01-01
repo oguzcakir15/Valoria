@@ -1,6 +1,6 @@
 // Run with node --experimental-strip-types tests/market/opportunities.mjs
 import assert from 'node:assert/strict'
-import {bidExample,deposit,needs} from '../../src/contractPlan.ts'
+import {bidExample,bidOutlook,deposit,needs} from '../../src/contractPlan.ts'
 import {fee,minimumQuote} from '../../src/trading.ts'
 import {guildEstimate} from '../../src/finish.ts'
 import {recoveryStats} from './recovery.mjs'
@@ -15,6 +15,20 @@ for(const side of ['buy','sell'])assert.equal(bidExample(game,iron,[{good:1,side
 const full=[2,3,4,5].map(good=>({good,side:'buy',qty:1,price_limit:55}))
 assert.equal(bidExample(game,iron,full,2000),null)
 assert.equal(bidExample({...game,stock:[4]},iron,full,95).missing,0)
+
+// Owned stock is already worth today's quote. A pending buy uses its
+// limit and fee. Only missing units face the higher-price scenario.
+const review=(held,orders=[],bonus=100)=>bidOutlook({...game,stock:[held]},iron,orders,465,bonus)
+assert.deepEqual(review(0),{gain:45,cushion:-35,higher:100,short:4})
+assert.deepEqual(review(4),{gain:45,cushion:45,higher:100,short:0})
+assert.deepEqual(review(5,[{good:1,side:'sell',qty:3,price_limit:85}]),
+  {gain:45,cushion:5,higher:100,short:2})
+assert.deepEqual(review(1,[{good:1,side:'buy',qty:2,price_limit:95}]),
+  {gain:15,cushion:-5,higher:100,short:1})
+assert.deepEqual(review(2,[{good:1,side:'buy',qty:6,price_limit:100}]),
+  {gain:-17.5,cushion:-17.5,higher:100,short:0})
+assert.equal(review(4,[],145).gain,0)
+assert.equal(review(2,[],150).gain,-5)
 
 let count=0
 for(const price of [5,10,20,35,45,75,90,100,155,250,435,525]){
@@ -34,6 +48,9 @@ for(const price of [5,10,20,35,45,75,90,100,155,250,435,525]){
       else{
         assert.deepEqual(example,{missing:need,higher,quote,gain:quote-cost,cushion:quote-extra})
         assert.equal(bidExample(s,t,[],threshold-1),null)
+        const bonus=Math.min(200,5*qty)
+        assert.deepEqual(bidOutlook(s,t,[],quote,bonus),
+          {gain:quote-cost-bonus,cushion:quote-extra-bonus,higher,short:need})
         count++
       }
     }

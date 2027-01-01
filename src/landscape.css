@@ -67,7 +67,7 @@
   display:block;width:100%;min-width:0;padding:5px;border:1px solid #93582d;
   background:#fff1cd;color:#42230e;font:bold 16px Georgia,serif
 }
-.wide-phone .contracts .decree{padding:6px 9px}
+.wide-phone .contracts .decree{padding:6px 9px;position:sticky;top:3px}
 .wide-phone .decree .royal-crest{float:left;width:clamp(42px,9cqi,70px);margin:0 3px 0 0}
 .wide-phone .decree .proclamation{font-size:17px}
 .wide-phone .decree p{margin:3px 0;font-size:14px;line-height:1.2}

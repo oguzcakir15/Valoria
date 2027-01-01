@@ -27,3 +27,10 @@ for(const ready of [true,false]){
   assert.ok(!JSON.stringify(end).includes('Due today'))
 }
 console.log('Mobile destinations, cash, ticket, delivery and campaign archive checks passed')
+
+for(const [fields,hint] of [
+  [{},'Royal orders'],[{bidding:true},'Bids open'],
+  [{bidding:true,quoted:true},'Bid saved'],[{bidding:true,ready:true},'Royal orders'],
+  [{bidding:true,quoted:true,ready:true},'Bid sealed'],[{bidding:true,due:4},'Due Day 4'],
+  [{bidding:true,quoted:true,due:1},'Due today'],[{bidding:true,done:true},'Royal orders']
+])assert.equal(pocketMenu({...state,...fields}).ventures[1].hint,hint)

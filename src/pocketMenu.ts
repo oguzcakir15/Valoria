@@ -1,11 +1,21 @@
 import {money} from './goods.ts'
 
-export type MenuState={
-  day:number;done:boolean;ready:boolean;available:number;due?:number;unfinished?:string
+type ContractState={day:number;ready:boolean;due?:number;bidding?:boolean;quoted?:boolean}
+
+export function contractHint({day,ready,due,bidding,quoted}:ContractState){
+  if(due!=null)return due===day?'Due today':'Due Day '+due
+  if(!bidding)return
+  if(quoted)return ready?'Bid sealed':'Bid saved'
+  if(!ready)return 'Bids open'
 }
 
-export function pocketMenu({day,done,ready,available,due,unfinished}:MenuState){
-  const delivery=due===day?'Due today':due!=null?'Due Day '+due:'Royal bids'
+export type MenuState=ContractState&{
+  done:boolean;available:number;unfinished?:string
+}
+
+export function pocketMenu(state:MenuState){
+  const {day,done,ready,available,unfinished}=state
+  const delivery=contractHint(state)??'Royal orders'
   const auction={name:'Auction Hall',hint:'Past lots'} as const
   const history={name:'History',hint:'Market prices'} as const
   // At the finish, Report and Standings move onto the main bar and the

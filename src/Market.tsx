@@ -1,3 +1,5 @@
+import {huntNight} from './campaign'
+import {contractHint} from './pocketMenu'
 import {FairLink} from './Fair'
 import {readRace,recordRace,saveRace,type RaceDay} from './race'
 import {ClosingBell,PriceMove,CrownRace} from './ClosingBell'
@@ -12,7 +14,7 @@ import {Discovery,Hunt,HuntResult,type Treasure} from './Hunt'
 import {Contracts,ContractNotice,activeContract,type Tender} from './Contracts'
 import {guildEstimate} from './finish'
 import {StandingOptions} from './Opportunities'
-import {bidExample,deposit,needs,estimate} from './contractPlan'
+import {bidExample,bidOutlook,deposit,needs,estimate} from './contractPlan'
 import {Auction,AuctionHall,AuctionResult,type Receipt} from './Auction'
 import {campaignNote,type Intel} from './Intelligence'
 import {MarketSignals,News} from './News'
@@ -280,7 +282,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
   })
   const [mapOpen,setMapOpen]=useState(()=>!done&&startsOnMap()&&!document.querySelector('dialog[open]:not(.kingdom,.pocket-menu)'))
   const [tips,setTips]=useState(()=>s.day===1&&showFirstDay())
-  const huntTonight=s.day===({10:5,15:8,30:15})[room.game_days]
+  const huntTonight=s.day===huntNight[room.game_days]
   function dismissTips(){
     setTips(false)
     try{localStorage.setItem('valoria:first-turn','seen')}catch{/* Hide for this visit. */}
@@ -346,6 +348,9 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
   const chosen=done?null:s.ready?s.business.pending:planned
   const estimateGuild=guildEstimate(s)
   const guild=estimateGuild?s.guild:null
+  // A reserved purchase already gives up the bonus. Don't charge it again
+  // when assessing a contract on the same order sheet.
+  const bidGuild=chosen?null:estimateGuild
   const price=chosen?s.business.costs[chosen-1]:0
   const campaign=s.intel.campaigns[0]
   const target=done?null:s.ready?(campaign?.outcome===null?campaign.good:null):queued
@@ -356,6 +361,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
   const tender=s.contracts.find(t=>t.status==='open')
   const active=activeContract(s)
   const quote=tender?(s.ready?tender.quote:offered):null
+  const contractState={day:s.day,due:active?.due,bidding:!!tender,quoted:quote!=null,ready:s.ready}
   const invalidQuote=!s.ready&&tender&&quote!=null&&(quote<minimumQuote(tender.cap)||quote>tender.cap||quote%5!==0)
   const hold=(list:Order[])=>quote&&tender?deposit(quote)+needs(s,tender,list).cover:0
   const commitment=hold(orders)
@@ -388,6 +394,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
   const unsavedQuote=tender&&!active&&quoteEdited&&quoteText!=null&&Number(quoteText)!==(quote??0)
   const reviewLot=active??(quote?tender:null)
   const delivery=reviewLot?estimate(s,reviewLot,orders,ledger,active?.payment??quote??0):null
+  const outlook=quote&&tender&&!active?bidOutlook(s,tender,orders,quote,bidGuild?.bonus??0):null
   const owned=s.stock[good-1]
   const average=owned&&owned===ledger.stock[good-1]?ledger.basis[good-1]/owned:null
   const gross=candidate.qty*candidate.price_limit
@@ -531,8 +538,8 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
     {average!==null&&<span>Avg cost {money(average)} / unit</span>}
   </div>
   return <>
-    {pocket&&!mapOpen&&<PocketNav panel={panel} done={done} reviewing={reviewing} ready={s.ready} count={orders.length}
-      day={s.day} available={available} due={active?.due} visit={visit} resume={backToTicket}
+    {pocket&&!mapOpen&&<PocketNav panel={panel} done={done} reviewing={reviewing} count={orders.length}
+      {...contractState} available={available} visit={visit} resume={backToTicket}
       unfinished={changed&&screen!=='ticket'?goods[good-1]:undefined}/>}
     {!(wide&&inHall)&&<div className="section-strap"><span>{s.abandoned?'Match abandoned':done?'Final standings':'Day '+s.day+' of '+room.game_days}</span>
       <span className="journey" aria-hidden>{Array.from({length:room.game_days},(_,i)=><i key={i} className={i<s.day?'lit':''}/>)}</span>
@@ -553,7 +560,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
         {!done&&<button className="open-map" ref={mapButton} aria-haspopup="dialog"
           onClick={()=>{setConfirm(false);setMapOpen(true)}}><Map size={16} aria-hidden/> Map</button>}
       </nav>}
-      {mapOpen&&!done&&<Kingdom s={s} days={room.game_days} actions={actions} available={available}
+      {mapOpen&&!done&&<Kingdom castle={blocked?undefined:contractHint(contractState)} s={s} days={room.game_days} actions={actions} available={available}
         unread={unread} onMap={onMap} move={move} call={previousCall} history={seeHistory}
         tips={tips} practice={practice} dismiss={dismissTips} last={last} huntTonight={huntTonight}
         blocked={blocked} visit={leaveMap} close={()=>leaveMap()} chat={chat}/>}
@@ -564,10 +571,10 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
         businesses={()=>visit('Businesses')}/>:
         panel==='Auction Hall'?<AuctionHall s={s}/>:panel==='News'?<News wide={wide} pocket={pocket} s={s} page={newsPage} day={edition??s.news[0]?.day} choose={choose} show={showNews} open={openQuote} desk={{days:room.game_days,available,target,story,busy:busy||blocked,error,
         investigate,queue:(id,template)=>save(draft,planned,id,quote,template),review:()=>visit('Orders')}}/>:
-        panel==='Businesses'?<Businesses wide={wide} pocket={pocket} book={s.business} day={s.day} days={room.game_days}
+        panel==='Businesses'?<Businesses wide={wide} pocket={pocket} book={s.business} bonus={estimateGuild?.bonus??0} day={s.day} days={room.game_days}
         funds={s.cash-total(orders)-rumourFee-commitment} selected={chosen} choose={id=>save(draft,id)}
         locked={s.ready||busy} done={done} review={()=>visit('Orders')}/>:
-        panel==='Contracts'?<Contracts wide={wide} s={s} example={example} guild={estimateGuild} orders={orders} quote={quote} funds={available+commitment}
+        panel==='Contracts'?<Contracts wide={wide} s={s} example={example} guild={bidGuild} orders={orders} quote={quote} funds={available+commitment}
           ledger={ledger} text={quoteText} edit={v=>{setQuoteText(v);setQuoteEdited(true)}}
           locked={s.ready||busy} save={v=>{save(draft,planned,queued,v);setQuoteEdited(false)}} review={()=>visit('Orders')} trade={openQuote}/>:
         panel==='History'?<History key={historyTarget.visit} wide={wide} inventory={index=>{setInventoryTarget(index);openInventory()}}
@@ -575,7 +582,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
         panel==='Report'?<Report wide={wide} initialDay={reportStart} history={seeHistory} s={s} actions={actions} review={()=>visit('Orders')}
           desk={blocked||busy||done||s.ready?undefined:{orders:draft,capacity,editing:changed?good:undefined,prepare,resume:backToTicket}}/>:
         panel==='Standings'?<Standings s={s} days={room.game_days} seats={seats} wide={wide}>
-          <StandingOptions s={s} example={example} guild={estimateGuild} review={reviewContract}/>
+          <StandingOptions s={s} example={example} guild={estimateGuild} buying={!!chosen} review={reviewContract}/>
         </Standings>:<>
       {done?<Results wide={wide} report={day=>visit('Report',day)} race={race} seats={seats} s={s} blocked={blocked} room={room} guest={userId} enter={enter} home={home}/>:
       <div className="exchange-grid">
@@ -684,8 +691,10 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
                 <div className="review-trade"><span>Reserved {money(reserved)}</span><b>Free {money(available)}</b></div>
                 {s.day===room.game_days&&(s.stock.some(n=>n>0)||orders.length>0)&&<p>Final close · Any stock left sells at independent prices. Large lots may sell at a discount.</p>}
                 {unsavedQuote&&<p role="alert">Your latest quote edit is unsaved. {quote?'The saved '+money(quote)+' quote will be submitted.':'No quote will be submitted.'}</p>}
-                {guild&&!!(chosen||quote)&&<p role="alert">{chosen?'Buying this business':'Winning this contract'} ends your chance of a Merchant Guild bonus of up to {money(guild.cap)}.{!chosen&&' A losing bid keeps you eligible.'}</p>}
+                {guild&&!!(chosen||quote)&&<p role="alert">{chosen?'Buying this business':'Winning this contract'} ends Guild eligibility. {estimateGuild?.bonus?'Current bonus estimate · '+money(estimateGuild.bonus):'Potential bonus up to '+money(guild.cap)}.</p>}
                 {reviewLot&&delivery&&<>
+                  {outlook&&outlook.gain<=0&&delivery.profit>=0?<p role="alert">{outlook.gain===0?'Break-even':money(-outlook.gain)+' worse off'} at today’s prices versus skipping this bid.</p>:
+                    outlook&&outlook.gain>0&&outlook.cushion<=0&&!delivery.atRisk&&<p role="alert">At {money(outlook.higher)} per missing unit, skipping the bid could be worth as much or more.</p>}
                   {!active&&delivery.atRisk&&<p role="alert">Thin margin · A £5 rise per missing unit would leave no profit on this bid.</p>}
                   {delivery.profit<0&&<p role="alert">Estimated loss on delivery · {money(-delivery.profit)}. Check the costs in Contracts.</p>}
                   {active?.due===s.day&&needs(s,active,orders).missing>0&&
@@ -706,7 +715,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
           {move&&<PriceMove move={move} call={previousCall} open={seeHistory}/>}
           {tips&&!s.ready&&!actions&&<FirstTurn practice={practice} news={()=>visit('News')} dismiss={dismissTips}/>}
           {s.treasure&&s.treasure.day===s.day-1&&<HuntResult t={s.treasure}/>}
-          <ContractNotice s={s} orders={orders} ledger={ledger} funds={available+commitment} quote={quote} open={()=>{setConfirm(false);setPanel('Contracts')}}/>
+          <ContractNotice s={s} guild={bidGuild} orders={orders} ledger={ledger} funds={available+commitment} quote={quote} open={()=>{setConfirm(false);setPanel('Contracts')}}/>
           {sale&&<AuctionResult lot={sale}/>}
           {huntTonight&&
             <p className="bulletin">Treasure Hunt tonight · Stay online after the close and any auction. You’ll have three minutes to solve the clues.</p>}

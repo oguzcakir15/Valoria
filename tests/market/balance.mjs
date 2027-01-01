@@ -3,6 +3,13 @@ import assert from 'node:assert/strict'
 import {fee,maxUnits,minimumQuote,limitComparison} from '../../src/trading.ts'
 import {purchaseGain} from '../../src/businessModel.ts'
 
+import {playTime,huntNight} from '../../src/campaign.ts'
+
+for(const [days,night,minutes] of [[10,5,'~14–24 min'],[15,8,'~20–35 min'],[30,15,'~36–66 min']]){
+  assert.equal(huntNight[days],night)
+  assert.equal(playTime(days),minutes)
+}
+
 let cases=0,belowCost=0
 for(let price=5;price<=500;price+=5){
   for(const [tier,rate] of [[1,142],[2,158],[3,180],[2,152],[3,160]]){

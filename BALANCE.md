@@ -1,4 +1,45 @@
-# Valoria campaign balance · 29 December 2026
+# Valoria campaign balance · 1 January 2027
+
+## Seat order, royal bids and pacing
+
+**Keep payouts and scoring unchanged.** In 576 simulated matches the effect of more royal bidding depended on campaign length. The interface now flags opportunities at the castle and shows what winning would cost an independent merchant. Players still choose whether to bid.
+
+Each pair below uses the same underlying market. In the first game the Crown specialist bids at the budget and the mixed merchant targets 90%. In the second game the business specialist and the news trader also consider an example bid just below 90%. They bid only when the higher supply cost still leaves more than their current estimated Guild bonus. All bidders try to source missing goods before the award. This tests a change in player decisions. The simulation cannot measure how often people notice or follow the new comparison.
+
+| Campaign | Pairs | Mean winning gap | Wins from behind at halfway | Gaps of £500 or more | Loss-making awards |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 10 days | 96 | £217 → £160 | 37 → 49 | 6 → 6 | 0 → 3 |
+| 15 days | 96 | £303 → £304 | 35 → 26 | 19 → 15 | 2 → 3 |
+| 30 days | 96 | £443 → £340 | 23 → 39 | 34 → 23 | 1 → 16 |
+| Overall | 288 | £321 → £268 | 95 → 114 | 59 → 44 | 3 → 22 |
+
+The first-to-second gap is zero for joint winners. A comeback requires every eventual winner to be behind the leader after 5, 7 or 15 closes. An award loses money if the payment falls short of the cost of delivered goods including fees, or the winner defaults. Losses rose from 3 of 1,159 awards to 22 of 1,490. Both groups had three defaults. Losing a sealed bid can also leave a merchant holding unwanted stock. That risk affects final scores but is outside the loss count.
+
+| Players | Pairs | Mean winning gap | Wins by seat with original choices | Wins by seat with more bidders |
+| --- | ---: | ---: | --- | --- |
+| 2 | 108 | £410 → £364 | 52.5 / 55.5 | 54 / 54 |
+| 3 | 108 | £316 → £232 | 38 / 35.5 / 34.5 | 37 / 31 / 40 |
+| 4 | 72 | £195 → £178 | 18 / 18 / 18 / 18 | 17.5 / 17 / 19.5 / 18 |
+
+The host is first. Joint winners split a win. No seat led consistently. Each strategy appeared 207 times per group. The Crown specialist won 112 times under the original choices and 54.5 with more bidders. The news trader went from 23 to 86, the business specialist from 53 to 98.5 and the mixed merchant from 100 to 49. A fixed full-price bidder is vulnerable to undercutting. Human opponents can change their bids.
+
+The schedule covered 108 distinct starting scenarios with each strategy rotating through every seat, including host and last to lock. The auction order stays with the strategy. Each match runs in a rolled-back PostgreSQL transaction with separate join timestamps. The test verifies player order, news trends, shocks, supply, fairs, auction goods and quantities, tender terms and final benchmark. Business income draws and partial-fill ties can differ. Bots leave the hunt together and skip spying and rumours. Rotations share conditions and should not be counted as independent samples.
+
+The tighter trading limits accounted for most of the difference (£351 → £272 over 192 pairs). In a separate set of 96 pairs with wider news-trader limits the gap barely changed (£262 → £260). In the next human playtest, prioritise 15-day games. Track the time to finish each day, who notices open bids, whether losing bidders can sell unwanted goods, and whether anyone catches the leader after the seventh close.
+
+### Reproduce the comparison
+
+Run from the project root after installing the market test dependencies. The report checks for complete rotations and groups the results by length, player count and trading limits.
+
+```bash
+(
+  set -e
+  for days in 10 15 30; do
+    node --experimental-strip-types tests/market/campaigns.mjs seats 2 "$days" tight bids
+    node --experimental-strip-types tests/market/campaigns.mjs seats 1 "$days" wide bids
+  done
+) | node tests/market/seat-report.mjs
+```
 
 ## Comebacks and competitive quotes
 

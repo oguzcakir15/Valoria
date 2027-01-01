@@ -6,8 +6,8 @@ import './chronicle.css'
 
 const markets=['Wheat','Wood','Iron','All goods']
 
-export function Businesses({wide,pocket,book,day,days,funds,selected,choose,locked,done,review}:{
-  wide:boolean;pocket:boolean;book:BusinessBook;day:number;days:number;funds:number;selected:number|null
+export function Businesses({wide,pocket,book,bonus,day,days,funds,selected,choose,locked,done,review}:{
+  wide:boolean;pocket:boolean;book:BusinessBook;bonus:number;day:number;days:number;funds:number;selected:number|null
   choose:(id:number|null)=>void;locked:boolean;done:boolean;review:()=>void
 }){
   const [reading,read]=useState<number|null>(null)
@@ -30,7 +30,7 @@ export function Businesses({wide,pocket,book,day,days,funds,selected,choose,lock
       aria-label={label+(label==='Switch'?' to ':' ')+companies[i]}
       onClick={()=>{read(i);choose(active?null:i+1)}}>{label}</button>
   }
-  const gain=(i:number)=>purchaseGain(costs,book.costs[i],book.base[i],day,days)
+  const gain=(i:number)=>purchaseGain(costs,book.costs[i],book.base[i],day,days)-bonus
   function line(label:string,cell:(i:number)=>React.ReactNode){
     return <tr>
       <th scope="row">{label}</th>
@@ -51,7 +51,7 @@ export function Businesses({wide,pocket,book,day,days,funds,selected,choose,lock
         {line('Market',i=>markets[i])}
         {line('Owned',i=>owned.filter(id=>id===i+1).length)}
         {owned.length>0&&line('Earned today',i=>money(current?.income[i]??0))}
-        {canBuy&&line('Est. gain',i=><Change value={gain(i)}/>)}
+        {canBuy&&line(bonus?'Vs Guild':'Est. gain',i=><Change value={gain(i)}/>)}
         {canBuy&&line('Purchase',purchase)}
       </tbody>
     </table>
@@ -64,7 +64,7 @@ export function Businesses({wide,pocket,book,day,days,funds,selected,choose,lock
       <div>Base income <b>{money(book.base[i])} / day</b></div>
       <div>Owned <b>{count(i)}</b></div>
       {count(i)>0&&<div>Earned today <b>{money(current?.income[i]??0)}</b></div>}
-      {canBuy&&<div>Est. gain by the end <Change value={gain(i)}/></div>}
+      {canBuy&&<div>{bonus?'Vs staying independent':'Est. gain by the end'} <Change value={gain(i)}/></div>}
       {wide&&day===days&&canBuy&&<b className="caution">Final day · No income</b>}
       {canBuy&&<div className="deed-actions">
         {purchase(i)}
@@ -86,6 +86,7 @@ export function Businesses({wide,pocket,book,day,days,funds,selected,choose,lock
       owned.length===3?'You own the maximum of three businesses.':
       'Reserve one purchase per day, separate from trades. Repeat purchases are allowed.'}
       {' '}{!done&&(day===days?'A purchase today earns no income.':'Income starts tomorrow and varies with the market.')}</p>
+    {canBuy&&bonus>0&&<p className="market-note">Estimates subtract the {money(bonus)} Guild bonus you could keep by staying independent.</p>}
     {wide?<div className="charter-spread">
       <div className="estate-choices" role="group" aria-label="Choose a business to inspect">
         {companies.map((name,i)=><button key={name} aria-pressed={focus===i} onClick={()=>read(i)}>

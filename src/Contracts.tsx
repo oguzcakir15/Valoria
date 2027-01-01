@@ -4,7 +4,7 @@ import type {guildEstimate} from './finish'
 import {useRef,useState} from 'react'
 import {Catalogue,Ware} from './Catalogue'
 import {minimumQuote} from './trading'
-import {bidOptions,deposit,estimate,fine,needs,type Draft} from './contractPlan'
+import {bidOptions,bidOutlook,deposit,estimate,fine,needs,type Draft} from './contractPlan'
 import {Crown,ArrowRight,LockKeyhole,TriangleAlert,PackageCheck,Clock3} from 'lucide-react'
 import type {Sheet} from './Market'
 import {Change,fairSupply,goods,money} from './marketInfo'
@@ -26,7 +26,7 @@ export function result(t:Tender,day:number){
   return who+' missed delivery. Deposit lost and '+money(t.fine)+' fine.'
 }
 
-export function ContractNotice({s,open,orders,ledger,funds,quote}:Pick<Details,'s'|'orders'|'ledger'|'funds'|'quote'>&{open:()=>void}){
+export function ContractNotice({s,open,orders,ledger,funds,quote,guild}:Pick<Details,'s'|'guild'|'orders'|'ledger'|'funds'|'quote'>&{open:()=>void}){
   const active=activeContract(s)
   const tender=s.contracts.find(t=>t.status==='open')
   const previous=s.contracts.find(t=>t.mine&&t.due===s.day-1)
@@ -35,6 +35,7 @@ export function ContractNotice({s,open,orders,ledger,funds,quote}:Pick<Details,'
   if(!active&&!previous&&!lost&&!tender&&!s.crownDebt)return null
   const preview=tender&&!active&&!s.ready&&!quote?
     bidOptions(tender.cap,estimate(s,tender,orders,ledger,0).cost,funds-needs(s,tender,orders).cover)[0]:null
+  const outlook=preview&&tender&&guild?.bonus?bidOutlook(s,tender,orders,preview.price,guild.bonus):null
   return <button className="contract-notice" onClick={open}><Crown size={22}/>
     <span>
       {previous&&<span>{result(previous,s.day)}</span>}
@@ -42,7 +43,8 @@ export function ContractNotice({s,open,orders,ledger,funds,quote}:Pick<Details,'
       {s.crownDebt>0&&<span>Unpaid Crown fine · {money(s.crownDebt)}</span>}
       {active?<b>{lot(active)} due {active.due===s.day?'today':'Day '+active.due} · {missing?missing+' still needed':'Ready to deliver'}</b>:
         tender&&<b>Royal contract · {lot(tender)} · Up to {money(tender.cap)}</b>}
-      {preview&&<span>At {money(preview.price)} · Est. {preview.profit<0?'loss':'profit'} {money(Math.abs(preview.profit))} if delivered</span>}
+      {preview&&outlook?<span>At {money(preview.price)} · {outlook.gain===0?'Even':money(Math.abs(outlook.gain))+(outlook.gain>0?' ahead':' behind')} vs your Guild estimate if delivered</span>:
+        preview&&<span>At {money(preview.price)} · Est. {preview.profit<0?'loss':'profit'} {money(Math.abs(preview.profit))} if delivered</span>}
     </span><ArrowRight size={18}/></button>
 }
 
@@ -53,12 +55,14 @@ type Details={
   save:(amount:number|null)=>void;review:()=>void;trade:(good:number,units?:number)=>void
 }
 
-function Forecast({s,t,orders,ledger,payment,locked,trade,children}:Pick<Details,'s'|'orders'|'ledger'|'locked'|'trade'>&{t:Tender;payment:number|null;children?:React.ReactNode}){
+function Forecast({s,t,orders,ledger,payment,locked,trade,children,guild}:Pick<Details,'s'|'guild'|'orders'|'ledger'|'locked'|'trade'>&{t:Tender;payment:number|null;children?:React.ReactNode}){
   const {owned,missing,order}=needs(s,t,orders)
   const plan=estimate(s,t,orders,ledger,payment??0)
   const {short,pending,profit}=plan
   const name=goods[t.good-1],price=s.prices[t.good-1]
   const active=t.status==='active',left=t.due-s.day
+  const bonus=guild?.bonus??0
+  const outlook=!active&&payment!=null?bidOutlook(s,t,orders,payment,bonus):null
   const fair=s.news.find(n=>n.day===s.day)?.fair
   const supply=fair&&fair.day<=t.due&&fairSupply(fair,t.good)
   const urgent=missing>0&&left<=1
@@ -72,6 +76,12 @@ function Forecast({s,t,orders,ledger,payment,locked,trade,children}:Pick<Details
         <span>Estimated {profit<0?'loss':'profit'}<span className="delivery-label"> on delivery</span></span>
         <strong className={profit<0?'loss':'gain'}>{profit<0?'−':profit>0?'+':''}{money(Math.abs(profit))}</strong>
       </div>
+      {outlook&&bonus>0&&<div className="forecast-line">
+        <span>Vs keeping the {money(bonus)} Guild bonus</span><Change value={outlook.gain}/>
+      </div>}
+      {outlook&&outlook.short>0&&outlook.gain>0&&outlook.cushion<=0&&!plan.atRisk&&<p className="caution">
+        At {money(outlook.higher)} per missing unit, you could do as well by skipping this bid.
+      </p>}
       {plan.atRisk&&<p className="caution">Thin margin · Paying £5 more per unit for the remaining {short} would {profit===0?'turn this into a loss':'wipe out your estimated profit'}.</p>}
       <details>
         <summary>Estimated cost · {money(plan.cost)}</summary>
@@ -82,6 +92,7 @@ function Forecast({s,t,orders,ledger,payment,locked,trade,children}:Pick<Details
           {(pending>0||short>0)&&<span>Estimated buy fees · {money(plan.fees)}</span>}
           {owned+pending>t.qty&&<span>Only {t.qty} of {owned+pending} units count at the blended average cost.</span>}
           <b>{money(payment)} payment − {money(plan.cost)} cost</b>
+          {outlook&&bonus>0&&<span>The Guild comparison uses today’s value for owned goods and subtracts the bonus you would give up. Actual prices and the final bonus may change.</span>}
           {!active&&<span>{plan.breakEven>t.cap?'Even the maximum quote is below estimated cost.':'Lowest permitted quote covering costs · '+money(Math.max(minimumQuote(t.cap),plan.breakEven))}</span>}
           <span>Market value today · {money(price*t.qty)}</span>
           <span>{(pending||short)?'Assumes full fills and one extra purchase for any gap. Prices and fees can change. ':''}A returned deposit adds no profit.</span>
@@ -141,7 +152,7 @@ export function Contracts({wide,s,orders,quote,funds,locked,save,review,trade,le
     bidOptions(tender.cap,estimate(s,tender,orders,ledger,0).cost,funds-cover):[]
   const payment=active?.payment??(!problem?value:null)
   const bond=active?.bond??deposit(value)
-  const risk=selected===current&&payment!=null&&<p className="market-note delivery-risk"><b>Missed delivery costs {money(bond+fine(payment))}</b> · {money(bond)} deposit + {money(fine(payment))} fine. Deliver to recover the deposit.</p>
+  const risk=selected===current&&payment!=null&&<p className="market-note delivery-risk"><b>{!active&&'At '+money(payment)+' · '}Missed delivery costs {money(bond+fine(payment))}</b> · {money(bond)} deposit + {money(fine(payment))} fine. Deliver to recover the deposit.</p>
   const showRange=bidding&&(!s.ready||quote!=null)
   const actions=<>
     {!active&&!locked&&(!wide||quote!==value)&&<button className="royal-submit" disabled={!!problem||quote===value} onClick={()=>save(value)}>
@@ -211,7 +222,7 @@ export function Contracts({wide,s,orders,quote,funds,locked,save,review,trade,le
           </button>)}
           {options[0].profit<0&&<p className="caution">Even the highest affordable quote leaves an estimated loss.</p>}
         </details>}
-        <Forecast {...{s,orders,ledger,payment,locked,trade}} t={selected}>
+        <Forecast {...{s,orders,ledger,payment,locked,trade,guild}} t={selected}>
           {wide&&actions}
         </Forecast>
         {!wide&&risk}

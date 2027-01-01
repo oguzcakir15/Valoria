@@ -12,6 +12,7 @@ import type {ChatMessage,ChatView,Member,Room} from './types';
 import {validCode,safeError,validNickname} from './types';
 
 import {recent} from './finish';
+import {playTime} from './campaign';
 import {Invitation} from './Welcome';
 import {TitleScreen} from './TitleScreen';
 import {Guide,type GuideMode} from './Guide';
@@ -454,7 +455,7 @@ export default function App(){
                 <input type="radio" name="days" value={length} checked={days===length} onChange={()=>setDays(length)}/>
                 <span><b>{length} days</b>{['Short','Standard','Grand'][i]}</span>
               </label>)}</div>
-            <p>{days===10?'A good length for your first game.':days===15?'More time to grow your businesses.':'Upkeep is due every fifth morning.'}</p>
+            <p aria-live="polite">{playTime(days)} at 1–2 min/day. {days===10?'Good for your first game.':days===15?'More time to grow.':'Upkeep every fifth morning.'}</p>
           </fieldset>:
           <div className="inn-code">
             <label className="field-label" htmlFor="invite">{legacy?'Older invitation':'Four-digit room code'}</label>
@@ -486,8 +487,8 @@ export default function App(){
                 <div className="player-list">{members.map((m,i)=><div className="player-entry" key={m.user_id}><span className={`avatar avatar-${i}`} aria-hidden="true">{['I','II','III','IV'][i]}</span><div className="player-descriptor"><strong>{m.nickname}</strong><small>{m.user_id===userId&&'You · '}{m.user_id===room.host_id?'Guild master':m.user_id===userId?'Merchant':'Fellow merchant'}</small></div>{m.user_id===room.host_id?<Crown size={17} className="gold"/>:<Check size={16}/>}</div>)}{Array.from({length:Math.max(0,4-playerCount)}).map((_,i)=><div className="waiting-player" key={i}><span className="waiting-avatar">+</span><span>Awaiting a merchant…</span></div>)}</div>
               </section>
               <section className="parchment invite-card"><div className="card-title"><Shield size={19}/><h2>Room Charter</h2></div><span className="field-label">INVITATION CODE</span>
-                <div className="inn-invitation"><strong>Private code</strong><span>{room.game_days} days</span></div>
-                <Invitation key={room.code} code={room.code}/><div className="charter-line"><span>Campaign</span><strong>{room.game_days} days</strong></div><div className="charter-line"><span>Participation</span><strong>{playerCount} of 4 merchants</strong></div><div className="charter-line"><span>Room privacy</span><strong>Invitation only</strong></div><div className="charter-actions">{isHost?<button disabled={!online||busy||!canStart} className="primary-action" onClick={start}>{busy?'Opening…':'Begin the Journey'}<ArrowRight size={16} aria-hidden/></button>:<div className="muted waiting-text">Waiting for the guild master to begin…</div>}<button disabled={!online||busy} className="text-action" onClick={leave}><LogOut size={15}/> Leave the Inn</button></div></section>
+                <div className="inn-invitation"><strong>Private code</strong><span>{room.game_days} days · {playTime(room.game_days)}</span></div>
+                <Invitation key={room.code} code={room.code}/><div className="charter-line"><span>Campaign</span><strong>{room.game_days} days · {playTime(room.game_days)}</strong></div><div className="charter-line"><span>Participation</span><strong>{playerCount} of 4 merchants</strong></div><div className="charter-line"><span>Room privacy</span><strong>Invitation only</strong></div><div className="charter-actions">{isHost?<button disabled={!online||busy||!canStart} className="primary-action" onClick={start}>{busy?'Opening…':'Begin the Journey'}<ArrowRight size={16} aria-hidden/></button>:<div className="muted waiting-text">Waiting for the guild master to begin…</div>}<button disabled={!online||busy} className="text-action" onClick={leave}><LogOut size={15}/> Leave the Inn</button></div></section>
             </div>
           </>:
           <Suspense fallback={<p role="status">Opening the exchange…</p>}>

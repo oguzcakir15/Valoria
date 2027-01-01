@@ -29,7 +29,7 @@ const locations=[
 
 type Props={
   onMap:(visible:boolean)=>void;unread:number;move?:Move;call?:Call;history:(index:number)=>void
-  s:Sheet;days:number;available:number;actions:string;blocked:boolean
+  s:Sheet;days:number;castle?:string;available:number;actions:string;blocked:boolean
   last:Trade[];tips:boolean;dismiss:()=>void;practice:()=>void;huntTonight:boolean
   visit:(panel:string,day?:number)=>void;close:()=>void;chat:React.MouseEventHandler<HTMLButtonElement>
 }
@@ -52,7 +52,7 @@ function morning({s,days,last,tips,actions,huntTonight}:Props){
 }
 
 export function Kingdom(props:Props){
-  const {s,days,available,actions,blocked,visit,close,chat,tips,practice,dismiss,onMap,unread,move,call,history}=props
+  const {s,days,available,actions,blocked,visit,close,chat,tips,practice,dismiss,onMap,unread,move,call,history,castle}=props
   const {title,note}=morning(props)
   const {fair,notice,outlook}=mapDay(s.day,s.news,s.history)
   const [paused,pause]=useState(()=>{
@@ -109,8 +109,9 @@ export function Kingdom(props:Props){
         </>}
         {locations.map(([position,name,panel,brief])=>
           <button key={position} className={'map-site '+position+(fair&&panel==='News'?' has-fair':'')} aria-label={name+' · '+brief}
-            aria-description={fair&&panel==='News'?'Travelling fair '+fairDay+' · Day '+fair.day:undefined}
+            aria-description={panel==='Contracts'?castle:fair&&panel==='News'?'Travelling fair '+fairDay+' · Day '+fair.day:undefined}
             onClick={()=>visit(panel)}>
+            {panel==='Contracts'&&castle&&<small className="royal-flag" data-urgent={castle==='Due today'} aria-hidden>{castle}</small>}
             <span><b>{name}</b><i>{brief}</i>{fair&&panel==='News'&&<small> · Fair</small>}</span>
           </button>)}
       </div>

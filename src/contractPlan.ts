@@ -61,6 +61,19 @@ export function bidOptions(cap:number,cost:number,freeForDeposit:number){
   }))
 }
 
+// Compare delivery with keeping the goods and staying independent. The
+// accounting profit in estimate() still uses what the merchant actually paid.
+// Use the same blended cost and partial-lot fee allocation for saved buys.
+export function bidOutlook(s:Market,t:Lot,orders:Draft[],payment:number,bonus:number){
+  const price=s.prices[t.good-1]
+  const higher=Math.max(price+5,5*Math.round(price/4))
+  const ledger={stock:s.stock,basis:s.stock.map((n,i)=>n*s.prices[i])}
+  const {profit,short}=estimate(s,t,orders,ledger,payment)
+  const gain=Math.round((profit-bonus)*100)/100
+  const increase=short*(higher-price)+fee(short*higher)-fee(short*price)
+  return {gain,cushion:Math.round((gain-increase)*100)/100,higher,short}
+}
+
 // Evaluate a possible discount using only the current board and this player's
 // cash and inventory. Held goods already count in live wealth at today's quote.
 // The contract ledger separately reports profit against original purchase cost.
@@ -68,14 +81,12 @@ export function bidExample(s:Market,t:Lot&{cap:number},orders:Draft[],funds:numb
   const {missing,cover,order}=needs(s,t,orders)
   if(order||missing>0&&orders.length>=4)return null
   const price=s.prices[t.good-1]
-  const higher=Math.max(price+5,5*Math.round(price/4))
   // Last legal £5 step strictly below 90% of the total Crown budget.
   const quote=5*Math.floor((9*t.cap-1)/50)
-  const stock=t.qty*price
-  const cost=stock+fee(missing*price)
+  const {gain,cushion,higher}=bidOutlook(s,t,orders,quote,0)
+  const cost=t.qty*price+fee(missing*price)
   const purchase=missing*higher+fee(missing*higher)
-  const stressed=stock-missing*price+purchase
-  if(quote<minimumQuote(t.cap)||quote*100<cost*115||quote-stressed<5)return null
+  if(quote<minimumQuote(t.cap)||quote*100<cost*115||cushion<5)return null
   if(deposit(quote)+Math.max(cover,purchase)>funds)return null
-  return {quote,missing,higher,gain:quote-cost,cushion:quote-stressed}
+  return {quote,missing,higher,gain,cushion}
 }

@@ -6,6 +6,10 @@ Two to four merchants trade for 10, 15 or 30 days. Create a lobby, share its fou
 
 Turn your phone sideways to see all four seats beside the private code. Tap the copy icon to share the code, keeping any zero at the start. Open **Chat** at the top of the inn to talk before the match. Closing chat keeps your draft. When the host starts, everyone enters the kingdom with the same conversation.
 
+## Choosing a campaign
+
+The inn and rematch screen show planning estimates. Everyone plays at once. At one to two minutes per shared day, allow about **14–24 minutes** for 10 days, **20–35 minutes** for 15 days or **36–66 minutes** for 30 days. Each range includes three minutes for the hunt and an allowance for auctions. Ordinary turns have no timer. Quick passes can shorten a game and late bids can extend a sale.
+
 ## Your first turn
 
 Choose **How to Play** on the title screen to practise solo. New players can use the menu and practise without creating a guest account. The multiplayer client loads when you choose to create or join a room. A saved seat or past finish starts a session check automatically. You can also use **Learn to play** at the inn, **Practice a trade** on Day 1 or **Practice trade** in the guide. Read **Game rules** at any point and switch back without losing your place. Close the guide to leave practice. Opening it again starts fresh.
@@ -68,7 +72,7 @@ At the illustrated market stall, select any of the six goods on the price board 
 
 ## Kingdom map
 
-The kingdom opens by default. Select **Map** during trading to return to it. Tap a building to open its screen. The marketplace opens trading, the windmill opens businesses, the castle opens royal contracts and the herald’s tower opens the news. The auction hall shows previous lots and winning bids. Timed bidding and hunts still open automatically.
+The kingdom opens by default. Select **Map** during trading to return to it. Tap a building to open its screen. The marketplace opens trading, the windmill opens businesses, the castle opens royal contracts and the herald’s tower opens the news. The banner under the castle shows open bidding, a saved or sealed bid, or your delivery deadline. A due date takes priority over new jobs. The auction hall shows previous lots and winning bids. Timed bidding and hunts still open automatically.
 
 Sunlight, mist and rain illustrate the public wheat outlook. Forecasts can be wrong. The scenery has no effect on prices. If you reopen the map after locking your orders, the kingdom and harbour are lit by lanterns. Pause the motion beside the headline to keep a still map. The browser remembers that choice. Reduced motion also keeps the map still. Timers continue.
 
@@ -78,7 +82,7 @@ Tap the cash amount for the ledger. It shows available funds and planned or lock
 
 ## Business District and Herald
 
-Open **Businesses** to compare all four charters. Estimated gain includes the remaining mornings at base income, the change in closing value, the price and any extra maintenance. Switch or remove a reservation before confirming End Day. The available cash figure accounts for other commitments.
+Open **Businesses** to compare all four charters. Estimated gain includes the remaining mornings at base income, the change in closing value, the price and any extra maintenance. If you have a positive Guild estimate, the comparison also subtracts that amount. Switch or remove a reservation before confirming End Day. The available cash figure accounts for other commitments.
 
 Open **News** to read The Valoria Herald. Each forecast keeps its source and credibility. Wide screens separate credible reports from unverified rumours. Verified openings confirm prices only. Select an older day to compare predictions with results. Only the current edition links to trading.
 
@@ -122,13 +126,13 @@ When the page goes into the background, Valoria cancels outstanding room, chat a
 
 Open **Standings** from the map or **More**. Compare your gap to the next rank with your own **Guild estimate**. The estimate uses settled trades and values unsold stock at current prices. It stays private and does not enter the live rankings.
 
-When a suitable royal job opens, **Compare a bid** shows what you might gain by delivering the goods. Check how the offer holds up if prices rise. Winning ends Guild eligibility, so compare what you could give up. **Try** fills the quote field. Review the terms and choose **Add sealed quote** to save it. Buying supplies and confirming End Day remain separate actions. During an active contract, the shortcut leads to your delivery instead.
+When a suitable royal job opens, **Compare a bid** shows what you might gain by delivering the goods. Check how the offer holds up if prices rise. The comparison values owned goods at today’s price. It subtracts your current Guild estimate if you would give it up. A reserved business already costs you eligibility, so a bid on the same sheet does not subtract the bonus a second time. **Try** fills the quote field. Review the terms and choose **Add sealed quote** to save it. Buying supplies and confirming End Day remain separate actions. During an active contract, the shortcut leads to your delivery instead.
 
 The comparison is available to every rank. The [balance trials](BALANCE.md) explain when the simulated bidding strategy helped and when it backfired.
 
 ## Royal Contracts and the Auction House
 
-In **Contracts**, select a decree to see the quantity, deadline and payment. Compare quotes and check your delivery costs before saving a sealed quote. Preparing a buy order opens the order form. Add the order separately to include it in your plan.
+In **Contracts**, select a decree to see the quantity, deadline and payment. Compare quotes and check your delivery costs before saving a sealed quote. Profit on delivery uses the cost of your stock. The Guild comparison uses its current value. A £400 bid for four units worth £80 each could earn £80 but leave you £20 behind if it costs you an estimated £100 Guild bonus. Your final bonus can change. Preparing a buy order opens the order form. Add the order separately to include it in your plan.
 
 In **Auction Hall**, review completed sales. When a live lot opens, bid for the whole lot in £5 steps. If another merchant raises, your amount stays put. Choose **Use minimum** to match the new minimum, then confirm your bid. Earlier sales are read-only. Reloading during a live auction shows only the current lot until trading resumes.
 
@@ -288,6 +292,9 @@ The November selections are the visual baseline. Keep the crowned lion, night bl
 - During a second auction, view an earlier sale and check that bid and pass controls disappear. Have another merchant bid, return to the live lot and verify the original amount stays unchanged. Raise by £5, have all challengers pass and check the winner’s receipt and stock.
 
 ### Comparing a bid on a phone
+
+- Open the castle from its banner. Save, remove and seal a bid in separate turns. Check the banner and More menu reflect each change and show your next delivery deadline.
+- With an estimated Guild bonus, compare the bid with keeping the stock. Check the higher purchase price, then reserve a business. Confirm the same bonus is only deducted once. Scroll through the quote comparison in landscape and check the decree stays visible.
 
 - Open Standings and expand the Guild estimate. Compare the figures with settled sales, stock at current prices, purchases and any auctions you won. Check that a rival sees only their own figures.
 - When a bid example appears, open it and try the quote. Check that the quote field comes back into view, the deposit updates, and the order sheet stays unchanged until you save. Rotate before confirming. Locked orders should never show a new bidding suggestion.

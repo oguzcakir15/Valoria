@@ -7,6 +7,7 @@ import {accounts,BookSections} from './Ledger'
 import {Change,money} from './marketInfo'
 import {performanceOf,podium,remember,settlement,type RecordEntry} from './finish'
 import {recordGain,replayDays,winningMargin,type RaceDay} from './race'
+import {playTime} from './campaign'
 import {supabase} from './client'
 import './results.css'
 
@@ -15,7 +16,7 @@ type Enter=(id:string)=>Promise<void>
 type Props={wide:boolean;report:(day:number)=>void;race:RaceDay[];seats:string[];blocked:boolean;s:Sheet;room:Room;guest:string;enter:Enter;home:()=>void}
 
 function Rematch({room,enter,home,offer,update,blocked}:{blocked:boolean;room:Room;enter:Enter;home:()=>void;offer:Invitation|null;update:(info:Invitation)=>void}){
-  const [days,setDays]=useState<number>(room.game_days)
+  const [days,setDays]=useState(room.game_days)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const pending=useRef(false)
@@ -103,13 +104,13 @@ function Rematch({room,enter,home,offer,update,blocked}:{blocked:boolean;room:Ro
         <span>{offer.phase==='lobby'?'Lobby full':'Lobby closed'}</span>}
     </div>:<>
       <div className="replay-choice">
-        <select aria-label="Rematch length" disabled={disabled} value={days} onChange={e=>setDays(Number(e.target.value))}>
+        <select aria-label="Rematch length" disabled={disabled} value={days} onChange={e=>setDays(Number(e.target.value) as Room['game_days'])}>
           {[10,15,30].map(d=><option value={d} key={d}>{d} days</option>)}
         </select>
         <button className="primary-action" disabled={disabled} onClick={()=>void request('open')}>
           {busy?'Opening…':'Host rematch'}<ChevronRight size={16}/></button>
       </div>
-      <p>Open a fresh lobby with £2,000 each. Other players can join here. Wait for them before starting.</p>
+      <p aria-live="polite">{playTime(days)} at 1–2 min/day. Everyone starts with £2,000. Wait for others to join.</p>
     </>)}
     {error&&<p role="alert">{error} <button disabled={busy||blocked} onClick={()=>void request('preview')}>Refresh</button></p>}
   </section>
