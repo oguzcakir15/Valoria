@@ -556,7 +556,8 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
     setShowReward(false)
   }}/>
   const atMarket=panel==='Exchange'&&!done
-  const inHall=panel==='Exchange'&&done&&!s.abandoned
+  const resultsOpen=panel==='Exchange'&&done
+  const inHall=resultsOpen&&!s.abandoned
   const inBook=panel==='Inventory'&&!done
   const scene=atMarket?' trading':inBook?' treasury':inHall?' hall':''
   const firstTrade=atMarket&&tips&&!s.ready
@@ -605,7 +606,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
         receipt={receipt} inspect={inspect} resume={changed&&!s.ready?()=>{setMapOpen(false);backToTicket()}:undefined}
         tips={tips} practice={practice} dismiss={dismissTips} last={last} huntTonight={huntTonight}
         blocked={blocked} visit={leaveMap} close={()=>leaveMap()} chat={chat}/>}
-      <div key={panel} className="panel-change" data-guide={panel!=='Exchange'?panel:done?'Results':
+      {!resultsOpen&&<div key={panel} className="panel-change" data-guide={panel!=='Exchange'?panel:
         tips&&page==='prices'&&!actions&&!s.ready?'Welcome':'Exchange'}>
       {inBook?<Inventory wide={wide} initial={inventoryTarget??good-1} history={seeHistory} s={s} orders={orders} chosen={chosen} available={available} reservations={reservations}
         select={id=>{if(!canReplaceTicket(id))return;if(id!==good)pick(id);backToTicket()}} ticket={pocket?()=>visit('Orders'):backToTicket}
@@ -624,8 +625,7 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
           desk={blocked||busy||done||s.ready?undefined:{orders:draft,capacity,editing:changed?good:undefined,prepare,resume:backToTicket}}/>:
         panel==='Standings'?<Standings s={s} days={room.game_days} seats={seats} wide={wide}>
           <StandingOptions s={s} example={example} guild={estimateGuild} buying={!!chosen} review={reviewContract}/>
-        </Standings>:<>
-      {done?<Results wide={wide} report={day=>visit('Report',day)} race={race} seats={seats} s={s} blocked={blocked} room={room} guest={userId} enter={enter} home={home}/>:
+        </Standings>:done?null:<>
       <div className="exchange-grid">
         <section className="price-board desk-paper" aria-label="Market prices">
           <h2 className="desk-heading">{firstTrade&&!pocket&&page==='prices'&&!actions?'Pick a good':'Today’s prices'}</h2>
@@ -786,15 +786,22 @@ function Exchange({race,onMap,unread,previousCall,posted,pocket,seats,chat,s,roo
           <MarketSignals s={s} good={good} previous={previous?.[good-1]}/>
           {guild&&<Guild s={s} cap={guild.cap}/>}
         </aside>
-      </div>}
-      {!done&&s.revision===0&&userId===room.host_id&&
+      </div>
+      {s.revision===0&&userId===room.host_id&&
         <button className="text-action" disabled={blocked||busy} onClick={returnToLobby}>Return everyone to the lobby with a new code</button>}
-      {!done&&last.length>0&&<section className="receipts"><h3>Day {last[0].day} · Your trades</h3>
+      {last.length>0&&<section className="receipts"><h3>Day {last[0].day} · Your trades</h3>
         {last.map(o=><div key={o.good} className="trade-receipt">
           <div><b>{o.side==='buy'?'Buy':'Sell'} {goods[o.good-1]}</b><span>Fee {money(o.fee!)}</span></div>
           <Fill trade={o}/></div>)}</section>}
     </>}
-      </div>
+      </div>}
+      {/* Keep the selected score, replay day and rematch length while browsing
+          reports. Pause invitation checks until Results is visible again. */}
+      {done&&<div hidden={!resultsOpen} className={resultsOpen?'panel-change':undefined}
+        data-guide={resultsOpen?'Results':undefined}>
+        <Results wide={wide} report={day=>visit('Report',day)} race={race} seats={seats} s={s}
+          blocked={blocked||!resultsOpen} room={room} guest={userId} enter={enter} home={home}/>
+      </div>}
     </section>
   </>
 }

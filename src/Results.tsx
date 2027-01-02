@@ -20,9 +20,9 @@ function Rematch({room,enter,home,offer,update,blocked}:{blocked:boolean;room:Ro
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const pending=useRef(false)
-  const current=useRef(0)
   const alive=useRef(false)
-  const viewing=useRef(false)
+  const viewing=useRef<AbortController|null>(null)
+  const [retry,recheck]=useState(0)
   const [uncertain,setUncertain]=useState(false)
 
   async function request(action:'preview'|'open'|'join'|'reopen'){
@@ -30,15 +30,19 @@ function Rematch({room,enter,home,offer,update,blocked}:{blocked:boolean;room:Ro
     if(blocked||pending.current||(preview?viewing.current:uncertain))return
     const target=offer?.target
     if((action==='join'||action==='reopen')&&!target)return
-    const sequence=++current.current
-    if(preview)viewing.current=true
-    else{viewing.current=false;pending.current=true;setBusy(true)}
-    const valid=()=>alive.current&&current.current===sequence
+    // Only previews may be cancelled. A host or join request keeps its
+    // single pending seat even if the player switches to the report.
+    const read=preview?new AbortController():null
+    viewing.current?.abort()
+    viewing.current=read
+    if(!preview){pending.current=true;setBusy(true)}
+    const valid=()=>alive.current&&!read?.signal.aborted
     let checkSeat=false
     try{
-      const {data,error,status}=await supabase!.rpc('valoria_rematch',{
+      const query=supabase!.rpc('valoria_rematch',{
         p_room:room.id,p_days:action==='open'?days:null,p_join:action==='join'?target:null
       })
+      const {data,error,status}=await (read?query.abortSignal(read.signal):query)
       if(!valid())return
       if(error){
         checkSeat=!preview&&(status===0||status>=500)
@@ -62,7 +66,7 @@ function Rematch({room,enter,home,offer,update,blocked}:{blocked:boolean;room:Ro
         setError(preview?'Unable to check the lobby. Please retry.':'Checking whether your seat was saved…')
       }
     }finally{
-      if(preview){if(valid())viewing.current=false}
+      if(read){if(viewing.current===read)viewing.current=null}
       else{
         pending.current=false
         if(valid()){
@@ -70,7 +74,7 @@ function Rematch({room,enter,home,offer,update,blocked}:{blocked:boolean;room:Ro
           if(checkSeat){
             // Only read back the seat. Never repeat a host or join request.
             setUncertain(true)
-            void request('preview')
+            recheck(n=>n+1)
           }
         }
       }
@@ -78,20 +82,26 @@ function Rematch({room,enter,home,offer,update,blocked}:{blocked:boolean;room:Ro
   }
   useEffect(()=>{
     alive.current=true
+    return ()=>{alive.current=false}
+  },[])
+  useEffect(()=>{
+    if(blocked){setUncertain(true);return}
     const check=()=>{if(!document.hidden&&navigator.onLine)void request('preview')}
     check()
     const timer=window.setInterval(check,12000)
     window.addEventListener('focus',check)
     document.addEventListener('visibilitychange',check)
     return ()=>{
-      alive.current=false
+      viewing.current?.abort()
+      viewing.current=null
       window.clearInterval(timer)
       window.removeEventListener('focus',check)
       document.removeEventListener('visibilitychange',check)
     }
-  },[room.id,blocked])
+  },[room.id,blocked,retry])
 
   const disabled=busy||blocked||uncertain
+  const status=busy?'Opening…':uncertain&&!blocked&&!error?'Checking…':null
   const available=offer?.phase==='lobby'&&offer.count<4
   return <section className="replay">
     <div className="replay-title"><RotateCcw size={18}/><b>Rematch</b>
@@ -100,7 +110,7 @@ function Rematch({room,enter,home,offer,update,blocked}:{blocked:boolean;room:Ro
     {offer&&(offer.target?<div className="replay-choice">
       <b>{offer.days} days · {offer.phase==='lobby'?offer.count+' / 4 joined':offer.phase==='results'?'Finished':'Under way'}</b>
       {offer.seated||available?<button disabled={disabled} className="primary-action" onClick={()=>void request(offer.seated?'reopen':'join')}>
-        {busy?'Opening…':offer.seated?'Reopen rematch':'Join rematch'}<ChevronRight size={16}/></button>:
+        {status??(offer.seated?'Reopen rematch':'Join rematch')}<ChevronRight size={16}/></button>:
         <span>{offer.phase==='lobby'?'Lobby full':'Lobby closed'}</span>}
     </div>:<>
       <div className="replay-choice">
@@ -108,7 +118,7 @@ function Rematch({room,enter,home,offer,update,blocked}:{blocked:boolean;room:Ro
           {[10,15,30].map(d=><option value={d} key={d}>{d} days</option>)}
         </select>
         <button className="primary-action" disabled={disabled} onClick={()=>void request('open')}>
-          {busy?'Opening…':'Host rematch'}<ChevronRight size={16}/></button>
+          {status??'Host rematch'}<ChevronRight size={16}/></button>
       </div>
       <p aria-live="polite">{playTime(days)} at 1–2 min/day. Everyone starts with £2,000. Wait for others to join.</p>
     </>)}

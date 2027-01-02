@@ -141,7 +141,7 @@
 .wide-phone .gazette .dispatch-line select{min-width:0;max-width:60%;padding-inline:3px}
 .wide-phone .gazette>:is(.front-page,.dispatch-detail){grid-area:2/1;min-width:0}
 .wide-phone .gazette>:is(.tavern,.bulletin){grid-column:1/-1}
-.wide-phone .gazette .masthead{grid-template-columns:1fr auto 1fr;padding:3px 0;gap:2px}
+.wide-phone .gazette .masthead{grid-template-columns:1fr auto 1fr;padding:3px 0;gap:clamp(5px,1cqi,9px)}
 .wide-phone .gazette .masthead h2{font-size:clamp(18px,3.1cqi,26px)}
 .wide-phone .gazette .masthead .engraving{max-width:95px;justify-self:center}
 .wide-phone .gazette .masthead small{font-size:10px;letter-spacing:.09em}

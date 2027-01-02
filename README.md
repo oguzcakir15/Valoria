@@ -49,6 +49,7 @@ The map opens at the start of each day unless you switch it off. Choose a landma
 - If you leave an edited ticket to check another screen, **More → Resume** returns to the same good, quantity and limit. Unsaved changes apply only after you add or update the order. Save before switching goods or refreshing.
 - In landscape, **Report** keeps the totals beside **Orders**, **Accounts** and **Prices**. Use the arrows to step through recorded days. Tap a closing price to inspect the same good and day in **History**. Check **Accounts** for deliveries, fees, auctions, treasure and business activity.
 - In **Standings**, compare your rank and gap to first with all four merchants. The private Guild estimate and any available contract shortcuts stay beside the public scores. Tied merchants share a rank.
+- On landscape phones at least 480 pixels wide, notices temporarily take the place of the Valoria crest. The news, prices and order controls stay visible.
 - At the finish, **Report** and **Standings** move to the main bar. **More** keeps the Herald archive, businesses, contracts, price history and auction results.
 - In landscape **Results**, switch between **Winners**, **My score**, **Ledger** and **Rematch**. The winner is decided by settled scores. The day buttons replay the estimates this browser saw during the last three days. Tap your wealth graph or move its slider to open a daily report. Choosing the rematch length leaves your lobby unchanged until you host.
 - **Map** returns to the kingdom. Use the chat icon at the top to see the room conversation.
@@ -154,6 +155,8 @@ Open **Results** to see the Merchant Hall of Fame. The crown goes to the highest
 Choose a day above the standings to review the last public wealth estimates seen that day in this tab. **Finish** restores the official results. The winning portraits and final margin stay in place. Share is each merchant’s percentage of total wealth on the selected board. A change of rank at the finish compares against the latest available estimate. Only the last three trading days can appear. Missing days are skipped. The replay uses public merchant names and estimated wealth, stays in the current tab and is separate from the saved finish record.
 
 Scroll past the rematch controls for your own wealth chart, individual business income and detailed receipts. A new personal best compares your latest finish against earlier games of the same length among your last 30 finishes viewed in this browser. Select **Host rematch** to open a fresh lobby. Other merchants choose **Join rematch** on their results screen. Keep the lobby open until everyone is in. The next campaign starts with new funds and a separate conversation.
+
+You can leave **Results** to look at a report, standings or the archives. When you return during the same visit, the game remembers your results section, the days you selected on the graph and ranking board, and your chosen rematch length. The lobby status refreshes before you can host or join.
 
 If a host or join confirmation goes missing, the game checks the lobby without resending the action. Select **Reopen rematch** when the server confirms your seat. If that check also fails, use **Refresh** once you reconnect.
 
@@ -264,7 +267,9 @@ The November selections are the visual baseline. Keep the crowned lion, night bl
 
 - Inspect a partial fill and a missed order. Switch report days, check a receipt under Accounts, rotate and tap a price. History should show the matching good and day, including in games with missing dates. Check that a past report cannot create a ticket.
 - Compare the private rank and the shared standings for a lead, a tie and a deficit. Check four players, long names, a shared win and an abandoned match. Earlier estimates must never change the awarded score.
-- In landscape Results, tap a point in My score and open that day’s report. Change the rematch length, rotate and reopen Rematch. Verify that no lobby opens until the explicit host action and that a lost reply can be recovered without repeating a write.
+- In a 10-day match, review Day 8 on the Winners board. Open Day 9 from My score. Return from the report and check that My score still shows Day 9 and Winners still shows Day 8. Choose 15 days in Rematch, switch to Standings, rotate and return. Check that 15 days is still selected and no lobby has opened.
+- Delay a lobby check, switch to Report, go offline and return. Confirm the old response cannot enable Host or Join. Drop a host or join reply while viewing the archive. Verify that Reopen rematch recovers the correct seat with just one host or join request per player.
+- On short landscape screens, open the Herald immediately after the day changes. Check that even a two-line notice clears the navigation, chat controls and newspaper. Repeat after a rotation on a phone with a camera cutout.
 
 - On a landscape phone, inspect each good in Inventory. Compare free stock with pending sales and royal deliveries. Open another good with an unsaved ticket and cancel the change. Check that the quantity and limit survived.
 - After closing a day, select a good in History, step back to opening and rotate. Check that the chart, volume and receipt follow the same selection. Follow Inventory back to History and check that the ticket opens at the current quote. Check that finished games offer no trading actions.

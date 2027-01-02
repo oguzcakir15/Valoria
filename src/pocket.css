@@ -153,6 +153,18 @@ body:has(.pocket-nav) .guild-alert{bottom:calc(65px + env(safe-area-inset-bottom
 @media(orientation:landscape) and (max-height:600px){
   body:has(.pocket-nav) .guild-alert{bottom:6px;max-width:68vw}
 }
+@media(orientation:landscape) and (min-width:480px) and (max-height:600px){
+  /* Use the crest's space for notices. Keep the desk and chat button clear. */
+  body:has(.pocket-nav) .guild-alert{
+    inset:calc(env(safe-area-inset-top) + 3px) auto auto calc(env(safe-area-inset-left) + 8px);
+    transform:none;max-width:calc(100vw - 320px - env(safe-area-inset-left) - env(safe-area-inset-right))
+  }
+  body:has(.pocket-nav) .guild-alert>div{
+    min-height:36px;padding:2px 8px;font-size:14px;line-height:1.12;gap:6px;justify-content:center;background:#102c3f;
+    animation:none
+  }
+  body:has(.pocket-nav):has(.guild-alert>div) .inside .header .brand{visibility:hidden}
+}
 .inside .pocket.trading .price-board .quotes{grid-template-columns:minmax(0,1fr) 19% 19% 22%;gap:2px;padding-inline:8px}
 .inside .pocket.trading .price-board div.quotes{background:#17223b;color:#ffe4a3;font-size:14px}
 .pocket .resume-edit{border:0;border-block:1px solid #ad7232;color:#792b0c;background:#fff1be;min-height:44px;font-weight:bold;width:100%}
